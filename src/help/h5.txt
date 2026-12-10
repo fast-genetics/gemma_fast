@@ -1,0 +1,6 @@
+ EIGEN-DECOMPOSITION OPTIONS
+ -eigen                    specify to perform eigen decomposition of the loaded relatedness matrix
+
+The GEMMA software is distributed under the GNU General Public v3
+   -license    show license information
+   see also http://www.xzlab.org/software.html, https://github.com/genetics-statistics

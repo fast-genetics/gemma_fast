@@ -1,0 +1,10 @@
+ SNP QC OPTIONS
+ -miss     [num]           specify missingness threshold (default 0.05)
+ -maf      [num]           specify minor allele frequency threshold (default 0.01)
+ -hwe      [num]           specify HWE test p value threshold (default 0; no test)
+ -r2       [num]           specify r-squared threshold (default 0.9999)
+ -notsnp                   minor allele frequency cutoff is not used
+
+The GEMMA software is distributed under the GNU General Public v3
+   -license    show license information
+   see also http://www.xzlab.org/software.html, https://github.com/genetics-statistics

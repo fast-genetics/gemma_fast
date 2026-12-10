@@ -1,0 +1,8 @@
+ PREDICTION OPTIONS
+ -predict  [num]			  specify prediction options (default 1).
+          options: 1: predict for individuals with missing phenotypes
+                   2: predict for individuals with missing phenotypes, and convert the predicted values to probability scale. Use only for files fitted with -bslmm 3 option
+
+The GEMMA software is distributed under the GNU General Public v3
+   -license    show license information
+   see also http://www.xzlab.org/software.html, https://github.com/genetics-statistics

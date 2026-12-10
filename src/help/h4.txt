@@ -1,0 +1,12 @@
+ RELATEDNESS MATRIX (K) CALCULATION OPTIONS
+ -ksnps    [filename]      specify input snps file name to compute K
+ -loco     [chr]           leave one chromosome out (LOCO) by name (requires -a annotation file)
+ -a        [filename]      specify input BIMBAM SNP annotation file name (LOCO only)
+ -gk       [num]           specify which type of kinship/relatedness matrix to generate (default 1)
+          options: 1: centered XX^T/p
+                   2: standardized XX^T/p
+          note: non-polymorphic SNPs are excluded 
+
+The GEMMA software is distributed under the GNU General Public v3
+   -license    show license information
+   see also http://www.xzlab.org/software.html, https://github.com/genetics-statistics

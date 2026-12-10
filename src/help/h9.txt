@@ -1,0 +1,12 @@
+ MULTIVARIATE LINEAR MIXED MODEL OPTIONS
+ -n [pheno cols...] - range of phenotypes
+ -pnr				      specify the pvalue threshold to use the Newton-Raphson's method (default 0.001)
+ -emi				      specify the maximum number of iterations for the PX-EM method in the null (default 10000)
+ -nri				      specify the maximum number of iterations for the Newton-Raphson's method in the null (default 100)
+ -emp				      specify the precision for the PX-EM method in the null (default 0.0001)
+ -nrp				      specify the precision for the Newton-Raphson's method in the null (default 0.0001)
+ -crt				      specify to output corrected pvalues for these pvalues that are below the -pnr threshold
+
+The GEMMA software is distributed under the GNU General Public v3
+   -license    show license information
+   see also http://www.xzlab.org/software.html, https://github.com/genetics-statistics

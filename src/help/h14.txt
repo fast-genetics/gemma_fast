@@ -1,0 +1,14 @@
+ DEBUG OPTIONS
+ -check                   enable checks (slower)
+ -no-fpe-check            disable hardware floating point checking
+ -strict                  strict mode will stop when there is a problem
+ -silence                 silent terminal display
+ -debug                   debug output
+ -debug-data              debug data output
+ -nind       [num]        read up to num individuals
+ -issue      [num]        enable tests relevant to issue tracker
+ -legacy                  run gemma in legacy mode
+
+The GEMMA software is distributed under the GNU General Public v3
+   -license    show license information
+   see also http://www.xzlab.org/software.html, https://github.com/genetics-statistics

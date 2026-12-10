@@ -1,0 +1,9 @@
+ CALC CORRELATION OPTIONS
+ -calccor       			 
+ -windowbp       [num]             specify the window size based on bp (default 1000000; 1Mb)
+ -windowcm       [num]             specify the window size based on cm (default 0; not used)
+ -windowns       [num]             specify the window size based on number of snps (default 0; not used)
+
+The GEMMA software is distributed under the GNU General Public v3
+   -license    show license information
+   see also http://www.xzlab.org/software.html, https://github.com/genetics-statistics

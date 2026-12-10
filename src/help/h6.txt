@@ -1,0 +1,13 @@
+ VARIANCE COMPONENT ESTIMATION OPTIONS
+ -vc                       specify to perform variance component estimation for the loaded relatedness matrix/matrices
+          options (with kinship file):   1: HE regression (default)
+                                         2: REML
+          options (with beta/cor files): 1: Centered genotypes (default)
+                                         2: Standardized genotypes
+                                         -crt -windowbp [num] specify the window size based on bp (default 1000000; 1Mb)
+                                         -crt -windowcm [num] specify the window size based on cm (default 0)
+                                         -crt -windowns [num] specify the window size based on number of snps (default 0)
+
+The GEMMA software is distributed under the GNU General Public v3
+   -license    show license information
+   see also http://www.xzlab.org/software.html, https://github.com/genetics-statistics

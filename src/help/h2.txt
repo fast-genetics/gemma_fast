@@ -1,0 +1,82 @@
+ FILE I/O RELATED OPTIONS
+ -bfile    [prefix]        specify input PLINK binary ped file prefix.
+          requires: *.fam, *.bim and *.bed files
+          missing value: -9
+ -g        [filename]      specify input BIMBAM mean genotype file name
+          format: rs#1, allele0, allele1, genotype for individual 1, genotype for individual 2, ...
+                  rs#2, allele0, allele1, genotype for individual 1, genotype for individual 2, ...
+                  ...
+          missing value: NA
+ -p        [filename]      specify input BIMBAM-style phenotype file name (when used with PLINK .fam phenotypes are ignored)
+          format: phenotype for individual 1
+                  phenotype for individual 2
+                  ...
+          missing value: NA
+ -a        [filename]      specify input BIMBAM SNP annotation file name (optional)
+          format: rs#1, base_position, chr_number
+                  rs#2, base_position, chr_number
+                  ...
+ -gxe      [filename]      specify input file that contains a column of environmental factor for g by e tests
+          format: variable for individual 1
+                  variable for individual 2
+                  ...
+          missing value: NA
+ -widv   [filename]      weight file contains a column of positive values to be used as weights for residuals---each weight corresponds to an individual, in which a high weight corresponds to high residual error variance for this individual (similar in format to phenotype file)
+          format: variable for individual 1
+                  variable for individual 2
+                  ...
+          missing value: NA
+ -k        [filename]      specify input kinship/relatedness matrix file name
+ -mk       [filename]      specify input file which contains a list of kinship/relatedness matrices
+ -u        [filename]      specify input file containing the eigen vectors of the kinship/relatedness matrix
+ -d        [filename]      specify input file containing the eigen values of the kinship/relatedness matrix
+ -c        [filename]      specify input covariates file name (optional)
+ -cat      [filename]      specify input category file name (optional), which contains rs cat1 cat2 ...
+ -beta     [filename]      specify input beta file name (optional), which contains rs beta se_beta n_total (or n_mis and n_obs) estimates from a lm model
+ -cor      [filename]      specify input correlation file name (optional), which contains rs window_size correlations from snps
+          missing value: NA
+          note: the intercept (a column of 1s) may need to be included
+ -epm      [filename]      specify input estimated parameter file name
+ -en [n1] [n2] [n3] [n4]   specify values for the input estimated parameter file (with a header)
+          options: n1: rs column number
+                   n2: estimated alpha column number (0 to ignore)
+                   n3: estimated beta column number (0 to ignore)
+                   n4: estimated gamma column number (0 to ignore)
+          default: 2 4 5 6 if -ebv is not specified; 2 0 5 6 if -ebv is specified
+ -ebv      [filename]      specify input estimated random effect (breeding value) file name
+          format: value for individual 1
+                  value for individual 2
+                  ...
+          missing value: NA
+ -emu      [filename]      specify input log file name containing estimated mean
+ -mu       [num]           specify input estimated mean value
+ -gene     [filename]      specify input gene expression file name
+          format: header
+                  gene1, count for individual 1, count for individual 2, ...
+                  gene2, count for individual 1, count for individual 2, ...
+                  ...
+          missing value: not allowed
+ -r        [filename]      specify input total read count file name
+          format: total read count for individual 1
+                  total read count for individual 2
+                  ...
+          missing value: NA
+ -snps     [filename]      specify input snps file name to only analyze a certain set of snps
+          format: rs#1
+                  rs#2
+                  ...
+          missing value: NA
+ -silence                  silent terminal display
+ -km       [num]           specify input kinship/relatedness file type (default 1).
+          options: 1: "n by n matrix" format
+                   2: "id  id  value" format
+ -n        [num]           specify phenotype column in the phenotype/*.fam file (optional; default 1)
+ -pace     [num]           specify terminal display update pace (default 1,000 SNPs or 1,000 iterations).
+ -outdir   [path]          specify output directory path (default "./output/")
+ -o        [prefix]        specify output file prefix (default "result")
+          output: prefix.cXX.txt or prefix.sXX.txt from kinship/relatedness matrix estimation
+          output: prefix.assoc.txt and prefix.log.txt form association tests
+
+The GEMMA software is distributed under the GNU General Public v3
+   -license    show license information
+   see also http://www.xzlab.org/software.html, https://github.com/genetics-statistics

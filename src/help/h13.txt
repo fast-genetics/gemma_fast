@@ -1,0 +1,10 @@
+ NOTE
+ 1. Only individuals with non-missing phenotoypes and covariates will be analyzed.
+ 2. Missing genotoypes will be repalced with the mean genotype of that SNP.
+ 3. For lmm analysis, memory should be large enough to hold the relatedness matrix and to perform eigen decomposition.
+ 4. For multivariate lmm analysis, use a large -pnr for each snp will increase computation time dramatically.
+ 5. For bslmm analysis, in addition to 3, memory should be large enough to hold the whole genotype matrix.
+
+The GEMMA software is distributed under the GNU General Public v3
+   -license    show license information
+   see also http://www.xzlab.org/software.html, https://github.com/genetics-statistics
