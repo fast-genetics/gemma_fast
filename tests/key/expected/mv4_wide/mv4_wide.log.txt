@@ -1,0 +1,47 @@
+##
+## GEMMA Version    = 0.98.5 (2021-08-25)
+## GSL Version      = 2.6
+##
+## Command Line Input = gemma -bfile data/wide -n 1 2 -k output/gk1_wide.cXX.txt -lmm 4 -outdir output -o mv4_wide 
+##
+##
+## Summary Statistics:
+## number of total individuals = 60
+## number of analyzed individuals = 53
+## number of covariates = 1
+## number of phenotypes = 2
+## number of total SNPs/var = 21000
+## number of analyzed SNPs/var = 20477
+## REMLE log-likelihood in the null model = -149.091
+## MLE log-likelihood in the null model = -149.762
+## REMLE estimate for Vg in the null model: 
+0.771624
+0.218006	2.4331
+## se(Vg): 
+1.29534
+1.00305	1.30141
+## REMLE estimate for Ve in the null model: 
+0.998919
+0.529008	0.472176
+## se(Ve): 
+0.437146
+0.300918	0.305746
+## MLE estimate for Vg in the null model: 
+1.06508	0.24373
+0.24373	2.74072
+## se(Vg): 
+1.46931
+1.081	1.2572
+## MLE estimate for Ve in the null model: 
+0.888761	0.510118
+0.510118	0.354483
+## se(Ve): 
+0.446842
+0.296248	0.290675
+## estimate for B (d by c) in the null model (columns correspond to the covariates provided in the file): 
+0.407319
+0.438143
+## se(B): 
+0.137286
+0.0943874
+##

@@ -1,0 +1,15 @@
+##
+## GEMMA Version    = 0.98.5 (2021-08-25)
+## GSL Version      = 2.6
+##
+## Command Line Input = gemma -g data/wide.geno.txt -p data/wide.pheno.txt -gk 1 -outdir output -o gk1_wide_bimbam 
+##
+##
+## Summary Statistics:
+## number of total individuals = 60
+## number of analyzed individuals = 58
+## number of covariates = 1
+## number of phenotypes = 1
+## number of total SNPs/var = 21000
+## number of analyzed SNPs/var = 20558
+##

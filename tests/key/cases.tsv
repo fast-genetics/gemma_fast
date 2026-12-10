@@ -1,0 +1,109 @@
+# name	arguments of gemma (run in a directory that holds data/ and output/; -outdir output -o <name> are added)
+# The cases run in this order: a later one may read output/<earlier name>.* 
+gk1_small	-bfile data/small -gk 1
+gk2_small	-bfile data/small -gk 2
+gk1_small_bimbam	-g data/small.geno.txt -p data/small.pheno.txt -gk 1
+gk2_small_bimbam	-g data/small.geno.txt -p data/small.pheno.txt -gk 2
+gk1_small_dosage	-g data/small.dosage.txt -p data/small.pheno.txt -gk 1
+gk1_small_n2	-bfile data/small -n 2 -gk 1
+gk1_small_pfile	-bfile data/small -p data/small.pheno.txt -n 3 -gk 1
+gk1_small_maf	-bfile data/small -gk 1 -maf 0.1 -miss 0.02
+gk1_small_notsnp	-bfile data/small -gk 1 -notsnp
+gk1_small_hwe	-bfile data/small -gk 1 -hwe 0.01
+gk1_small_r2	-bfile data/small -gk 1 -c data/small.covar.txt -r2 0.5
+err_ksnps_unrecognised	-bfile data/small -gk 1 -ksnps data/small.snps.txt
+gk1_small_snps	-bfile data/small -gk 1 -snps data/small.snps.txt
+gk1_small_loco	-bfile data/small -a data/small.anno.txt -gk 1 -loco 2
+gk1_small_loco3	-bfile data/small -a data/small.anno.txt -gk 1 -loco 3
+gk1_small_loco_bimbam	-g data/small.geno.txt -p data/small.pheno.txt -a data/small.anno.txt -gk 1 -loco 2
+gk1_small_covar	-bfile data/small -gk 1 -c data/small.covar.txt
+gk1_tiny	-bfile data/tiny -gk 1
+gk2_tiny	-bfile data/tiny -gk 2
+gk1_tiny_bimbam	-g data/tiny.geno.txt -p data/tiny.pheno.txt -gk 1
+gk1_wide	-bfile data/wide -gk 1
+gk2_wide	-bfile data/wide -gk 2
+gk1_wide_bimbam	-g data/wide.geno.txt -p data/wide.pheno.txt -gk 1
+gk1_tall	-bfile data/tall -gk 1
+gk2_tall	-bfile data/tall -gk 2
+eigen_small	-bfile data/small -k output/gk1_small.cXX.txt -eigen
+eigen_small_gk2	-bfile data/small -k output/gk2_small.sXX.txt -eigen
+eigen_small_n2	-bfile data/small -n 2 -k output/gk1_small.cXX.txt -eigen
+eigen_small_bimbam	-g data/small.geno.txt -p data/small.pheno.txt -k output/gk1_small_bimbam.cXX.txt -eigen
+err_eigen_two_traits	-bfile data/small -n 1 2 -k output/gk1_small.cXX.txt -eigen
+eigen_tiny	-bfile data/tiny -k output/gk1_tiny.cXX.txt -eigen
+eigen_wide	-bfile data/wide -k output/gk1_wide.cXX.txt -eigen
+eigen_tall	-bfile data/tall -k output/gk1_tall.cXX.txt -eigen
+lmm1_small	-bfile data/small -k output/gk1_small.cXX.txt -lmm 1
+lmm2_small	-bfile data/small -k output/gk1_small.cXX.txt -lmm 2
+lmm3_small	-bfile data/small -k output/gk1_small.cXX.txt -lmm 3
+lmm4_small	-bfile data/small -k output/gk1_small.cXX.txt -lmm 4
+lmm_small	-bfile data/small -k output/gk1_small.cXX.txt -lmm
+lmm4_small_gk2	-bfile data/small -k output/gk2_small.sXX.txt -lmm 4
+lmm4_small_n2	-bfile data/small -n 2 -k output/gk1_small.cXX.txt -lmm 4
+lmm4_small_n3	-bfile data/small -n 3 -k output/gk1_small.cXX.txt -lmm 4
+lmm4_small_n4	-bfile data/small -n 4 -k output/gk1_small.cXX.txt -lmm 4
+lmm4_small_covar	-bfile data/small -k output/gk1_small.cXX.txt -c data/small.covar.txt -lmm 4
+lmm4_small_covar_noint	-bfile data/small -k output/gk1_small.cXX.txt -c data/small.covar_noint.txt -lmm 4
+lmm4_small_bimbam	-g data/small.geno.txt -p data/small.pheno.txt -k output/gk1_small_bimbam.cXX.txt -lmm 4
+lmm4_small_bimbam_anno	-g data/small.geno.txt -p data/small.pheno.txt -a data/small.anno.txt -k output/gk1_small_bimbam.cXX.txt -lmm 4
+lmm4_small_dosage	-g data/small.dosage.txt -p data/small.pheno.txt -k output/gk1_small_dosage.cXX.txt -lmm 4
+lmm4_small_bimbam_covar	-g data/small.geno.txt -p data/small.pheno.txt -n 2 -c data/small.covar.txt -k output/gk1_small_bimbam.cXX.txt -lmm 4
+lmm4_small_pfile	-bfile data/small -p data/small.pheno.txt -n 3 -k output/gk1_small.cXX.txt -lmm 4
+lmm4_small_du	-bfile data/small -d output/eigen_small.eigenD.txt -u output/eigen_small.eigenU.txt -lmm 4
+lmm1_small_du_n2	-bfile data/small -n 2 -d output/eigen_small_n2.eigenD.txt -u output/eigen_small_n2.eigenU.txt -lmm 1
+lmm4_small_maf	-bfile data/small -k output/gk1_small.cXX.txt -lmm 4 -maf 0.1 -miss 0.02
+lmm4_small_notsnp	-bfile data/small -k output/gk1_small.cXX.txt -lmm 4 -notsnp
+lmm4_small_hwe	-bfile data/small -k output/gk1_small.cXX.txt -lmm 4 -hwe 0.01
+lmm4_small_r2	-bfile data/small -k output/gk1_small.cXX.txt -c data/small.covar.txt -lmm 4 -r2 0.5
+lmm4_small_snps	-bfile data/small -k output/gk1_small.cXX.txt -lmm 4 -snps data/small.snps.txt
+lmm4_small_loco	-bfile data/small -a data/small.anno.txt -k output/gk1_small_loco.cXX.txt -lmm 4 -loco 2
+lmm4_small_loco3	-bfile data/small -a data/small.anno.txt -k output/gk1_small_loco3.cXX.txt -lmm 4 -loco 3
+lmm4_small_loco_bimbam	-g data/small.geno.txt -p data/small.pheno.txt -a data/small.anno.txt -k output/gk1_small_loco_bimbam.cXX.txt -lmm 4 -loco 2
+lmm4_small_lmin	-bfile data/small -k output/gk1_small.cXX.txt -lmm 4 -lmin 0.01 -lmax 100 -region 20
+lmm4_small_km2	-bfile data/small -k data/small.k2.txt -km 2 -lmm 4
+lmm4_tiny	-bfile data/tiny -k output/gk1_tiny.cXX.txt -lmm 4
+lmm4_tiny_n2	-bfile data/tiny -n 2 -k output/gk1_tiny.cXX.txt -lmm 4
+lmm4_tiny_bimbam	-g data/tiny.geno.txt -p data/tiny.pheno.txt -k output/gk1_tiny_bimbam.cXX.txt -lmm 4
+lmm1_wide	-bfile data/wide -k output/gk1_wide.cXX.txt -lmm 1
+lmm4_wide	-bfile data/wide -k output/gk1_wide.cXX.txt -lmm 4
+lmm4_wide_bimbam	-g data/wide.geno.txt -p data/wide.pheno.txt -k output/gk1_wide_bimbam.cXX.txt -lmm 4
+lmm4_tall	-bfile data/tall -k output/gk1_tall.cXX.txt -lmm 4
+lmm4_tall_n3_covar	-bfile data/tall -n 3 -c data/tall.covar.txt -k output/gk1_tall.cXX.txt -lmm 4
+mv1_small	-bfile data/small -n 1 2 -k output/gk1_small.cXX.txt -lmm 1
+mv2_small	-bfile data/small -n 1 2 -k output/gk1_small.cXX.txt -lmm 2
+mv3_small	-bfile data/small -n 1 2 -k output/gk1_small.cXX.txt -lmm 3
+mv4_small	-bfile data/small -n 1 2 -k output/gk1_small.cXX.txt -lmm 4
+mv4_small_3traits	-bfile data/small -n 1 2 3 -k output/gk1_small.cXX.txt -lmm 4
+mv4_small_4traits	-bfile data/small -n 1 2 3 4 -k output/gk1_small.cXX.txt -lmm 4
+mv4_small_order	-bfile data/small -n 3 1 -k output/gk1_small.cXX.txt -lmm 4
+mv4_small_covar	-bfile data/small -n 1 2 -c data/small.covar.txt -k output/gk1_small.cXX.txt -lmm 4
+mv4_small_bimbam	-g data/small.geno.txt -p data/small.pheno.txt -n 1 2 -k output/gk1_small_bimbam.cXX.txt -lmm 4
+mv4_small_crt	-bfile data/small -n 1 2 -k output/gk1_small.cXX.txt -lmm 4 -crt -pnr 0.05
+mv4_small_iter	-bfile data/small -n 1 2 -k output/gk1_small.cXX.txt -lmm 4 -emi 50 -nri 5 -emp 0.01 -nrp 0.01
+err_mv_du_other_people	-bfile data/small -n 1 2 -d output/eigen_small.eigenD.txt -u output/eigen_small.eigenU.txt -lmm 4
+mv4_small_loco	-bfile data/small -a data/small.anno.txt -n 1 2 -k output/gk1_small_loco.cXX.txt -lmm 4 -loco 2
+mv4_tall_2traits	-bfile data/tall -n 2 3 -k output/gk1_tall.cXX.txt -lmm 1
+err_mv4_tiny_singular	-bfile data/tiny -n 1 2 -k output/gk1_tiny.cXX.txt -lmm 4
+mv4_wide	-bfile data/wide -n 1 2 -k output/gk1_wide.cXX.txt -lmm 4
+mv4_tall	-bfile data/tall -n 1 2 3 -k output/gk1_tall.cXX.txt -lmm 4
+lm1_small	-bfile data/small -lm 1
+lm2_small	-bfile data/small -lm 2
+lm3_small	-bfile data/small -lm 3
+lm4_small	-bfile data/small -lm 4
+lm_small	-bfile data/small -lm
+lm4_small_n2_covar	-bfile data/small -n 2 -c data/small.covar.txt -lm 4
+lm4_small_bimbam	-g data/small.geno.txt -p data/small.pheno.txt -lm 4
+lm4_small_bimbam_anno	-g data/small.geno.txt -p data/small.pheno.txt -a data/small.anno.txt -lm 4
+lm4_tiny	-bfile data/tiny -lm 4
+lm4_wide	-bfile data/wide -lm 4
+lm4_tall	-bfile data/tall -lm 4
+err_no_input	-gk 1
+err_no_bed	-bfile data/absent -gk 1
+err_no_k	-bfile data/small -k output/absent.cXX.txt -lmm 4
+err_bad_lmm	-bfile data/small -k output/gk1_small.cXX.txt -lmm 9
+err_bad_gk	-bfile data/small -gk 3
+err_k_wrong_size	-bfile data/small -k output/gk1_tiny.cXX.txt -lmm 4
+err_no_pheno_col	-bfile data/small -n 9 -gk 1
+err_unknown_option	-bfile data/small -gk 1 -nosuchoption
+err_loco_no_anno	-g data/small.geno.txt -p data/small.pheno.txt -gk 1 -loco 2
+err_loco_no_anno_plink	-bfile data/small -gk 1 -loco 2

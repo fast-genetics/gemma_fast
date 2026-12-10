@@ -1,0 +1,15 @@
+##
+## GEMMA Version    = 0.98.5 (2021-08-25)
+## GSL Version      = 2.6
+##
+## Command Line Input = gemma -bfile data/tiny -k output/gk1_tiny.cXX.txt -eigen -outdir output -o eigen_tiny 
+##
+##
+## Summary Statistics:
+## number of total individuals = 12
+## number of analyzed individuals = 12
+## number of covariates = 1
+## number of phenotypes = 1
+## number of total SNPs/var = 40
+## number of analyzed SNPs/var = 24
+##

@@ -1,0 +1,57 @@
+##
+## GEMMA Version    = 0.98.5 (2021-08-25)
+## GSL Version      = 2.6
+##
+## Command Line Input = gemma -bfile data/tall -n 1 2 3 -k output/gk1_tall.cXX.txt -lmm 4 -outdir output -o mv4_tall 
+##
+##
+## Summary Statistics:
+## number of total individuals = 600
+## number of analyzed individuals = 473
+## number of covariates = 1
+## number of phenotypes = 3
+## number of total SNPs/var = 120
+## number of analyzed SNPs/var = 107
+## REMLE log-likelihood in the null model = -2205.3
+## MLE log-likelihood in the null model = -2208.05
+## REMLE estimate for Vg in the null model: 
+1.65527
+1.29533	2.37489
+-0.0171802	0.0907776	2.85268
+## se(Vg): 
+0.380372
+0.354923	0.485446
+0.311601	0.355444	0.522067
+## REMLE estimate for Ve in the null model: 
+1.22168
+0.800616	1.26047
+0.0168592	0.0530472	1.10518
+## se(Ve): 
+0.0902259
+0.0765227	0.0924693
+0.0603734	0.0611957	0.0807605
+## MLE estimate for Vg in the null model: 
+1.65818	1.29644	-0.0169081
+1.29644	2.37769	0.0912217
+-0.0169081	0.0912217	2.85474
+## se(Vg): 
+0.379765
+0.354455	0.484852
+0.311227	0.355073	0.52161
+## MLE estimate for Ve in the null model: 
+1.21835	0.798524	0.0167924
+0.798524	1.25708	0.0528771
+0.0167924	0.0528771	1.10224
+## se(Ve): 
+0.0898982
+0.0762445	0.0921312
+0.0601528	0.0609712	0.0804633
+## estimate for B (d by c) in the null model (columns correspond to the covariates provided in the file): 
+-0.503112
+-2.96182
+-0.186691
+## se(B): 
+0.0508217
+0.0516221
+0.0483378
+##

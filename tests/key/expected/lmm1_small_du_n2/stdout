@@ -1,0 +1,11 @@
+GEMMA 0.98.5 (2021-08-25) by Xiang Zhou, Pjotr Prins and team (C) 2012-2021
+Reading Files ... 
+## number of total individuals = 150
+## number of analyzed individuals = 137
+## number of covariates = 1
+## number of phenotypes = 1
+## number of total SNPs/var        =      400
+## number of analyzed SNPs         =      346
+pve estimate =0.333578
+se(pve) =0.135232
+                                                   0%================================================== 100%

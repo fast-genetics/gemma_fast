@@ -1,0 +1,23 @@
+##
+## GEMMA Version    = 0.98.5 (2021-08-25)
+## GSL Version      = 2.6
+##
+## Command Line Input = gemma -bfile data/tiny -k output/gk1_tiny.cXX.txt -lmm 4 -outdir output -o lmm4_tiny 
+##
+##
+## Summary Statistics:
+## number of total individuals = 12
+## number of analyzed individuals = 12
+## number of covariates = 1
+## number of phenotypes = 1
+## number of total SNPs/var = 40
+## number of analyzed SNPs/var = 24
+## REMLE log-likelihood in the null model = -14.2
+## MLE log-likelihood in the null model = -11.3823
+## pve estimate in the null model = 0.999636
+## se(pve) in the null model = 0.00054014
+## vg estimate in the null model = 7.07636
+## ve estimate in the null model = 0.000835388
+## beta estimate in the null model =   -0.624857
+## se(beta) =   0.0083436
+##

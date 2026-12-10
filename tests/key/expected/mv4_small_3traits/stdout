@@ -1,0 +1,44 @@
+GEMMA 0.98.5 (2021-08-25) by Xiang Zhou, Pjotr Prins and team (C) 2012-2021
+Reading Files ... 
+## number of total individuals = 150
+## number of analyzed individuals = 117
+## number of covariates = 1
+## number of phenotypes = 3
+## number of total SNPs/var        =      400
+## number of analyzed SNPs         =      345
+Start Eigen-Decomposition...
+REMLE estimate for Vg in the null model: 
+3.2599	
+1.8294	1.2592	
+0.0111	-0.2712	0.3309	
+se(Vg): 
+1.3424	
+0.9001	0.7638	
+0.6179	0.4679	0.5856	
+REMLE estimate for Ve in the null model: 
+0.8560	
+0.5402	1.0877	
+0.1091	0.2372	1.4706	
+se(Ve): 
+0.3000	
+0.2230	0.2410	
+0.1876	0.1799	0.2685	
+REMLE likelihood = -540.8164
+MLE estimate for Vg in the null model: 
+3.4140	
+1.9219	1.3211	
+0.0042	-0.2827	0.3400	
+se(Vg): 
+1.4038	
+0.9387	0.7864	
+0.6299	0.4732	0.5816	
+MLE estimate for Ve in the null model: 
+0.8096	
+0.5128	1.0626	
+0.1120	0.2408	1.4545	
+se(Ve): 
+0.3008	
+0.2229	0.2394	
+0.1857	0.1783	0.2659	
+MLE likelihood = -543.5017
+                                                   0%================================================== 100%

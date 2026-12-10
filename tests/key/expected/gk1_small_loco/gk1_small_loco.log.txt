@@ -1,0 +1,15 @@
+##
+## GEMMA Version    = 0.98.5 (2021-08-25)
+## GSL Version      = 2.6
+##
+## Command Line Input = gemma -bfile data/small -a data/small.anno.txt -gk 1 -loco 2 -outdir output -o gk1_small_loco 
+##
+##
+## Summary Statistics:
+## number of total individuals = 150
+## number of analyzed individuals = 141
+## number of covariates = 1
+## number of phenotypes = 1
+## number of total SNPs/var = 400
+## number of analyzed SNPs/var = 346
+##

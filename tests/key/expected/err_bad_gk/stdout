@@ -1,0 +1,2 @@
+GEMMA 0.98.5 (2021-08-25) by Xiang Zhou, Pjotr Prins and team (C) 2012-2021
+error! unknown analysis mode: 23. make sure -gk or -eigen or -lmm or -bslmm -predict or -calccov is specified correctly.

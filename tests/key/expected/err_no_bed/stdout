@@ -1,0 +1,4 @@
+GEMMA 0.98.5 (2021-08-25) by Xiang Zhou, Pjotr Prins and team (C) 2012-2021
+error! fail to open .bim file: data/absent.bim
+error! fail to open .bed file: data/absent.bed
+error! fail to open .fam file: data/absent.fam

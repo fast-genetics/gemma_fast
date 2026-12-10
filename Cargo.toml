@@ -1,0 +1,31 @@
+[package]
+name = "gemma_fast"
+version = "0.0.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/fast-genetics/gemma_fast"
+description = "GEMMA's relationship matrix and mixed-model association tests, with GEMMA 0.98.5's own numbers"
+rust-version = "1.89"
+
+[lib]
+name = "gemma_fast"
+path = "src/lib.rs"
+
+[[bin]]
+name = "gemma_fast"
+path = "src/main.rs"
+
+# The shared library. TO DO before the first release: tag = "v0.15.0" in place of the commit
+# of that version (the release was still being made when this was written). It holds OpenBLAS 0.3.9, LAPACK's dsyevr, GSL 2.6
+# and glibc 2.31's log1p and hypot, each with its answer key).
+[dependencies]
+fast_openblas = { git = "https://github.com/fast-genetics/fast_core", rev = "bd61c835feebba4499064eb824a4a89da27cdd11" }
+fast_gsl = { git = "https://github.com/fast-genetics/fast_core", rev = "bd61c835feebba4499064eb824a4a89da27cdd11" }
+fast_libm = { git = "https://github.com/fast-genetics/fast_core", rev = "bd61c835feebba4499064eb824a4a89da27cdd11" }
+
+[dev-dependencies]
+sha2 = "0.10"
+
+[profile.release]
+opt-level = 3
+debug = false
