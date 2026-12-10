@@ -1,2 +1,5 @@
 /target
 /bin
+/examples/out
+*.sif
+__pycache__/
