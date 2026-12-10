@@ -1,0 +1,4 @@
+# The answer key and the expected output of the example are compared byte for byte: never
+# convert their line ends.
+tests/** -text
+examples/expected/** -text

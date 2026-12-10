@@ -15,5 +15,6 @@ pub mod mathfunc;
 pub mod mvlmm;
 pub mod out;
 pub mod param;
+pub mod selftest;
 pub mod text;
 pub mod types;
