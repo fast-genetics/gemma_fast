@@ -1,0 +1,37 @@
+# Apptainer / Singularity image of gemma_fast, built from source. From a clean checkout:
+#   apptainer build gemma_fast-X.Y.Z-x86_64.sif container/gemma_fast.def
+#   apptainer run gemma_fast-X.Y.Z-x86_64.sif selftest
+# The image of a release is built this way by .github/workflows/release.yml (job apptainer).
+# Not built yet: no container tool was at hand when this recipe was written.
+Bootstrap: docker
+From: rust:1-bookworm
+Stage: build
+
+%files
+    Cargo.toml /src/Cargo.toml
+    Cargo.lock /src/Cargo.lock
+    src /src/src
+    tests/key/data /src/tests/key/data
+    tests/key/expected /src/tests/key/expected
+    examples/expected /src/examples/expected
+
+%post
+    cd /src && cargo build --release --locked
+
+Bootstrap: docker
+From: debian:bookworm-slim
+Stage: final
+
+%files from build
+    /src/target/release/gemma_fast /usr/local/bin/gemma_fast
+
+%test
+    gemma_fast selftest
+
+%runscript
+    exec gemma_fast "$@"
+
+%help
+    gemma_fast: GEMMA 0.98.5's relationship matrix (-gk), eigendecomposition (-eigen) and
+    association tests (-lmm, also multivariate; -lm), with GEMMA's command line and GEMMA's
+    numbers. gemma_fast selftest checks the program against stored output of GEMMA.

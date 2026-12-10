@@ -1,0 +1,39 @@
+name: Output differs from the original
+description: The tool and the original gave different results on the same input
+labels: [differs-from-original]
+body:
+  - type: markdown
+    attributes:
+      value: Thank you. A difference from the original is the most useful report there is.
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Of this tool (`<tool> --version`) and of the original, and how the original was installed.
+    validations:
+      required: true
+  - type: textarea
+    id: commands
+    attributes:
+      label: Commands
+      description: The exact command or call for both programs.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: difference
+    attributes:
+      label: What differs
+      description: Which file, column or number, and the two values. For the last digit of a p-value, say whether both ran on the same machine.
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Input
+      description: The smallest input that shows it, attached or linked. If it cannot be shared, describe it (kind of data, reference panel, number of variants). Do not attach restricted data.
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      description: Operating system, CPU, and whether the binary or the container was used.

@@ -1,0 +1,53 @@
+# CI of gemma_fast, from the template of the port-tool skill (references/ci.yml).
+# One job on Linux x86-64 (the reference platform): secret scan, build, selftest, the bundled
+# cases against the stored results of the original. Written to spend few minutes:
+#   * push runs only on main; a pull request runs once (on pull_request), not twice;
+#   * a newer push to the same pull request or branch cancels the run in progress;
+#   * one job, not two: every job is billed in whole minutes, rounded up;
+#   * the Rust build is cached;
+#   * a run that hangs stops after 30 minutes instead of 6 hours (the template has 20; the
+#     bundled key of this tool, 107 runs with one of 21,000 SNPs under the multivariate model,
+#     takes about six minutes on four cores, and a first build fetches and compiles fast_core).
+# A branch without a pull request is tested on demand:
+#   gh api -X POST repos/fast-genetics/gemma_fast/actions/workflows/ci.yml/dispatches -f ref=BRANCH
+# No job of this repository runs on macOS, Windows or Linux arm64: those platforms build
+# from source, and what the results rest on across platforms is tested in fast_core.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+env:
+  TOOL: gemma_fast
+  CARGO_TERM_COLOR: never
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Secret scan of the whole history of this branch (gitleaks)
+        run: |
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz | tar xz gitleaks
+          ./gitleaks git --redact --no-banner .
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: cargo build --release --locked
+      - name: Selftest
+        run: target/release/$TOOL selftest
+      - name: Bundled cases against the stored results of the original (about six minutes)
+        run: cargo test --release --locked -- --nocapture

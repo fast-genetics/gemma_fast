@@ -1,0 +1,62 @@
+name: Propose a tool
+description: Suggest an existing tool that deserves a faster drop-in replacement
+labels: [tool-proposal]
+body:
+  - type: input
+    id: tool
+    attributes:
+      label: Tool and the part of it people run at scale
+      placeholder: "e.g. coloc: coloc.abf() and coloc.susie()"
+    validations:
+      required: true
+  - type: textarea
+    id: usage
+    attributes:
+      label: How widely is it used?
+      description: Citations, downloads, the pipelines it is a standard step of.
+    validations:
+      required: true
+  - type: textarea
+    id: cost
+    attributes:
+      label: Where does the cost hurt?
+      description: Time and memory of a real analysis, and how many times it is run. Numbers if you have them.
+    validations:
+      required: true
+  - type: textarea
+    id: headroom
+    attributes:
+      label: Why could it be much faster?
+      description: Language, and what it does that it would not need to.
+  - type: textarea
+    id: prior
+    attributes:
+      label: Existing fast ports
+      description: What you found on GitHub, crates.io, PyPI and bioRxiv, or that you looked and found none.
+    validations:
+      required: true
+  - type: input
+    id: licence
+    attributes:
+      label: Licence of the original
+      description: And where it is stated. "Closed binary" and "none stated" are answers too.
+    validations:
+      required: true
+  - type: dropdown
+    id: random
+    attributes:
+      label: Are the results deterministic?
+      options:
+        - "Yes"
+        - Random, with a seed
+        - Random, no seed
+        - Not sure
+    validations:
+      required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Would you work on it?
+      options:
+        - label: I would like to port it myself
+        - label: I can provide test cases or run the validation

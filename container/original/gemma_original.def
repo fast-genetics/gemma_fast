@@ -1,0 +1,41 @@
+# Apptainer / Singularity image of the original that gemma_fast is compared with: GEMMA
+# 0.98.5 (2021-08-25), the static executable of its release on GitHub
+# (gemma-0.98.5-linux-static-AMD64: GCC 7.5.0, GSL 2.6, OpenBLAS 0.3.9 with every kernel,
+# glibc 2.31, all inside the file). The executable is checked by its SHA-256.
+#
+# NOT BUILT YET. The answer key was made with this executable run directly, as
+# validation/key/make_key.sh runs it; no container tool was at hand to build this recipe.
+# The executable is static, so the image adds nothing to it but a fixed place.
+#
+#   apptainer build gemma_original.sif container/original/gemma_original.def     (no root needed)
+#   apptainer exec gemma_original.sif gemma -h
+#   GEMMA=/path/to/gemma-0.98.5 bash validation/key/make_key.sh
+# make_key.sh wants the path of the executable itself (it checks the SHA-256 before it runs
+# anything); take it out of the image with
+#   apptainer exec gemma_original.sif cat /opt/gemma/gemma-0.98.5 > gemma-0.98.5 && chmod +x gemma-0.98.5
+#
+# GEMMA's numbers move with the kernels OpenBLAS picks for the processor and with its
+# threads. The key is made with OPENBLAS_CORETYPE=Haswell and OPENBLAS_NUM_THREADS=1, which
+# the wrapper below sets, on an x86-64 processor with AVX2 and FMA.
+Bootstrap: docker
+From: debian:bookworm-slim
+
+%post
+    apt-get update && apt-get install -y --no-install-recommends ca-certificates curl gzip
+    rm -rf /var/lib/apt/lists/*
+    mkdir -p /opt/gemma && cd /opt/gemma
+    curl -sSL -o gemma-0.98.5.gz https://github.com/genetics-statistics/GEMMA/releases/download/v0.98.5/gemma-0.98.5-linux-static-AMD64.gz
+    gunzip gemma-0.98.5.gz
+    echo "ad3f3f43a2f8a1c00e71fae8f43676614170e06c99fc766a947acfe45605969b  gemma-0.98.5" | sha256sum -c -
+    chmod +x gemma-0.98.5
+    printf '#!/bin/sh\nOPENBLAS_CORETYPE=Haswell OPENBLAS_NUM_THREADS=1 exec /opt/gemma/gemma-0.98.5 "$@"\n' > /usr/local/bin/gemma
+    chmod +x /usr/local/bin/gemma
+
+%test
+    gemma -h | grep -q "GEMMA 0.98.5 (2021-08-25)"
+
+%help
+    GEMMA 0.98.5 (Xiang Zhou, Pjotr Prins and team; GPL-3.0-or-later;
+    https://github.com/genetics-statistics/GEMMA): the original whose relationship matrix,
+    eigendecomposition and association tests gemma_fast reproduces. `gemma` runs the static
+    executable of the release on one thread with OpenBLAS's Haswell kernels.
