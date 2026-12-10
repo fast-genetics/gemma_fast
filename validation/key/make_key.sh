@@ -23,7 +23,7 @@ while IFS=$'\t' read -r name args; do
   case "$name" in ''|'#'*) continue;; esac
   before=$(ls "$W/output")
   set +e
-  (cd "$W" && OPENBLAS_CORETYPE=Haswell OPENBLAS_NUM_THREADS=1 "$GEMMA" $args -outdir output -o "$name" > "$W/stdout" 2> "$W/stderr")
+  (cd "$W" && env --default-signal=INT OPENBLAS_CORETYPE=Haswell OPENBLAS_NUM_THREADS=1 "$GEMMA" $args -outdir output -o "$name" > "$W/stdout" 2> "$W/stderr")
   status=$?
   set -e
   E=tests/key/expected/$name; mkdir -p "$E"

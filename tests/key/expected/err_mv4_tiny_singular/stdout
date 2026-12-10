@@ -7,31 +7,3 @@ Reading Files ...
 ## number of total SNPs/var        =       40
 ## number of analyzed SNPs         =       24
 Start Eigen-Decomposition...
-ERROR: Enforce failed for input domain error in src/lapack.cpp at line 328 in LUInvert
-REMLE estimate for Vg in the null model: 
--nan	
--nan	-nan	
-se(Vg): 
--nan	
--nan	-nan	
-REMLE estimate for Ve in the null model: 
--nan	
--nan	-nan	
-se(Ve): 
--nan	
--nan	-nan	
-REMLE likelihood = nan
-MLE estimate for Vg in the null model: 
--nan	
--nan	-nan	
-se(Vg): 
--nan	
--nan	-nan	
-MLE estimate for Ve in the null model: 
--nan	
--nan	-nan	
-se(Ve): 
--nan	
--nan	-nan	
-MLE likelihood = nan
-                                                   0%================================================== 100%
