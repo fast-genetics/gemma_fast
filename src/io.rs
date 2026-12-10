@@ -3,7 +3,7 @@
 //! takes the lines apart, which delimiters, what a short line does. The line numbers in the
 //! messages are those of gemma_io.cpp, which the original prints.
 use crate::cstr::{atof, atol, text, Tok, SCT, ST};
-use crate::debug::{enforce_fail, fail_at_msg, fail_msg, gsl_matrix_get, gsl_matrix_set, gsl_vector_set, not_ported};
+use crate::debug::{enforce_fail, fail_at_msg, fail_msg, gsl_matrix_get, gsl_matrix_set, gsl_vector_set};
 use crate::eigenlib::{lu_decomp, lu_invert};
 use crate::mathfunc::calc_hwe;
 use crate::out;
@@ -23,12 +23,17 @@ pub fn open_ifstream(path: &str) -> Option<Vec<u8>> {
 
 /// A file as GEMMA's `igzstream` reads it. Such a stream never tests false in the original
 /// (the base class is set up again after the open has failed), so a file that is not there
-/// reads as an empty one, without a message. zlib would read a gzip-compressed file; this
-/// port does not, and says so.
+/// reads as an empty one, without a message. The stream reads through zlib's `gzread`: a
+/// file that starts with the two bytes of gzip is decompressed (every member of it), any
+/// other file is handed on as it is. Of a damaged gzip file, what could be decompressed
+/// before the damage is read.
 pub fn open_igzstream(path: &str) -> Vec<u8> {
     let bytes = std::fs::read(path).unwrap_or_default();
     if bytes.len() >= 2 && bytes[0] == 0x1f && bytes[1] == 0x8b {
-        not_ported(&format!("{path} is compressed with gzip, which is not ported: decompress it first"));
+        use std::io::Read;
+        let mut text = Vec::new();
+        let _ = flate2::read::MultiGzDecoder::new(&bytes[..]).read_to_end(&mut text);
+        return text;
     }
     bytes
 }

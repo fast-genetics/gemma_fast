@@ -7,9 +7,10 @@
 //! original enters its classes `LMM`, `MVLMM` and `LM`; those entries are the four
 //! functions at the end of this file.
 use crate::cstr::{atof, atoi, atol};
-use crate::debug::{self, enforce_fail, info_msg, not_ported};
+use crate::debug::{self, info_msg, not_ported};
 use crate::eigenlib::eigen_decomp_zeroed;
 use crate::io;
+use crate::{lm, lmm, mvlmm};
 use crate::mathfunc::{calc_utx, center_matrix, safe_sqrt};
 use crate::out;
 use crate::param::*;
@@ -487,59 +488,169 @@ fn asctime_now() -> String {
 }
 
 // ---------------------------------------------------------------------------------------
-// NOT WIRED YET. The four places where `BatchRun` enters lmm.cpp, mvlmm.cpp and lm.cpp.
-// Each is to become a call of the module that holds the class; until then it stops.
+// The four places where `BatchRun` enters lmm.cpp, mvlmm.cpp and lm.cpp.
 // ---------------------------------------------------------------------------------------
 
-fn not_wired() -> ! {
-    out::flush();
-    eprintln!("gemma_fast: not wired yet");
-    std::process::exit(2);
-}
-
-/// STUB (lmm.cpp, free functions). The null model of one phenotype, as `BatchRun` computes
-/// it before the tests:
-///
-/// ```text
-/// CalcLambda('L', eval, UtW, UtY_col, l_min, l_max, n_region, l_mle_null, logl_mle_H0);
-/// CalcLmmVgVeBeta(eval, UtW, UtY_col, l_mle_null, vg_mle_null, ve_mle_null, beta, se_beta);
-/// beta_mle_null, se_beta_mle_null = row 0 of B, of se_B
-/// CalcLambda('R', eval, UtW, UtY_col, l_min, l_max, n_region, l_remle_null, logl_remle_H0);
-/// CalcLmmVgVeBeta(eval, UtW, UtY_col, l_remle_null, vg_remle_null, ve_remle_null, beta, se_beta);
-/// beta_remle_null, se_beta_remle_null = row 0 of B, of se_B
-/// CalcPve(eval, UtW, UtY_col, l_remle_null, trace_G, pve_null, pve_se_null);
-/// ```
-///
-/// `beta` and `se_beta` are row 0 of `b` and `se_b` (1 by `n_cvt`). It fills the fields of
-/// `par` named above; `PrintSummary` follows in the caller.
-#[allow(unused_variables)]
+/// The null model of one phenotype, as `BatchRun` computes it before the tests: the MLE and
+/// the REMLE of lambda with the estimates at each, and the PVE.
 fn lmm_null_model(par: &mut Param, eval: &[f64], utw: &Mat, uty_col: &[f64], b: &mut Mat, se_b: &mut Mat) {
-    not_wired()
+    let n_cvt = b.size2;
+    let (mut beta, mut se_beta) = (b.row(0).to_vec(), se_b.row(0).to_vec());
+    if let Some((l, logl)) = lmm::calc_lambda_null(b'L', eval, utw, uty_col, par.l_min, par.l_max, par.n_region) {
+        par.l_mle_null = l;
+        par.logl_mle_H0 = logl;
+    }
+    (par.vg_mle_null, par.ve_mle_null) = lmm::calc_lmm_vg_ve_beta(eval, utw, uty_col, par.l_mle_null, &mut beta, &mut se_beta);
+    par.beta_mle_null.clear();
+    par.se_beta_mle_null.clear();
+    for i in 0..n_cvt {
+        par.beta_mle_null.push(beta[i]);
+        par.se_beta_mle_null.push(se_beta[i]);
+    }
+    if let Some((l, logl)) = lmm::calc_lambda_null(b'R', eval, utw, uty_col, par.l_min, par.l_max, par.n_region) {
+        par.l_remle_null = l;
+        par.logl_remle_H0 = logl;
+    }
+    (par.vg_remle_null, par.ve_remle_null) = lmm::calc_lmm_vg_ve_beta(eval, utw, uty_col, par.l_remle_null, &mut beta, &mut se_beta);
+    par.beta_remle_null.clear();
+    par.se_beta_remle_null.clear();
+    for i in 0..n_cvt {
+        par.beta_remle_null.push(beta[i]);
+        par.se_beta_remle_null.push(se_beta[i]);
+    }
+    (par.pve_null, par.pve_se_null) = lmm::calc_pve(eval, utw, uty_col, par.l_remle_null, par.trace_G);
+    b.row_mut(0).copy_from_slice(&beta);
+    se_b.row_mut(0).copy_from_slice(&se_beta);
 }
 
-/// STUB (class LMM). `cLmm.CopyFromParam(cPar)`, then `AnalyzePlink(U, eval, UtW, &UtY_col,
-/// W, &Y_col, setGWASnps)` if `par.file_bfile` is not empty, else `AnalyzeBimbam` with the
-/// same arguments, then `WriteFiles()` and `CopyToParam(cPar)`.
-#[allow(unused_variables, clippy::too_many_arguments)]
+/// `LMM cLmm; cLmm.CopyFromParam(cPar);`, the analysis of the genotype file, `WriteFiles`
+/// and `CopyToParam`.
+#[allow(clippy::too_many_arguments)]
 fn lmm_analyze(par: &mut Param, u: &Mat, eval: &[f64], utw: &Mat, uty_col: &[f64], w: &Mat, y_col: &[f64], gwasnps: &BTreeSet<String>) {
-    not_wired()
+    let mut c = lmm::Lmm {
+        a_mode: par.a_mode as i32,
+        d_pace: par.d_pace,
+        file_bfile: par.file_bfile.clone(),
+        file_geno: par.file_geno.clone(),
+        file_out: par.file_out.clone(),
+        path_out: par.path_out.clone(),
+        file_gene: String::new(),
+        l_min: par.l_min,
+        l_max: par.l_max,
+        n_region: par.n_region,
+        l_mle_null: par.l_mle_null,
+        logl_mle_h0: par.logl_mle_H0,
+        ni_total: par.ni_total,
+        ni_test: par.ni_test,
+        ns_total: par.ns_total,
+        ns_test: par.ns_test,
+        ng_total: 0,
+        ng_test: 0,
+        n_cvt: par.n_cvt,
+        time_utx: 0.0,
+        time_opt: 0.0,
+        indicator_idv: par.indicator_idv.clone(),
+        indicator_snp: par.indicator_snp.clone(),
+        snp_info: par.snpInfo.clone(),
+        set_gwa_snps: par.setGWASnps.clone(),
+        sum_stat: Vec::new(),
+    };
+    if !par.file_bfile.is_empty() {
+        c.analyze_plink(u, eval, utw, uty_col, w, y_col, gwasnps);
+    } else {
+        c.analyze_bimbam(u, eval, utw, uty_col, w, y_col, gwasnps);
+    }
+    c.write_files();
+    par.time_UtX = c.time_utx;
+    par.time_opt = c.time_opt;
 }
 
-/// STUB (class MVLMM). `cMvlmm.CopyFromParam(cPar)`, then `AnalyzePlink(U, eval, UtW, UtY)`
-/// if `par.file_bfile` is not empty, else `AnalyzeBimbam`, then `WriteFiles()` and
-/// `CopyToParam(cPar)`.
-#[allow(unused_variables)]
+/// `MVLMM cMvlmm; cMvlmm.CopyFromParam(cPar);`, the analysis, `WriteFiles` and `CopyToParam`.
 fn mvlmm_analyze(par: &mut Param, u: &Mat, eval: &[f64], utw: &Mat, uty: &Mat) {
-    not_wired()
+    // No test is computed in this mode, and the original writes the effect sizes from
+    // memory it never set (seen: 1.275333e-316 in every row).
+    if par.a_mode == M_LMM9 {
+        not_ported("-lmm 9 with several phenotypes: GEMMA writes numbers it never set there, and has no defined result");
+    }
+    let mut c = mvlmm::Mvlmm {
+        a_mode: par.a_mode as i32,
+        d_pace: par.d_pace,
+        file_bfile: par.file_bfile.clone(),
+        file_geno: par.file_geno.clone(),
+        file_out: par.file_out.clone(),
+        path_out: par.path_out.clone(),
+        l_min: par.l_min,
+        l_max: par.l_max,
+        n_region: par.n_region,
+        p_nr: par.p_nr,
+        em_iter: par.em_iter,
+        nr_iter: par.nr_iter,
+        em_prec: par.em_prec,
+        nr_prec: par.nr_prec,
+        crt: par.crt,
+        ni_total: par.ni_total,
+        ni_test: par.ni_test,
+        ns_total: par.ns_total,
+        ns_test: par.ns_test,
+        n_cvt: par.n_cvt,
+        n_ph: par.n_ph,
+        indicator_idv: par.indicator_idv.clone(),
+        indicator_snp: par.indicator_snp.clone(),
+        snp_info: par.snpInfo.clone(),
+        ..Default::default()
+    };
+    let time_start = Instant::now();
+    if !par.file_bfile.is_empty() { c.analyze_plink(u, eval, utw, uty); } else { c.analyze_bimbam(u, eval, utw, uty); }
+    // The original divides this time into the products with U and the tests; the log's
+    // lines on time are no result.
+    par.time_UtX = 0.0;
+    par.time_opt = minutes(time_start);
+    c.write_files();
+    par.Vg_remle_null = c.vg_remle_null;
+    par.Ve_remle_null = c.ve_remle_null;
+    par.Vg_mle_null = c.vg_mle_null;
+    par.Ve_mle_null = c.ve_mle_null;
+    par.VVg_remle_null = c.vvg_remle_null;
+    par.VVe_remle_null = c.vve_remle_null;
+    par.VVg_mle_null = c.vvg_mle_null;
+    par.VVe_mle_null = c.vve_mle_null;
+    par.beta_remle_null = c.beta_remle_null;
+    par.se_beta_remle_null = c.se_beta_remle_null;
+    par.beta_mle_null = c.beta_mle_null;
+    par.se_beta_mle_null = c.se_beta_mle_null;
+    par.logl_remle_H0 = c.logl_remle_h0;
+    par.logl_mle_H0 = c.logl_mle_h0;
 }
 
-/// STUB (class LM). `cLm.CopyFromParam(cPar)`, then `AnalyzePlink(W, &Y_col)` if
-/// `par.file_bfile` is not empty, else `AnalyzeBimbam(W, &Y_col)`, then `WriteFiles()` and
-/// `CopyToParam(cPar)`.
-#[allow(unused_variables)]
+/// `LM cLm; cLm.CopyFromParam(cPar);`, the analysis, `WriteFiles` and `CopyToParam`.
 fn lm_analyze(par: &mut Param, w: &Mat, y_col: &[f64]) {
-    not_wired()
+    let mut c = lm::Lm {
+        a_mode: par.a_mode as i32,
+        d_pace: par.d_pace,
+        file_bfile: par.file_bfile.clone(),
+        file_geno: par.file_geno.clone(),
+        file_out: par.file_out.clone(),
+        path_out: par.path_out.clone(),
+        file_gene: String::new(),
+        ni_total: par.ni_total,
+        ni_test: par.ni_test,
+        ns_total: par.ns_total,
+        ns_test: par.ns_test,
+        ng_total: 0,
+        ng_test: 0,
+        n_cvt: par.n_cvt,
+        time_opt: 0.0,
+        indicator_idv: par.indicator_idv.clone(),
+        indicator_snp: par.indicator_snp.clone(),
+        snp_info: par.snpInfo.clone(),
+        sum_stat: Vec::new(),
+    };
+    let r = if !par.file_bfile.is_empty() { c.analyze_plink(w, y_col) } else { c.analyze_bimbam(w, y_col) };
+    if let Err(lm::LmError::Io(msg)) = r {
+        // the original returns from the analysis here and then writes results it never stored
+        out::line(&msg);
+        debug::undefined("the linear model without its genotype file");
+    }
+    if let Err(lm::LmError::Io(msg)) = c.write_files() { out::line(&msg); }
+    par.time_opt = c.time_opt;
 }
-
-#[allow(dead_code)]
-fn unused() { let _ = enforce_fail; }

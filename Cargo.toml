@@ -23,6 +23,9 @@ fast_openblas = { git = "https://github.com/fast-genetics/fast_core", rev = "bd6
 fast_gsl = { git = "https://github.com/fast-genetics/fast_core", rev = "bd61c835feebba4499064eb824a4a89da27cdd11" }
 fast_libm = { git = "https://github.com/fast-genetics/fast_core", rev = "bd61c835feebba4499064eb824a4a89da27cdd11" }
 
+# igzstream of the original: gzip-compressed input files (the pure Rust backend).
+flate2 = "1"
+
 [dev-dependencies]
 sha2 = "0.10"
 
