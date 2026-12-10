@@ -64,12 +64,12 @@ dependencies = [
 [[package]]
 name = "fast_base"
 version = "0.15.0"
-source = "git+https://github.com/fast-genetics/fast_core?rev=bd61c835feebba4499064eb824a4a89da27cdd11#bd61c835feebba4499064eb824a4a89da27cdd11"
+source = "git+https://github.com/fast-genetics/fast_core?tag=v0.15.0#bd61c835feebba4499064eb824a4a89da27cdd11"
 
 [[package]]
 name = "fast_gsl"
 version = "0.15.0"
-source = "git+https://github.com/fast-genetics/fast_core?rev=bd61c835feebba4499064eb824a4a89da27cdd11#bd61c835feebba4499064eb824a4a89da27cdd11"
+source = "git+https://github.com/fast-genetics/fast_core?tag=v0.15.0#bd61c835feebba4499064eb824a4a89da27cdd11"
 dependencies = [
  "fast_libm",
  "fast_openblas",
@@ -78,12 +78,12 @@ dependencies = [
 [[package]]
 name = "fast_libm"
 version = "0.15.0"
-source = "git+https://github.com/fast-genetics/fast_core?rev=bd61c835feebba4499064eb824a4a89da27cdd11#bd61c835feebba4499064eb824a4a89da27cdd11"
+source = "git+https://github.com/fast-genetics/fast_core?tag=v0.15.0#bd61c835feebba4499064eb824a4a89da27cdd11"
 
 [[package]]
 name = "fast_openblas"
 version = "0.15.0"
-source = "git+https://github.com/fast-genetics/fast_core?rev=bd61c835feebba4499064eb824a4a89da27cdd11#bd61c835feebba4499064eb824a4a89da27cdd11"
+source = "git+https://github.com/fast-genetics/fast_core?tag=v0.15.0#bd61c835feebba4499064eb824a4a89da27cdd11"
 dependencies = [
  "fast_base",
  "fast_libm",
