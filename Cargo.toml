@@ -15,8 +15,8 @@ path = "src/lib.rs"
 name = "gemma_fast"
 path = "src/main.rs"
 
-# of that version (the release was still being made when this was written). It holds OpenBLAS 0.3.9, LAPACK's dsyevr, GSL 2.6
-# and glibc 2.31's log1p and hypot, each with its answer key).
+# The shared library, pinned by tag: OpenBLAS 0.3.9, LAPACK's dsyevr, GSL 2.6 and glibc 2.31's
+# log1p and hypot, each with its answer key.
 [dependencies]
 fast_openblas = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.15.0" }
 fast_gsl = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.15.0" }
