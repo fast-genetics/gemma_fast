@@ -1,6 +1,6 @@
 <h1 align="center">gemma_fast</h1>
 
-<p align="center"><b>Mixed-model association tests, the relationship matrix and its eigendecomposition.<br>GEMMA 0.98.5's output files, byte for byte. Not released, and not faster yet.</b></p>
+<p align="center"><b>Mixed-model association tests, the relationship matrix and its eigendecomposition.<br>GEMMA 0.98.5's output files, byte for byte. Not released; faster than GEMMA only in part, and only with several threads.</b></p>
 
 <p align="center">
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-GPL--3.0-2a78d6"></a>
@@ -8,9 +8,9 @@
   <a href="docs/VALIDATION.md"><img alt="validated" src="https://img.shields.io/badge/bundled%20key-107%20runs%20identical-1baf7a"></a>
 </p>
 
-| not measured | 0 of 107 | 1 file |
+| 0.5 to 11 times GEMMA's time | 0 of 107 | 1 file |
 |:---:|:---:|:---:|
-| no benchmark has been run; the one timing that exists is slower than GEMMA | bundled runs differ from GEMMA 0.98.5 | no dependencies; tested on Linux x86-64 only |
+| on the clock, four threads against GEMMA's one, in a first timing on simulated data: the tests of one trait in half the time, the relationship matrix in 7 to 11 times as much; on one thread slower, the linear model apart | bundled runs differ from GEMMA 0.98.5 | no dependencies; tested on Linux x86-64 only |
 
 **State: version 0.0.0, nothing released.** gemma_fast is a rewrite in Rust of the parts of
 [GEMMA](https://github.com/genetics-statistics/GEMMA) 0.98.5 that most analyses use: the
@@ -19,16 +19,31 @@ model for one trait and for several traits together (`-lmm 1` to `4`), and the l
 (`-lm 1` to `4`), from PLINK or BIMBAM files, with GEMMA's own command line. The method is
 unchanged: every sum is formed in the order in which GEMMA's binary forms it (OpenBLAS 0.3.9
 with its Haswell kernels on one thread, LAPACK, GSL 2.6, glibc 2.31), so the files are the
-same bytes. What exists so far is this first step, the exact port. The steps that make a
-port worth using are not done: no speed-up, no validation on public data, no review by an
-independent agent, no benchmark. **Until they are, use GEMMA itself.**
+same bytes. What exists so far is the exact port and a first fast path beside it (threads
+over the SNPs, and less work in the tests of one trait), which writes the same bytes. The
+other steps that make a port worth using are not done: no validation on public data, no
+review by an independent agent, no benchmark, and on one thread it is still slower than
+GEMMA. **Until they are, use GEMMA itself.**
 
 It covers these parts, not all of GEMMA:
 [what is here and what is not](AGENTS.md#what-of-the-original-is-here-and-what-is-not).
 
-No chart: there is no benchmark to draw. The one timing taken so far, on one thread: the
-multivariate test of two traits on 21,000 SNPs and 60 people (the set `wide` of the bundled
-key) took 4.2 minutes in gemma_fast and 3.5 minutes in GEMMA.
+No chart: there is no benchmark to draw. There is a first measurement, on simulated data
+on one machine with four cores, one run each ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)),
+against GEMMA on one thread, which is the GEMMA whose bytes these are. For 200,000 SNPs and
+500 people:
+
+| | GEMMA, one thread | gemma_fast, one thread | gemma_fast, four threads |
+|---|---:|---:|---:|
+| `-lmm 4`, one trait | 132 s | 321 s | 60 s (213 CPU s) |
+| `-lmm 4`, two traits, 40,000 of the SNPs | 35 s | 123 s | 29 s (105 CPU s) |
+| `-gk 1` | 5 s | 116 s | 34 s (117 CPU s) |
+| `-lm 4` | 3.2 s | 3.1 s | 1.9 s (3.1 CPU s) |
+
+With 2,000 people and 50,000 SNPs it is slower than GEMMA in all of these but the linear
+model, on four threads too (one trait: 225 s against 166 s; two traits: 91 s against 37 s;
+the relationship matrix: 152 s against 14 s). The matrix products are the reason: they
+follow GEMMA's kernel one operation at a time.
 
 ## Install
 
@@ -64,6 +79,9 @@ gemma_fast -bfile mydata -gk 1 -o mydata                               # output/
 gemma_fast -bfile mydata -k output/mydata.cXX.txt -lmm 4 -o mydata     # output/mydata.assoc.txt
 gemma_fast -bfile mydata -k output/mydata.cXX.txt -lmm 4 -n 1 2 -o mv  # two traits together
 ```
+
+It uses all cores; `GEMMA_FAST_THREADS=4` sets the number, and the output does not depend on
+it. `GEMMA_FAST_PLAIN=1` runs the plain port, one step of GEMMA after the other.
 
 The command line is GEMMA's: put `gemma_fast` where `gemma` stood. In: a PLINK fileset
 (`-bfile`) or BIMBAM files (`-g`, `-p`, `-a`), and for the mixed model a relationship matrix
@@ -132,8 +150,9 @@ The full list, the exit statuses and the things that go wrong: [AGENTS.md](AGENT
 
 The bundled key is 107 command lines on four synthetic sets, run by the pinned binary of
 GEMMA 0.98.5 and stored with its exit status, standard output, standard error and every file
-it wrote. `cargo test --release` runs them with gemma_fast and compares every byte (about six
-minutes; the largest files by size and SHA-256). Thirteen of the cases are command lines on
+it wrote. `cargo test --release` runs them with gemma_fast three times (the plain path, one
+thread, four threads) and compares every byte (about eight minutes; the largest files by
+size and SHA-256). Thirteen of the cases are command lines on
 which GEMMA stops, with status 1 or, where a check of GEMMA kills the program, 130.
 
 No held-out review has been made, and no campaign on public data. Both are required before
@@ -144,18 +163,36 @@ a release ([docs/VALIDATION.md](docs/VALIDATION.md), "Not done yet").
 <details>
 <summary><b>Time and memory as the problem grows</b></summary>
 
-Not measured. No benchmark exists. The port follows GEMMA's operations one by one on one
-thread and has no shortcut of its own; the one timing taken (above) is 20 % slower than
-GEMMA. What GEMMA itself costs, and where a gain could come from, was measured before the
-port began (fast-genetics/skills, issue 55).
+Not measured as a benchmark. The first measurement ([docs/BENCHMARKS.md](docs/BENCHMARKS.md))
+has two sizes, and they show the direction: the cost of the matrix products grows with the
+square of the number of people times the number of SNPs, and there gemma_fast is 22 to 49
+times GEMMA's CPU time, so the more people, the further behind it is. Peak memory was 0.8 to
+2.2 times GEMMA's. What GEMMA itself costs, and where a gain could come from, was measured
+before the port began (fast-genetics/skills, issue 55).
 
 </details>
 
 <details>
 <summary><b>How it is fast without changing the result</b></summary>
 
-It is not fast yet. Nothing has been made faster: this is the plain port, the reference that
-any later shortcut will be tested against.
+It is fast in part. Beside the plain port, which follows GEMMA step by step and stays as
+the reference (`GEMMA_FAST_PLAIN=1` runs it), there is a fast path, and the tests hold the
+two to the same bytes: the whole key on the plain path, on one thread and on four, and a
+random cohort at every run of the tests.
+
+- **Threads over the SNPs** (`GEMMA_FAST_THREADS`, default all cores) in the tests of one
+  trait, of several traits and of the linear model. GEMMA's result for a SNP can depend on
+  the SNP before it (a fit that fails leaves the earlier values in the table; an error of a
+  library switches its own reporting off for the rest of the run), so a SNP is computed out
+  of turn only as a guess: if it meets any such place, it is computed again in its turn.
+- **Threads in the large matrix products**, cut into blocks of columns in the one way that
+  gives the bits of the whole product.
+- **Less work per SNP** in the tests of one trait: what depends on the trial value of the
+  variance ratio and not on the SNP is computed once for a block of SNPs, and what GEMMA
+  computes twice for one SNP, once. No operation on numbers is altered.
+
+What is not done: the matrix kernels themselves run one operation at a time (in GEMMA's
+library, many side by side), which is why one thread of gemma_fast is slower than GEMMA.
 
 </details>
 
@@ -164,8 +201,12 @@ any later shortcut will be tested against.
 
 - Not released, not benchmarked, not validated on public data, not reviewed.
 - Tested on Linux x86-64 only.
-- One thread. GEMMA uses several threads in its matrix products; gemma_fast gives the bytes
-  of GEMMA on one thread, which GEMMA on several threads does not always give.
+- On one thread it needs 2.4 to 49 times GEMMA's CPU time, the linear model apart; with
+  several threads it is ahead on the clock only in the tests and only for few people (the
+  first measurement, above).
+- GEMMA uses several threads in its matrix products; gemma_fast gives the bytes of GEMMA on
+  one thread, whatever its own number of threads, which GEMMA on several threads does not
+  always give.
 - Out of scope so far: BSLMM, variance components, prediction, gene-environment tests, the
   expression input of `-gene`, several filesets in one run, the debug options.
 - A panel of n people needs GEMMA's memory: the matrix of eigenvectors is 8 bytes per pair of

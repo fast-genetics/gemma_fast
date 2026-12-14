@@ -73,7 +73,7 @@ compared.
 ### Running it
 
 ```bash
-cargo test --release            # 107 runs, 516 outputs, every byte; about six minutes on four cores
+cargo test --release            # 107 runs, 516 outputs, every byte, three ways; about eight minutes on four cores
 target/release/gemma_fast selftest    # nine of the cases, compiled into the program; three seconds
 ./examples/run.sh               # four of the files, with cmp
 ```
@@ -125,6 +125,39 @@ was run on any of them. The program has no architecture-specific code of its own
 shared routines are tested on all four platforms in fast_core, so the same bytes are
 expected there; that is not a measurement.
 
+## The fast path against the plain path
+
+The program has two paths that must write the same bytes: the plain one
+(`GEMMA_FAST_PLAIN=1`: the original's steps, one SNP after the other) and the fast one
+(threads over the SNPs and in the large matrix products, and work saved in the tests of one
+trait; `GEMMA_FAST_THREADS`). What holds them together:
+
+* **The key, three ways** (`tests/key.rs`): all 107 runs on the plain path, on the fast path
+  with one thread and with four. Each way must give GEMMA's bytes.
+* **A random cohort at every run of the tests** (`tests/fast.rs`): 97 people and 900 SNPs,
+  and 41 people and 20,600 SNPs (more than a block), drawn from a seed taken from the clock,
+  as a PLINK fileset and as BIMBAM files. 27 command lines (the relationship matrix, the
+  tests of one trait in all four modes, of two and three traits, the linear model; with the
+  filters off, so that monomorphic SNPs and a SNP that is itself a covariate are tested; a
+  `.bed` file that ends too early) are run on the plain path and on the fast path with 1, 3
+  and 4 threads, and with every third or seventh SNP sent back from the fast path to the
+  plain one on purpose. Status, standard output, standard error and every file must be the
+  plain path's. Among the cases are a fit without a solution, for which the original writes
+  values of the SNP before it, and, for some cohorts, a multivariate fit or a search for
+  lambda that ends the program with an error of GSL in the middle of the SNPs (seed
+  126839719 has both).
+* **The matrix product in blocks** (`tests/par.rs`): 3,088 products of random matrices of
+  many shapes, cut for 2, 3, 4 and 7 threads, against the one call: every bit.
+* **The first measurement** ([BENCHMARKS.md](BENCHMARKS.md)): on two simulated cohorts
+  (500 people and 200,000 SNPs; 2,000 people and 50,000 SNPs) the matrix and the tables of
+  results of every way of running gemma_fast were GEMMA's bytes.
+
+What this does not show: that every place where the original carries something from one SNP
+to the next was found. The kinds of place that were found are named in `src/par.rs`; the key has no
+case, and no random cohort is known to have met one, in which GEMMA's root finder gives up
+with its warning and switches GSL's error handler off for the SNPs after it. That place ends
+the speculative computation by reasoning, not by a test that reaches it.
+
 ## Not done yet
 
 Each of these is required by the organisation's method before a release
@@ -136,9 +169,10 @@ Each of these is required by the organisation's method before a release
 * **Simulated cohorts of realistic size.** Not run. The largest set of the key has 600
   people; the largest number of SNPs is 21,000.
 * **A held-out review** by an agent that did not write the port. Not made.
-* **A benchmark.** None. One timing exists: the multivariate test of two traits on the set
-  `wide` (60 people, 21,000 SNPs), one thread: 4.2 minutes in gemma_fast, 3.5 in GEMMA.
-* **Any speed-up.** None exists; there is one path, the plain one.
+* **A benchmark.** None. A first measurement exists ([BENCHMARKS.md](BENCHMARKS.md)):
+  simulated data, one machine, one run of each command.
+* **Speed on one thread.** The fast path (below) has threads and saves work in the tests of
+  one trait; on one thread the program still needs several times GEMMA's CPU time.
 * **A second mode.** None; the errors of GEMMA in `docs/GEMMA_NOTES.md` are reproduced.
 * **The other platforms.** Not run.
 * **The container images.** Recipes only; none was built.
