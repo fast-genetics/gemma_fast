@@ -12,12 +12,14 @@ there is a first fast path (threads over the SNPs and in the matrix products, le
 the tests of one trait) that writes the same bytes, and a batch mode for many traits
 (`gemma_fast batch`) that writes each trait's files as its own run does. Not done: a
 campaign on public data, a held-out review, a benchmark, a run on another platform. A
-first measurement on simulated data ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)) says: on one
-thread it needs more CPU time than GEMMA (2.4 to 49 times, the linear model apart); on four
-threads the tests of one trait on 200,000 SNPs and 500 people took 60 s against GEMMA's 132 s
-on its one thread, and the relationship matrix 34 s against 5 s. Until the other steps are
-done there is no reason to prefer it to GEMMA. The proposal and the measurements of
-GEMMA's cost are in [fast-genetics/skills, issue 55](https://github.com/fast-genetics/skills/issues/55).
+third measurement on simulated data, one run each, with fast_core's new matrix kernels
+([docs/BENCHMARKS.md](docs/BENCHMARKS.md)) says: on four threads against GEMMA's one, the
+tests of one trait on 200,000 SNPs and 500 people took 7.3 s against 134 s (20 s with
+`-exact`), the relationship matrix 2.5 s against 4.7 s; on one thread it needs less CPU time
+than GEMMA in everything but the tests of two traits (1.04 to 1.27 times GEMMA's). Those
+kernels are in fast_core 0.24.0, not yet released (`Cargo.toml` pins its pull request).
+Until the other steps are done, use GEMMA for results that are to be published. The
+proposal and the measurements of GEMMA's cost are in [fast-genetics/skills, issue 55](https://github.com/fast-genetics/skills/issues/55).
 
 # Part 1: using the tool
 
@@ -44,7 +46,7 @@ gemma_fast is not all of GEMMA 0.98.5. It covers the association tests and what 
 | Gene-environment tests (`-gxe`), expression input (`-gene`), `-calccor`, several filesets (`-mbfile`, `-mg`, `-mk`) | not ported so far |
 | `-debug`, `-check`, `-strict`, `-legacy`, `-noconstrain`, `-debug-data`, `-issue` | they change what GEMMA checks and where it stops; each would need its own cases |
 | `batch` for the multivariate model, the linear model or `-gk` | the tests of one trait are where many columns share most; the others are run one command per trait |
-| Speed on one thread | the matrix kernels follow GEMMA's one operation at a time; the fast path has threads and saves work in the tests of one trait only |
+| Speed on one thread for several traits | the multivariate model spends its time in products of small matrices per SNP; on one thread it needs about GEMMA's CPU time or more |
 | A mode that corrects GEMMA's errors | the default mode has speed-ups only; corrections are a later step |
 
 An option of the right-hand table stops the program with a line `gemma_fast: the option
@@ -57,13 +59,16 @@ of GEMMA is added to this tool, not made as a new one. The method is the
 
 ## When to use it, and when GEMMA is fine
 
-* **Today: use GEMMA.** gemma_fast is not released and was run on synthetic data only. It
-  is faster than GEMMA on the clock only with several threads, only in the tests, and only
-  for few people (first measurement, four threads against GEMMA's one: half the time for one
-  trait at 500 people, 1.3 times GEMMA's time at 2,000); the relationship matrix is 7 to
-  11 times slower on four threads. The exception is many traits with the same people:
-  `gemma_fast batch` needed 0.56 to 0.65 times GEMMA's CPU time per trait for ten traits,
-  and a fifth to two fifths of its memory (second measurement on simulated data).
+* **For results to be published: GEMMA, for now.** gemma_fast is not released, was run on
+  synthetic data only and has had no held-out review. It is no longer slower than GEMMA:
+  in the third measurement (simulated data, one machine, one run each, four threads against
+  GEMMA's one) the tests of one trait finished 18 and 13 times sooner (500 and 2,000 people;
+  6.8 and 6.1 times with `-exact`), the tests of two traits 3.3 and 2.4 times, the
+  relationship matrix 1.8 and 2.2 times, the linear model 2.9 and 2.2 times. On one thread
+  it needs less CPU time than GEMMA except for the tests of two traits (1.04 and 1.27 times
+  GEMMA's). The tests of one trait need a quarter to two fifths of GEMMA's memory. Many
+  traits with the same people go to `gemma_fast batch` (measured before the new kernels:
+  0.56 to 0.65 times GEMMA's CPU time per trait for ten traits).
 * What it gives already: GEMMA's bytes from a program that builds from source with a Rust
   toolchain alone, with any number of threads, whatever the processor. GEMMA's own numbers
   depend on the kernels its OpenBLAS picks for the processor and on its threads; gemma_fast
@@ -300,21 +305,24 @@ place in GEMMA's source.
 * **Other last digits than your own GEMMA.** A GEMMA built against another BLAS, run on
   several threads, or left to pick the kernels of the processor gives other last digits than
   the pinned binary on one thread with the Haswell kernels, and so than gemma_fast.
-* **Speed and memory.** On one thread 2.4 to 49 times GEMMA's CPU time in a first
-  measurement (the relationship matrix is the worst, and the more people the worse); the
-  linear model costs what GEMMA's costs. Threads help the tests and the matrix products, see
-  "Threads, and the plain path". Memory: 8 bytes per pair of people for each matrix held
-  (the relationship matrix until it is decomposed, its eigenvectors), and for the tests of
-  one trait pieces of at most 2,048 SNPs as doubles where GEMMA holds blocks of 20,000; the
+* **Speed and memory.** In the third measurement (simulated data, one run each) one thread
+  needs 0.8 times GEMMA's CPU time for the relationship matrix, 0.13 to 0.16 times for the
+  tests of one trait in the default mode, 0.5 to 0.7 times for the linear model, and 1.04 to
+  1.27 times for the tests of two traits, whose time is in products of small matrices per
+  SNP. Threads help all of them, see "Threads, and the plain path". Memory: 8 bytes per
+  pair of people for each matrix held (the relationship matrix until it is decomposed, its
+  eigenvectors), and for the tests of one trait pieces of at most 2,048 SNPs as doubles where GEMMA holds blocks of 20,000; the
   multivariate model and `-gk` hold GEMMA's blocks, and `-lm` with a PLINK fileset reads
-  the `.bed` file whole. In a second measurement on simulated data the peak was 0.2 to 0.4
+  the `.bed` file whole. In the third measurement the peak on four threads was 0.2 to 0.4
   times GEMMA's for the tests of one trait, 0.7 to 1.0 for two traits, 1.05 to 1.2 for
-  `-gk` and 1.2 to 1.8 for `-lm` ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)).
-* **A build that needs half the CPU time in the matrix products:**
+  `-gk` and 1.2 to 1.7 for `-lm` ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)).
+* **A build with the fused multiply-add instruction:**
   `RUSTFLAGS="-C target-feature=+fma" cargo build --release` lets the compiler use the
   processor's fused multiply-add where the default build calls a function for it. The bytes
-  written are the same (the key passes with such a binary). It does not start on an x86-64
-  processor without FMA, so it is not the default.
+  written are the same (the key passes with such a binary). Before fast_core's new kernels it
+  needed half the CPU time in the matrix products; those kernels now choose their AVX2 and
+  FMA copy at run time, and the gain of such a build was not measured again. It does not
+  start on an x86-64 processor without FMA, so it is not the default.
 
 ## Do not
 
@@ -328,9 +336,9 @@ place in GEMMA's source.
   give gemma_fast `-exact`. A default-mode run differs from GEMMA in the last digits of the
   tests of one trait by design.
 * Do not claim it is faster than GEMMA without saying where: one measurement on simulated
-  data says it is on the clock with four threads in the tests for 500 people, and that it is
-  slower on one thread, for 2,000 people, and in the relationship matrix
-  ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)).
+  data, one run each, says it is on the clock with four threads in every analysis (1.8 to
+  18 times), and on one thread in all but the tests of two traits, where it needs 1.04 to
+  1.27 times GEMMA's CPU time ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)).
 * Do not give it more threads than the job has cores: set `GEMMA_FAST_THREADS`.
 
 # Part 2: improving this repository
@@ -398,11 +406,11 @@ GEMMA runs on past its failed check: other output, another status.
 | `tests/fast.rs`, `tests/par.rs` | the fast path against the plain path on fresh random input, in both modes; the product in column blocks against the one call |
 | `tests/batch.rs` | `gemma_fast batch` against the run of each job |
 | `tests/modes.rs` | the whole key in the default mode against the exact mode: what may differ, by how much, and that nothing discrete does; the switches of the modes |
-| `validation/bench/` | a first timing on simulated data: `make_bench_data.py`, `run_bench.sh`, `timed.py`, `first_measurement.tsv` |
+| `validation/bench/` | timings on simulated data: `make_bench_data.py`, `run_bench.sh`, `timed.py`, `many_traits.py`, and the tables `first_measurement.tsv`, `second_measurement.tsv`, `third_measurement.tsv` |
 | `validation/key/` | what makes the key: `make_data.py` (the synthetic sets), `extra_inputs.py`, `log_filter.py`, `make_key.sh` |
 | `examples/` | a runnable example with GEMMA's output |
 | `container/` | the recipes of the tool's images; `container/original/` the recipe of the original. None is built |
-| `docs/` | VALIDATION, BENCHMARKS (a first measurement, not the benchmark), GEMMA_NOTES; `releases/` is empty until a first version |
+| `docs/` | VALIDATION, BENCHMARKS (three measurements on simulated data, the third with fast_core's new kernels; not the benchmark), IMPROVED_MODE, GEMMA_NOTES; `releases/` is empty until a first version |
 
 From [fast_core](https://github.com/fast-genetics/fast_core), pinned by tag in `Cargo.toml`:
 `fast_openblas::v039` (OpenBLAS 0.3.9's kernels and the LAPACK it bundles), `fast_gsl::v26`

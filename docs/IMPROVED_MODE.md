@@ -185,11 +185,16 @@ time GEMMA's log gives to the search are what is compared. Every run gave the fi
 | `-gk 1`, 500 people, 200,000 SNPs, four threads: CPU seconds | 124 | 79 |
 | `-gk 1`, 2,000 people, 50,000 SNPs, four threads: CPU seconds | 616 | 269 |
 
-The search for lambda and the tests take 5 to 7 times less time. The whole run of one trait
-gains less (12 % of the CPU time at 1,000 people, 24 % at 500, 8 % at 2,000), because most of
-it goes to the rotation of the genotypes (`U' X`), which both modes compute alike: that is a
-matrix product whose speed is work on the exact path (same bits), not a change of this mode.
-The relationship matrix needs 36 % to 56 % less CPU time: half the tiles, and no product over
+The search for lambda and the tests take 5 to 7 times less time. In this table, made before
+fast_core's new matrix kernels, the whole run of one trait gained less (12 % of the CPU time
+at 1,000 people, 24 % at 500, 8 % at 2,000), because most of it went to the rotation of the
+genotypes (`U' X`), which both modes compute alike. With those kernels (fast_core 0.24.0,
+the same bits) the rotation no longer dominates, and the gain of the whole run is close to
+that of the search: in the third measurement ([BENCHMARKS.md](BENCHMARKS.md)), on four
+threads, the default mode needed 18.9 CPU s where the exact mode needed 67.7 (500 people,
+200,000 SNPs), and 27.5 where it needed 81.9 (2,000 people, 50,000 SNPs).
+The relationship matrix needed 36 % to 56 % less CPU time before the new kernels (16 % and
+29 % in the third measurement, on four threads): half the tiles, and no product over
 the empty columns of the last block (which for 50,000 SNPs is half of the last block).
 `lmm_logdet` is worth about 5 % of the search.
 
@@ -208,11 +213,11 @@ correct by `lmm_sums`, whose search keeps its state in one structure per SNP.
 ## Ideas that were not taken
 
 * **Single precision for the rotation of the genotypes** (`U' X`, most of the time of a run
-  of one trait): it would change every statistic in the sixth digit and some p-values near
+  of one trait before fast_core's new kernels): it would change every statistic in the sixth digit and some p-values near
   5e-8 across it.
 * **A table of `U'` times the genotype codes 0, 1, 2** (the rotation as sums of columns of
   `U'`): the same multiplications fewer, but no faster than a good matrix product, which the
-  shared library is being given.
+  shared library now has (fast_core 0.24.0).
 * **Fewer evaluations in the search for lambda** (a coarser grid, or Newton's method from
   the null model's lambda): faster, but the optimum can be another one where the likelihood
   has two maxima, which the grid is there to find; a change of the optimum is a discrete

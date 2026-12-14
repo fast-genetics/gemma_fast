@@ -160,9 +160,11 @@ trait; `GEMMA_FAST_THREADS`). What holds them together:
   with 3 threads, pieces of 8 SNPs and speculative results sent back. Every job's files,
   exit status and count of warnings must be those of `gemma_fast ... -n <column>` for that
   job alone, and a job that stops must have its message in the table.
-* **The first measurement** ([BENCHMARKS.md](BENCHMARKS.md)): on two simulated cohorts
+* **The measurements** ([BENCHMARKS.md](BENCHMARKS.md)): on two simulated cohorts
   (500 people and 200,000 SNPs; 2,000 people and 50,000 SNPs) the matrix and the tables of
-  results of every way of running gemma_fast were GEMMA's bytes.
+  results of every way of running the exact port were GEMMA's bytes, in the first
+  measurement and again in the third, with fast_core's new kernels (the exact mode on four
+  threads; in the default mode the tests of two traits and the linear model too).
 
 What this does not show: that every place where the original carries something from one SNP
 to the next was found. The kinds of place that were found are named in `src/par.rs`; the key has no
@@ -216,10 +218,12 @@ Each of these is required by the organisation's method before a release
 * **Simulated cohorts of realistic size.** Not run. The largest set of the key has 600
   people; the largest number of SNPs is 21,000.
 * **A held-out review** by an agent that did not write the port. Not made.
-* **A benchmark.** None. A first measurement exists ([BENCHMARKS.md](BENCHMARKS.md)):
+* **A benchmark.** None. Three measurements exist ([BENCHMARKS.md](BENCHMARKS.md)):
   simulated data, one machine, one run of each command.
-* **Speed on one thread.** The fast path (below) has threads and saves work in the tests of
-  one trait; on one thread the program still needs several times GEMMA's CPU time.
+* **Speed of the multivariate model on one thread.** In the third measurement, with
+  fast_core's new kernels, one thread needs less CPU time than GEMMA for the relationship
+  matrix, the tests of one trait and the linear model, but 1.04 to 1.27 times GEMMA's for
+  the tests of two traits (products of small matrices per SNP).
 * **A second mode.** None; the errors of GEMMA in `docs/GEMMA_NOTES.md` are reproduced.
 * **The other platforms.** Not run.
 * **The container images.** Recipes only; none was built.

@@ -1,23 +1,125 @@
-# A first measurement of gemma_fast
+# Measurements of gemma_fast
 
-**This is not the benchmark.** It is the first timing of the program beside GEMMA, taken on
-14 December 2026 while the fast path was written: simulated data, one machine, one run of
-each command, nothing repeated. The benchmark the method asks for (public data, cohorts of
-realistic size, runs repeated, CPU and memory sampled, charts) is not made. Read the numbers
-as an order of magnitude.
+**These are not the benchmark.** They are three timings of the program beside GEMMA, all
+taken on 14 December 2026 while the program was written: simulated data, one machine, one run
+of each command (the second: two or three). The benchmark the method asks for (public data,
+cohorts of realistic size, runs repeated, CPU and memory sampled, charts) is not made, and
+no held-out review has been made. Read the numbers as an order of magnitude.
 
-A second measurement, of memory and of the batch command, is at the end
-([Memory, and many traits in one run](#memory-and-many-traits-in-one-run)): the tests of one
-trait now need a fifth to two fifths of GEMMA's memory, and ten traits in one `batch` need
-less CPU time per trait than GEMMA.
+* **The third measurement** ([next section](#a-third-measurement-with-fast_cores-kernels))
+  is the current one: gemma_fast with fast_core's new matrix kernels.
+* **The first measurement** ([What was run](#what-was-run) to
+  [What was left as it is](#what-was-left-as-it-is)) was made before those kernels, with
+  the exact port only. Its numbers of gemma_fast no longer hold; it is kept for the record.
+* **The second measurement** ([Memory, and many traits in one run](#memory-and-many-traits-in-one-run)),
+  of memory and of the batch command, was also made before the new kernels. Its memory
+  figures are close to the third's; its CPU times of gemma_fast no longer hold.
 
-In short: on one thread gemma_fast needs more CPU time than GEMMA in everything but the
-linear model, between 2.4 and 49 times as much. On four threads, with 500 people, the tests
-of one trait finish in half of the time GEMMA needs on its one thread, and those of two
-traits a little sooner than GEMMA; with 2,000 people both are behind GEMMA (about 1.3 and
-2.4 times its time). The relationship matrix is 7 to 11 times slower on four threads.
+In short (third measurement): on one thread gemma_fast needs less CPU time than GEMMA for the
+relationship matrix (0.8 times), the tests of one trait (0.13 to 0.16 times in the default
+mode) and the linear model (0.5 to 0.7 times), and about as much or more for the tests of two
+traits (1.04 and 1.27 times). On four threads against GEMMA's one, every analysis finishes
+sooner: the relationship matrix 1.8 and 2.2 times, the tests of one trait 18 and 13 times
+(the exact mode 6.8 and 6.1 times), the tests of two traits 3.3 and 2.4 times, the linear
+model 2.9 and 2.2 times.
+
+## A third measurement, with fast_core's kernels
+
+Taken after gemma_fast took its matrix products and LAPACK's `dsyev` from fast_core 0.24.0
+(fast-genetics/fast_core#33; not yet released: `Cargo.toml` pins the commit of that pull
+request). The machine was quiet: one command at a time, nothing else running.
+
+* **What changed against the first measurement.** The first measurement's slowness came
+  from fast_core's matrix products, which formed one element of a product at a time (one
+  chain of fused multiply-adds per element). fast_core 0.24.0 computes many elements at
+  once, with a copy for AVX2 and FMA chosen at run time and a portable one, with the same
+  bits as before (its test `tests/v039_fast.rs` holds the new forms to the released ones on
+  fresh random input). The rotation of the genotypes and the relationship matrix, which
+  were most of the cost, are now cheaper than GEMMA's. The bundled key in the exact mode,
+  run three ways (`tests/key.rs`), took 198 s instead of 321 s.
+* **The original:** the static binary of GEMMA 0.98.5 on one thread with the Haswell kernels,
+  as in the first measurement.
+* **gemma_fast:** with `GEMMA_FAST_THREADS=1` (`t1`) and `GEMMA_FAST_THREADS=4` (`t4`), in the
+  default mode; and with `t4` in the exact mode (`GEMMA_FAST_EXACT=1`). The exact mode on one
+  thread was not timed.
+* **The machine:** four cores of an Intel Xeon at 2.30 GHz, as before.
+* **The data and the commands:** the two sets and four commands of the first measurement
+  (`wide`: 500 people and 200,000 SNPs; `tall`: 2,000 people and 50,000 SNPs; `-gk 1`;
+  `-lmm 4` with one trait and the covariates; `-lmm 4 -n 1 2` on the SNPs of `snps_mv`;
+  `-lm 4`). The tests, in every program and mode, read the matrix GEMMA wrote
+  (`out_gemma/gk.cXX.txt`).
+* **How:** `PROGRAMS="gemma t1 t4" bash validation/bench/run_bench.sh ...` for GEMMA and the
+  default mode, then `GEMMA_FAST_EXACT=1 PROGRAMS="t4"` for the exact mode (see
+  [Running it again](#running-it-again)). One run of each.
+* **Compared:** every `.cXX.txt` and `.assoc.txt` with GEMMA's, with `cmp`. The exact mode:
+  all GEMMA's bytes. The default mode: GEMMA's bytes for two traits, the linear model and the
+  relationship matrix of `wide`; the tests of one trait differ in the last digits, as the
+  default mode does by design ([IMPROVED_MODE.md](IMPROVED_MODE.md)), and so does the
+  relationship matrix of `tall`, whose last block of 20,000 SNPs is not full (`kin_sym`).
+
+The table as a file: [`validation/bench/third_measurement.tsv`](../validation/bench/third_measurement.tsv).
+Each cell: seconds on the clock / CPU seconds / peak memory in MB.
+
+**`wide`: 500 people, 200,000 SNPs** (two traits: 40,000 of them)
+
+| | `-gk 1` | `-lmm 4`, one trait | `-lmm 4`, two traits | `-lm 4` |
+|---|---:|---:|---:|---:|
+| GEMMA 0.98.5, one thread | 4.67 / 4.67 / 123 | 133.6 / 133.0 / 265 | 41.8 / 41.7 / 249 | 4.27 / 4.27 / 108 |
+| gemma_fast, default mode, 1 thread | 3.92 / 3.91 / 140 | 17.3 / 17.2 / 96 | 43.4 / 43.2 / 232 | 2.23 / 2.22 / 116 |
+| gemma_fast, default mode, 4 threads | 2.53 / 3.85 / 143 | 7.33 / 18.9 / 105 | 12.7 / 47.2 / 243 | 1.45 / 2.21 / 131 |
+| gemma_fast, exact mode, 4 threads | 2.66 / 4.58 / 145 | 19.6 / 67.7 / 104 | 12.4 / 45.6 / 243 | 1.44 / 2.21 / 131 |
+| bytes of the default mode | GEMMA's | last digits | GEMMA's | GEMMA's |
+
+**`tall`: 2,000 people, 50,000 SNPs** (two traits: 10,000 of them)
+
+| | `-gk 1` | `-lmm 4`, one trait | `-lmm 4`, two traits | `-lm 4` |
+|---|---:|---:|---:|---:|
+| GEMMA 0.98.5, one thread | 12.6 / 12.6 / 356 | 153.3 / 152.8 / 702 | 35.9 / 35.7 / 549 | 2.48 / 2.46 / 32 |
+| gemma_fast, default mode, 1 thread | 10.3 / 10.3 / 371 | 24.5 / 24.5 / 131 | 45.7 / 45.5 / 357 | 1.70 / 1.69 / 51 |
+| gemma_fast, default mode, 4 threads | 5.78 / 10.6 / 374 | 11.6 / 27.5 / 159 | 14.8 / 48.7 / 384 | 1.13 / 1.70 / 55 |
+| gemma_fast, exact mode, 4 threads | 6.95 / 14.9 / 384 | 25.1 / 81.9 / 159 | 14.6 / 48.6 / 384 | 1.09 / 1.68 / 55 |
+| bytes of the default mode | last digits | last digits | GEMMA's | GEMMA's |
+
+Against GEMMA on its one thread:
+
+| | `wide` | `tall` |
+|---|---:|---:|
+| `-gk 1`: CPU time, 1 thread | 0.84 times GEMMA's | 0.82 times |
+| `-gk 1`: on the clock, 4 threads | 1.8 times faster | 2.2 times faster |
+| `-lmm 4`, one trait: CPU time, default mode, 1 thread | 0.13 times (7.7 times less) | 0.16 times (6.3 times less) |
+| `-lmm 4`, one trait: on the clock, default mode, 4 threads | 18 times faster | 13 times faster |
+| `-lmm 4`, one trait: CPU time, exact mode, 4 threads | 0.51 times | 0.54 times |
+| `-lmm 4`, one trait: on the clock, exact mode, 4 threads | 6.8 times faster | 6.1 times faster |
+| `-lmm 4`, two traits: CPU time, 1 thread | 1.04 times | 1.27 times |
+| `-lmm 4`, two traits: on the clock, 4 threads | 3.3 times faster | 2.4 times faster |
+| `-lm 4`: CPU time, 1 thread | 0.52 times | 0.69 times |
+| `-lm 4`: on the clock, 4 threads | 2.9 times faster | 2.2 times faster |
+| peak memory, 4 threads: `-gk 1`, one trait, two traits, `-lm 4` | 1.16, 0.40, 0.98, 1.21 | 1.05, 0.23, 0.70, 1.72 |
+
+What these say, and what they do not:
+
+* **The tests of one trait** are where the gain is: the rotation of the genotypes no longer
+  dominates, and what is left is the search for lambda and the tests, which the default
+  mode makes 5 to 7 times cheaper ([IMPROVED_MODE.md](IMPROVED_MODE.md)). In the exact mode
+  on four threads the same run needs about half of GEMMA's CPU time and 3.6 and 3.0 times
+  the default mode's (67.7 against 18.9 CPU s on `wide`, 81.9 against 27.5 on `tall`).
+* **The tests of two traits on one thread are not faster than GEMMA's** (1.04 and 1.27 times
+  its CPU time). Their time is in `mph_em`, products of small matrices per SNP and per
+  step; the new kernels do little for those. Threads make the run 2.4 to 3.3 times faster
+  on the clock. Both modes give GEMMA's bytes there.
+* **The relationship matrix** needs a little less CPU time than GEMMA's on one thread, and
+  threads give 1.8 and 2.2 times on the clock; the default mode saves 16 % (`wide`) and
+  29 % (`tall`) of the exact mode's CPU time on four threads.
+* **Memory:** the tests of one trait need a quarter to two fifths of GEMMA's peak; the
+  relationship matrix and the linear model a little more than GEMMA's (the linear model
+  reads the `.bed` file whole).
+* One run of each, on one machine, on simulated data: a difference of a few per cent is
+  within the noise.
 
 ## What was run
+
+*The first measurement, superseded by the third for the numbers of gemma_fast: it was
+taken before fast_core's new kernels, with the exact port only. Kept for the record.*
 
 * **The original:** the static binary of GEMMA 0.98.5, run as the key runs it, on one thread
   with the Haswell kernels (`env --default-signal=INT OPENBLAS_CORETYPE=Haswell
@@ -73,6 +175,9 @@ Each cell: seconds on the clock / CPU seconds / peak memory in MB. The table as 
 | gemma_fast built with `+fma`, 4 threads | 71.5 / 256 / 393 | 126 / 434 / 740 | 43.6 / 126 / 433 | 1.4 / 2.2 / 66 |
 
 ## Where the time goes
+
+*Of the first measurement: before fast_core's new kernels. The rotation of the genotypes
+and the relationship matrix no longer cost what is described here.*
 
 Profiles with callgrind (instruction counts, which stand in for time only roughly) on a
 smaller cohort of the same generator (200 people, 3,000 SNPs), one thread:
@@ -132,8 +237,9 @@ All of it leaves every byte as it was (`tests/key.rs`, `tests/fast.rs`, `tests/p
 * **The kernels.** A `dgemm` and a `ddot` that run several chains at once, each chain with
   the operations of the scalar one, would give the same bits and most of the distance to
   GEMMA on one thread. They belong in fast_core, with their own keys, and are not written
-  here.
-* **The default build** (above).
+  here. (Done since: fast_core 0.24.0 has them, and the third measurement uses them.)
+* **The default build** (above). Not measured again with the new kernels, which choose
+  their AVX2 and FMA copy at run time.
 * **The multivariate model on one thread:** nothing was saved there; its small matrices are
   still allocated per step.
 * **Reading the files, the eigendecomposition and the null model:** one thread.
@@ -142,6 +248,10 @@ All of it leaves every byte as it was (`tests/key.rs`, `tests/fast.rs`, `tests/p
   GEMMA's peak. The second measurement (next section) has less.
 
 ## Memory, and many traits in one run
+
+*The second measurement: before fast_core's new kernels. Its peak memory is close to the
+third measurement's; its CPU times of gemma_fast, of one trait and of `batch`, no longer
+hold, and `batch` was not timed again.*
 
 A second measurement, taken on the same day after the changes for memory and the batch
 command, on the same two sets and the same machine, with four threads. It is a first
@@ -206,8 +316,9 @@ its own run). GEMMA itself has no such mode: ten traits are ten runs.
 
 ## The exact mode against the default mode
 
-The tables above are of the exact port (all of them were taken before the default mode
-existed, and are GEMMA's bytes). The default mode ([IMPROVED_MODE.md](IMPROVED_MODE.md))
+The tables of the first and second measurements are of the exact port (they were taken
+before the default mode existed, and are GEMMA's bytes); the third has both modes. The
+comparison below was made before fast_core's new kernels. The default mode ([IMPROVED_MODE.md](IMPROVED_MODE.md))
 was timed against the exact mode on 14 December 2026, on the same machine, while other builds
 and tests ran on it (a load of 6 to 12 on its four cores): the times on the clock of those
 runs say little, and the CPU seconds and the time GEMMA's log gives to the search for lambda
@@ -224,9 +335,12 @@ are compared. Indicative, not a benchmark.
 | `-gk 1`, `wide`, four threads: CPU seconds | 124 | 79 |
 | `-gk 1`, `tall`, four threads: CPU seconds | 616 | 269 |
 
-The search for lambda and the tests are 5 to 7 times faster in the default mode; the run of
-one trait as a whole gains 8 % to 24 % of its CPU time, because the rotation of the
-genotypes, the same in both modes, is most of it. The relationship matrix needs 36 % to 56 %
+The search for lambda and the tests are 5 to 7 times faster in the default mode. Before the
+new kernels the run of one trait as a whole gained only 8 % to 24 % of its CPU time, because
+the rotation of the genotypes, the same in both modes, was most of it. With them the
+rotation no longer dominates: in the third measurement, on four threads, the default mode
+needed 18.9 CPU s where the exact mode needed 67.7 (`wide`), and 27.5 where it needed 81.9
+(`tall`). The relationship matrix needs 36 % to 56 %
 less CPU time. The default mode's results differ from the exact mode's in the last digits
 only (IMPROVED_MODE.md has every comparison).
 
@@ -239,6 +353,12 @@ GEMMA=/path/to/gemma-0.98.5 GEMMA_FAST=target/release/gemma_fast \
     bash validation/bench/run_bench.sh DATA wide WORK_wide      # writes WORK_wide/times.tsv and compare.txt
 ```
 
+The third measurement is `PROGRAMS="gemma t1 t4"` (GEMMA and the default mode), then, in a
+work directory that holds GEMMA's `out_gemma/gk.cXX.txt` (the tests read it),
+`GEMMA_FAST_EXACT=1 PROGRAMS="t4"` (the exact mode). The columns `mode` and `bytes` of
+`third_measurement.tsv` come from those settings and from `compare.txt`.
+
 The data are made outside the repository and are not committed (0.2 GB). `PROGRAMS` and
 `ANALYSES` choose a part; `PROGRAMS="... fma"` with `GEMMA_FAST_FMA=<the second build>` adds
-the last row. The whole of it took about two hours here, most of it the plain path.
+the last row of the first measurement. The whole of the first measurement took about two
+hours here, most of it the plain path.
