@@ -7,7 +7,9 @@
 //! so that a difference below GEMMA's six digits is seen. The two runs must agree:
 //!
 //! * the exit status, standard output, standard error and every file other than
-//!   `.assoc.txt` and the log byte for byte; the log but for the one line that names the mode;
+//!   `.assoc.txt`, the relationship matrices and the log byte for byte; the log but for the
+//!   one line that names the mode; the relationship matrices to [`KIN_BOUND`] of their
+//!   largest element (in the matrix, "at 6 digits" counts the printed elements that differ);
 //! * in `.assoc.txt` the header, the number of rows, every field that is not a number, which
 //!   numbers are `nan` or infinite, and every p-value on the same side of 5e-8 and of 0.05;
 //! * every number within the bound of its column ([`bound`]), relative to the larger of the
@@ -149,6 +151,37 @@ fn compare_assoc(case: &str, ex: &str, im: &str, worst: &mut BTreeMap<String, Wo
     problems
 }
 
+/// The largest difference allowed in a relationship matrix (`kin_sym`), relative to the
+/// largest element of the matrix: the product of the last block of SNPs over fewer columns is
+/// split into other partial sums by the kernel, which can move the last of the ten printed
+/// digits of an element.
+const KIN_BOUND: f64 = 2e-9;
+
+/// Compares two relationship matrices as GEMMA writes them: the same shape, every element
+/// within [`KIN_BOUND`] of the largest one.
+fn compare_matrix(ex: &str, im: &str, worst: &mut BTreeMap<String, Worst>, case: &str) -> Option<String> {
+    if ex == im { return None; }
+    let parse = |t: &str| -> Vec<Vec<f64>> { t.lines().map(|l| l.split('\t').map(|v| v.parse::<f64>().unwrap_or(f64::NAN)).collect()).collect() };
+    let (a, b) = (parse(ex), parse(im));
+    if a.len() != b.len() || a.iter().zip(&b).any(|(x, y)| x.len() != y.len()) { return Some("another shape".into()); }
+    let scale = a.iter().flatten().fold(0.0f64, |m, v| m.max(v.abs()));
+    let w = worst.entry("(matrix)".to_string()).or_default();
+    let mut bad = None;
+    for (i, (x, y)) in a.iter().zip(&b).enumerate() {
+        for (j, (u, v)) in x.iter().zip(y).enumerate() {
+            w.n += 1;
+            if u.to_bits() == v.to_bits() { continue; }
+            if u.is_nan() || v.is_nan() { bad = Some(format!("element {i},{j}: {v} against {u}")); continue; }
+            w.differ += 1;
+            w.differ6 += 1;
+            let rel = (u - v).abs() / scale;
+            if rel > w.rel { w.rel = rel; w.at = format!("{case} element {i},{j}: {u} / {v}"); }
+            if rel > KIN_BOUND { bad = Some(format!("element {i},{j}: {v} against {u}, {rel:.3e} of the largest element")); }
+        }
+    }
+    bad
+}
+
 #[test]
 fn the_default_mode_differs_from_the_exact_mode_only_within_the_bounds() {
     let exact = run_key("exact", &[("GEMMA_FAST_EXACT", "1")]);
@@ -175,6 +208,8 @@ fn the_default_mode_differs_from_the_exact_mode_only_within_the_bounds() {
             } else if f.ends_with(".assoc.txt") {
                 if x != y { differs = true; }
                 problems.extend(compare_assoc(name, &String::from_utf8_lossy(x), &String::from_utf8_lossy(y), &mut worst, &mut six).into_iter().map(|p| format!("{f}: {p}")));
+            } else if f.ends_with(".cXX.txt") || f.ends_with(".sXX.txt") {
+                if let Some(p) = compare_matrix(&String::from_utf8_lossy(x), &String::from_utf8_lossy(y), &mut worst, name) { problems.push(format!("{f}: {p}")); }
             } else if x != y {
                 problems.push(format!("{f}: differs"));
             }

@@ -137,6 +137,32 @@ All of it leaves every byte as it was (`tests/key.rs`, `tests/fast.rs`, `tests/p
   block of a product while it is copied. Against GEMMA the peak was 0.8 to 2.2 times as much
   (the largest ratio in the linear model, 66 MB against 30 MB: the `.bed` file is read whole).
 
+## The exact mode against the default mode
+
+The tables above are of the exact port (all of them were taken before the default mode
+existed, and are GEMMA's bytes). The default mode ([IMPROVED_MODE.md](IMPROVED_MODE.md))
+was timed against the exact mode on 14 December 2026, on the same machine, while other builds
+and tests ran on it (a load of 6 to 12 on its four cores): the times on the clock of those
+runs say little, and the CPU seconds and the time GEMMA's log gives to the search for lambda
+are compared. Indicative, not a benchmark.
+
+| Run | Exact mode | Default mode |
+|---|---:|---:|
+| `-lmm 4`, 1,000 people, 20,000 SNPs, one thread, two runs each: CPU seconds | 115.0, 113.7 | 100.8, 100.6 |
+| the same: "time on optimization" of the log | 16.1 s, 16.1 s | 2.28 s, 2.25 s |
+| `-lmm 4`, `wide`, four threads: CPU seconds | 231 | 175 |
+| the same: "time on optimization" | 86.0 s | 13.2 s |
+| `-lmm 4`, `tall`, four threads: CPU seconds | 716 | 661 |
+| the same: "time on optimization" | 65.4 s | 12.7 s |
+| `-gk 1`, `wide`, four threads: CPU seconds | 124 | 79 |
+| `-gk 1`, `tall`, four threads: CPU seconds | 616 | 269 |
+
+The search for lambda and the tests are 5 to 7 times faster in the default mode; the run of
+one trait as a whole gains 8 % to 24 % of its CPU time, because the rotation of the
+genotypes, the same in both modes, is most of it. The relationship matrix needs 36 % to 56 %
+less CPU time. The default mode's results differ from the exact mode's in the last digits
+only (IMPROVED_MODE.md has every comparison).
+
 ## Running it again
 
 ```bash

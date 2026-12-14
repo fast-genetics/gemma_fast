@@ -21,7 +21,7 @@ use std::sync::OnceLock;
 pub const CHANGES: &[(&str, &str)] = &[
     ("lmm_sums", "tests of one trait (-lmm 1 to 4): the sums over people that the search for lambda and the tests need are formed in one pass per lambda, over columns stored person after person, in four lanes with fused multiply-adds; GEMMA forms each with a separate dot product over a column of a table stored by rows"),
     ("lmm_logdet", "tests of one trait: the log-determinant of H in the likelihood is the logarithm of a product (kept in range by its exponent) instead of a sum of n logarithms; only with lmm_sums"),
-    ("kin_sym", "relationship matrix (-gk 1, -gk 2): only the blocks on and above the diagonal of X X' are computed, over the SNPs of the block that are there, and the rest is their mirror; GEMMA computes the whole product over all 20,000 columns of a block, the empty ones included. Each element is the same sum in the same order, so the bytes have stayed GEMMA's in every run so far"),
+    ("kin_sym", "relationship matrix (-gk 1, -gk 2): only the blocks on and above the diagonal of X X' are computed, over the SNPs of the block that are there, and the rest is their mirror; GEMMA computes the whole product over all 20,000 columns of a block, the empty ones included. Each element is a sum of the same terms; where the last block holds fewer than 20,000 SNPs the matrix kernel groups them into other partial sums, and the last of the ten printed digits of a few elements can differ"),
 ];
 
 static EXACT_ARG: AtomicBool = AtomicBool::new(false);
