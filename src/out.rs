@@ -115,6 +115,9 @@ pub fn capture(on: bool) {
     k.stderr.clear();
 }
 
+/// Whether [`capture`] is on.
+pub fn capturing() -> bool { CAPTURED.lock().unwrap().on }
+
 /// What was kept since the last call (standard output, standard error); the stream's own
 /// buffer is written into it first.
 pub fn capture_take() -> (Vec<u8>, Vec<u8>) {

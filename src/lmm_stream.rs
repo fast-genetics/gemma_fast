@@ -53,11 +53,13 @@ pub(crate) struct Job<'a> {
     pub stop: Option<Stop>,
     /// The results of its SNPs since the caller last took them.
     pub results: Vec<SumStat>,
+    /// What its tests wrote to standard error while [`out::capture`] was on.
+    pub stderr: Vec<u8>,
 }
 
 impl<'a> Job<'a> {
     pub(crate) fn new(lmm: &'a Lmm, uty: &'a [f64], gsl_off: bool) -> Job<'a> {
-        Job { lmm, uty, carry: SumStat::default(), gsl_off, stop: None, results: Vec::new() }
+        Job { lmm, uty, carry: SumStat::default(), gsl_off, stop: None, results: Vec::new(), stderr: Vec::new() }
     }
 }
 
@@ -286,7 +288,10 @@ fn tests(s: &Shared, utx: &[f64], w: usize, plink: bool, jobs: &mut [Job]) {
             let res = &results[k * w..(k + 1) * w];
             crate::lmm::gsl_handler_set(job.gsl_off);
             let trap = crate::debug::trapping();
+            let capturing = out::capturing();
+            if capturing { out::capture_take(); }
             let r = catch_unwind(AssertUnwindSafe(|| take(s, utx, w, plink, job, res, &uabs[k])));
+            if capturing { job.stderr.extend(out::capture_take().1); }
             job.gsl_off = crate::lmm::gsl_handler_is_off();
             if let Err(e) = r {
                 match e.downcast_ref::<Stop>() {
