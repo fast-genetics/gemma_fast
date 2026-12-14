@@ -8,8 +8,9 @@ is how to use it, part 2 how to work on this repository.
 **State: version 0.0.0, nothing released.** The exact port exists and passes its bundled
 answer key (107 runs of GEMMA's binary on synthetic data) on Linux x86-64, and beside it
 there is a first fast path (threads over the SNPs and in the matrix products, less work in
-the tests of one trait) that writes the same bytes. Not done: a campaign on public data, a
-held-out review, a benchmark, a run on another platform, a batch mode for many traits. A
+the tests of one trait) that writes the same bytes, and a batch mode for many traits
+(`gemma_fast batch`) that writes each trait's files as its own run does. Not done: a
+campaign on public data, a held-out review, a benchmark, a run on another platform. A
 first measurement on simulated data ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)) says: on one
 thread it needs more CPU time than GEMMA (2.4 to 49 times, the linear model apart); on four
 threads the tests of one trait on 200,000 SNPs and 500 people took 60 s against GEMMA's 132 s
@@ -33,6 +34,7 @@ gemma_fast is not all of GEMMA 0.98.5. It covers the association tests and what 
 | Input as a PLINK 1 binary fileset (`-bfile`) or as BIMBAM mean genotypes (`-g`, `-p`, `-a`), plain or gzip-compressed | the same |
 | The SNP filters `-miss`, `-maf`, `-hwe`, `-r2`, `-notsnp`, `-snps`, and `-loco` | the same |
 | The help texts `-h`, `-h 1` to `-h 14`, `-license` | the same |
+| The tests of one trait (`-lmm 1` to `4`) for many phenotype columns at once, each written as its own run of GEMMA writes it | `gemma_fast batch` (not GEMMA's command) |
 
 | Not here | Why |
 |---|---|
@@ -40,7 +42,7 @@ gemma_fast is not all of GEMMA 0.98.5. It covers the association tests and what 
 | Variance components (`-vc`, `-ci`) and their summary-statistics options | other methods, not ported so far |
 | Gene-environment tests (`-gxe`), expression input (`-gene`), `-calccor`, several filesets (`-mbfile`, `-mg`, `-mk`) | not ported so far |
 | `-debug`, `-check`, `-strict`, `-legacy`, `-noconstrain`, `-debug-data`, `-issue` | they change what GEMMA checks and where it stops; each would need its own cases |
-| Many traits in one run (genotypes read and rotated once) | planned in issue 55, not built |
+| `batch` for the multivariate model, the linear model or `-gk` | the tests of one trait are where many columns share most; the others are run one command per trait |
 | Speed on one thread | the matrix kernels follow GEMMA's one operation at a time; the fast path has threads and saves work in the tests of one trait only |
 | A mode that corrects GEMMA's errors | there is one mode, GEMMA's result; corrections are a later step |
 
@@ -58,7 +60,9 @@ of GEMMA is added to this tool, not made as a new one. The method is the
   is faster than GEMMA on the clock only with several threads, only in the tests, and only
   for few people (first measurement, four threads against GEMMA's one: half the time for one
   trait at 500 people, 1.3 times GEMMA's time at 2,000); the relationship matrix is 7 to
-  11 times slower on four threads.
+  11 times slower on four threads. The exception is many traits with the same people:
+  `gemma_fast batch` needed 0.56 to 0.65 times GEMMA's CPU time per trait for ten traits,
+  and a fifth to two fifths of its memory (second measurement on simulated data).
 * What it gives already: GEMMA's bytes from a program that builds from source with a Rust
   toolchain alone, with any number of threads, whatever the processor. GEMMA's own numbers
   depend on the kernels its OpenBLAS picks for the processor and on its threads; gemma_fast
@@ -103,11 +107,11 @@ Nothing that is written depends on them: not a byte of a file, of standard outpu
 standard error, and not the exit status.
 
 * `GEMMA_FAST_THREADS=N`: the number of threads (default: all cores). They are used for the
-  tests of the SNPs (`-lmm` with one trait or several, `-lm` with a PLINK fileset) and for
+  tests of the SNPs (`-lmm` with one trait or several, `-lm`, `batch`) and for
   the three large matrix products (the relationship matrix of `-gk`, and the rotation of
   each block of genotypes in `-lmm`). A value that is not a whole number of at least 1 stops
-  the program with status 2. Reading the files, `-eigen`, the null model and `-lm` with
-  BIMBAM files run on one thread.
+  the program with status 2. Reading the files, `-eigen` and the null model run on one
+  thread.
 * `GEMMA_FAST_PLAIN=1`: the plain path, the original's steps one after the other on one
   thread with no shortcut. It is what the fast path is tested against; use it when a result
   of the fast path is in doubt, and report a difference as an error of the program.
@@ -166,6 +170,53 @@ the value of `-o` (default `result`).
 No p-value is read by any command: the tests take genotypes and phenotypes. P-values are
 written as GEMMA writes them (`%e` of a double); nothing here treats one that underflows to
 0 differently from GEMMA, and no case of the key has one.
+
+## `batch`: many traits
+
+```bash
+gemma_fast batch -bfile mydata -k output/mydata.cXX.txt -c covar.txt -lmm 4 --traits 1-200 -o run1
+gemma_fast batch -bfile mydata -k output/mydata.cXX.txt -lmm 1 --jobs jobs.tsv -outdir res -o run2
+```
+
+The tests of one trait for many phenotype columns of one data set, in one process. Not a
+command of GEMMA.
+
+* **A job** is the run `gemma_fast <options> -n <column> -o <job>`, and its files
+  `<outdir>/<job>.assoc.txt` and `<outdir>/<job>.log.txt` are that run's, byte for byte (the
+  log names the job's own command line). The options are those of one such run without
+  `-n`: `-bfile` or `-g -p [-a]`, `-k` or `-d -u`, `-c`, `-lmm 1` to `4`, the SNP filters,
+  `-outdir`. Another analysis (`-gk`, `-lm`, `-eigen`, several traits in one job) is refused
+  with status 2.
+* **The jobs:** `--traits 1-100,105` takes these phenotype columns, the job of column `c`
+  named `<prefix>_<c>`; or `--jobs FILE`, a tab-separated table with a header and the
+  columns `job_id` and `n` (a column number), one row per job. `-o PREFIX` (default `result`)
+  names the table of jobs and the jobs of `--traits`. `-n` is refused.
+* **What is shared.** The people of a job are those with its phenotype and every covariate.
+  Jobs with the same people form a group. A group reads the genotype file once for the SNP
+  filters, reads and decomposes the relationship matrix once, and reads and rotates each
+  block of genotypes once for all its jobs; each job has its own null model and tests, and
+  the tests of all jobs of a group run on the threads together. A trait whose pattern of
+  missing values is its own is a group of one: it costs what its own run costs. Groups run
+  one after the other.
+* **The table of jobs**, `<outdir>/<prefix>.jobs.tsv`, a row per job in the order given:
+  `job_id`, `n`, `status` (`ok` or `error`), `exit` (the exit status of the job's own run),
+  `group` and `group_size` (0 for a job that stopped before its people were known), `ni_test`
+  (people analysed), `n_cvt` (covariates), `ns_test` (SNPs tested), `warnings` (lines its run
+  would write to standard error that are warnings), `message` (for an error: the line of
+  GEMMA, such as `ERROR: Enforce failed ...` or `GSL ERROR: ...`).
+* **A job that stops** (where its own run ends with 1, 130 or 2) has no files, as its run
+  would leave none, and the other jobs go on. A stop in what a group shares (a relationship
+  matrix that cannot be read, say) stops every job of the group. The standard output and
+  standard error of the jobs are not written; the program writes a line of progress per group
+  and one at the end on standard error (`-silence` turns them off).
+* **Exit status:** 0 every job ended as its run ends with 0; 1 some job did not (see the
+  table), or the options themselves stop every run as GEMMA's command line does (then with
+  that run's status and message, and no table); 2 a wrong command line or table of jobs, or
+  an analysis batch does not run.
+* **Memory:** one group at a time: what one run needs, plus per job of the group its
+  phenotype, its rotated phenotype and the rows of its results of one block of SNPs.
+* `GEMMA_FAST_PLAIN=1` runs every job as its own run, one after the other: the reference the
+  shared path is tested against (`tests/batch.rs`).
 
 ## Exit status, messages, files
 
@@ -234,9 +285,13 @@ place in GEMMA's source.
 * **Speed and memory.** On one thread 2.4 to 49 times GEMMA's CPU time in a first
   measurement (the relationship matrix is the worst, and the more people the worse); the
   linear model costs what GEMMA's costs. Threads help the tests and the matrix products, see
-  "Threads, and the plain path". Memory is GEMMA's (8 bytes per pair of people for each
-  matrix held; blocks of 20,000 SNPs as doubles) plus the work arrays of each thread: 0.8 to
-  2.2 times GEMMA's peak in that measurement.
+  "Threads, and the plain path". Memory: 8 bytes per pair of people for each matrix held
+  (the relationship matrix until it is decomposed, its eigenvectors), and for the tests of
+  one trait pieces of at most 2,048 SNPs as doubles where GEMMA holds blocks of 20,000; the
+  multivariate model and `-gk` hold GEMMA's blocks, and `-lm` with a PLINK fileset reads
+  the `.bed` file whole. In a second measurement on simulated data the peak was 0.2 to 0.4
+  times GEMMA's for the tests of one trait, 0.7 to 1.0 for two traits, 1.05 to 1.2 for
+  `-gk` and 1.2 to 1.8 for `-lm` ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)).
 * **A build that needs half the CPU time in the matrix products:**
   `RUSTFLAGS="-C target-feature=+fma" cargo build --release` lets the compiler use the
   processor's fused multiply-add where the default build calls a function for it. The bytes
@@ -264,7 +319,8 @@ place in GEMMA's source.
 
 ```bash
 ./build.sh                      # cargo build --release, copies bin/gemma_fast, runs selftest
-cargo test --release            # the bundled answer key (tests/key): 107 runs, every byte, three ways; about eight minutes on four cores
+cargo test --release            # the bundled answer key (tests/key): 107 runs, every byte, three ways; with the other tests about fifteen minutes on four cores
+cargo test --release --test batch   # gemma_fast batch against the run of each trait, in four ways
 GEMMA_FAST_ONLY=lmm4_ cargo test --release --test key     # compare only the cases whose name starts so (all are still run)
 GEMMA_FAST_SEED=5 cargo test --release --test fast        # the fast path against the plain path on one random cohort again
 ./examples/run.sh               # the example, compared with GEMMA's stored output
@@ -276,6 +332,12 @@ bytes. `tests/fast.rs` draws a cohort at random at every run (the seed is printe
 fails) and compares every output of the fast path, with 1, 3 and 4 threads and with
 speculative results dropped on purpose (`GEMMA_FAST_TEST_BAIL`), with the plain path's.
 `tests/par.rs` compares the product in column blocks with the one call, every bit.
+`tests/batch.rs` runs `gemma_fast batch` on the bundled sets and on a random set of 24 traits
+with missing values in many patterns (some shared, some of one trait, one trait missing
+everywhere, one constant), on the plain path, with 1, 4 and 3 threads, the last with pieces
+of 8 SNPs (`GEMMA_FAST_TEST_PIECE`, which sets the number of SNPs rotated and tested
+together; a multiple of 4) and speculative results dropped: every job's files, exit status
+and count of warnings must be those of its own run.
 
 No GEMMA is needed for the tests. The key is rebuilt with the pinned binary
 (`container/original/gemma_original.def` says where it comes from and checks its SHA-256):
@@ -300,6 +362,8 @@ GEMMA runs on past its failed check: other output, another status.
 | `src/eigenlib.rs`, `src/dsyev.rs` | `lapack.cpp`: the eigendecomposition (`dsyev` for `-eigen`, `dsyevr` for the tests), LU through GSL. `src/dsyev.rs` is LAPACK's `dsyev` and is temporary: it belongs in fast_core with a key of its own |
 | `src/lmm.rs` | `lmm.cpp`: the null model and the tests of one trait (the plain path, and the loop that hands the SNPs of a block to the fast one) |
 | `src/lmm_fast.rs` | the fast path of the tests of one trait: the quantities of a block that do not depend on the SNP, computed once; what the original computes twice for one lambda, computed once |
+| `src/lmm_stream.rs` | not GEMMA's: the genotypes of the tests of one trait read, rotated and tested in pieces of 64 to 2,048 SNPs (fewer the more people; a multiple of 4, so that the product gives the bits of GEMMA's block of 20,000), for one trait or for the many jobs of a batch at once |
+| `src/batch.rs` | not GEMMA's: `gemma_fast batch`, the jobs, their groups by the people analysed, the table of jobs; GEMMA's stops of a job caught (`debug::set_trap`) and its output taken aside (`out::capture`) |
 | `src/mvlmm.rs` | `mvlmm.cpp`: the multivariate model |
 | `src/lm.rs` | `lm.cpp`: the linear model |
 | `src/par.rs` | not GEMMA's: the switches `GEMMA_FAST_PLAIN` and `GEMMA_FAST_THREADS`, the threads, the rule of speculation (a SNP computed out of turn is kept only if it met nothing the original carries between SNPs), the product in column blocks |
@@ -310,6 +374,7 @@ GEMMA runs on past its failed check: other output, another status.
 | `src/selftest.rs` | `selftest`: nine cases of the key compiled into the program |
 | `tests/key.rs`, `tests/key/` | the answer key and its comparison, on the plain path, one thread and four; `tests/selftest.rs` |
 | `tests/fast.rs`, `tests/par.rs` | the fast path against the plain path on fresh random input; the product in column blocks against the one call |
+| `tests/batch.rs` | `gemma_fast batch` against the run of each job |
 | `validation/bench/` | a first timing on simulated data: `make_bench_data.py`, `run_bench.sh`, `timed.py`, `first_measurement.tsv` |
 | `validation/key/` | what makes the key: `make_data.py` (the synthetic sets), `extra_inputs.py`, `log_filter.py`, `make_key.sh` |
 | `examples/` | a runnable example with GEMMA's output |

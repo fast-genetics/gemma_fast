@@ -6,6 +6,11 @@ each command, nothing repeated. The benchmark the method asks for (public data, 
 realistic size, runs repeated, CPU and memory sampled, charts) is not made. Read the numbers
 as an order of magnitude.
 
+A second measurement, of memory and of the batch command, is at the end
+([Memory, and many traits in one run](#memory-and-many-traits-in-one-run)): the tests of one
+trait now need a fifth to two fifths of GEMMA's memory, and ten traits in one `batch` need
+less CPU time per trait than GEMMA.
+
 In short: on one thread gemma_fast needs more CPU time than GEMMA in everything but the
 linear model, between 2.4 and 49 times as much. On four threads, with 500 people, the tests
 of one trait finish in half of the time GEMMA needs on its one thread, and those of two
@@ -131,11 +136,73 @@ All of it leaves every byte as it was (`tests/key.rs`, `tests/fast.rs`, `tests/p
 * **The default build** (above).
 * **The multivariate model on one thread:** nothing was saved there; its small matrices are
   still allocated per step.
-* **Reading the files, the eigendecomposition, the null model, and the linear model with
-  BIMBAM files:** one thread.
-* **Memory:** as the plain path, plus one copy of the per-SNP work arrays per thread and one
-  block of a product while it is copied. Against GEMMA the peak was 0.8 to 2.2 times as much
-  (the largest ratio in the linear model, 66 MB against 30 MB: the `.bed` file is read whole).
+* **Reading the files, the eigendecomposition and the null model:** one thread.
+* **Memory:** in this first measurement, as the plain path, plus one copy of the per-SNP
+  work arrays per thread and one block of a product while it is copied: 0.8 to 2.2 times
+  GEMMA's peak. The second measurement (next section) has less.
+
+## Memory, and many traits in one run
+
+A second measurement, taken on the same day after the changes for memory and the batch
+command, on the same two sets and the same machine, with four threads. It is a first
+measurement too: simulated data, one machine, and while it ran other programs were built
+and tested on the same four cores, so the seconds on the clock are not to be trusted (the
+same command took 61 s and 117 s). The CPU seconds and the peak memory were the same within
+3 % in the repeated runs. Every row was run twice or three times; the table has the median.
+The file: [`validation/bench/second_measurement.tsv`](../validation/bench/second_measurement.tsv).
+Every output file was compared with GEMMA's with `cmp`: all are GEMMA's bytes.
+
+**Peak memory, in MB** (four threads; GEMMA on one thread)
+
+| | `-gk 1` | `-lmm 4`, one trait | `-lmm 4`, two traits | `-lm 4` |
+|---|---:|---:|---:|---:|
+| `wide`: GEMMA 0.98.5 | 121 | 263 | 247 | 107 |
+| `wide`: gemma_fast, before | 163 | 310 | 310 | 181 |
+| `wide`: gemma_fast, now | 140 | 100 | 236 | 131 |
+| `tall`: GEMMA 0.98.5 | 354 | 700 | 547 | 30 |
+| `tall`: gemma_fast, before | 393 | 741 | 433 | 66 |
+| `tall`: gemma_fast, now | 370 | 143 | 367 | 55 |
+
+What changed, every byte written left as it was:
+
+* **The tests of one trait** read and rotate the genotypes in pieces of up to 2,048 SNPs
+  (`src/lmm_stream.rs`), where GEMMA holds two blocks of 20,000 SNPs as doubles (160 MB at
+  500 people, 640 MB at 2,000). A piece is a multiple of four SNPs wide, which gives the
+  bits of GEMMA's product of the whole block (`tests/par.rs`). This is most of the gain.
+* **The relationship matrix is dropped** once it is decomposed (GEMMA keeps it to the end),
+  and the analyses take the table of SNPs instead of copying it.
+* **The `.bed` file** is read through a window of 1 MB, and BIMBAM files, plain or gzip, are
+  read as a stream, where both were read whole into memory.
+* Left: `-lm` with a PLINK fileset still reads the `.bed` file whole (25 MB here), which is
+  most of what it needs beyond GEMMA; `-gk` holds GEMMA's block of 20,000 SNPs as doubles
+  and a little more.
+
+**CPU time.** Two changes on the serial side: the product of the last block of the
+relationship matrix leaves out the columns that are zero where that gives the same bits
+(the chunks of 256 of OpenBLAS's inner dimension stay where they were; `kin::inner_columns`,
+compared with the full product in `tests/par.rs`): on `tall`, whose last block has 10,000 of
+its 20,000 columns, `-gk 1` took 475 CPU seconds against 530 to 553 before. And `-lm` with
+BIMBAM files runs on threads (not timed here: the sets are PLINK filesets).
+
+**Many traits: `gemma_fast batch`.** Ten traits that share their missing values (the first
+trait of each set and nine copies of it shuffled among the same people,
+`validation/bench/many_traits.py`), `-lmm 4` with the covariates, four threads, against the
+run of one of them:
+
+| | one trait, its own run | ten traits, `batch` | per trait in `batch` | GEMMA, one trait |
+|---|---:|---:|---:|---:|
+| `wide` (500 people, 200,000 SNPs): CPU seconds | 220 | 726 | 73 | 131 |
+| `wide`: peak memory, MB | 100 | 120 | | 263 |
+| `tall` (2,000 people, 50,000 SNPs): CPU seconds | 724 | 1,079 | 108 | 165 |
+| `tall`: peak memory, MB | 143 | 146 | | 700 |
+
+On the clock the ten traits of `tall` took 304 and 314 s, against 216 and 221 s for one
+trait alone; those of `wide` 189 and 328 s, against 61 to 117 s for one. Per trait,
+`batch` needs less CPU time than GEMMA (0.56 times on `wide`, 0.65 on `tall`), which no run
+of one trait does: the rotation of the genotypes, most of the cost at 2,000 people, is made
+once for all ten, and what is left per trait is its tests. The files of the two traits
+that were also run alone were those runs' bytes (`tests/batch.rs` compares every job with
+its own run). GEMMA itself has no such mode: ten traits are ten runs.
 
 ## Running it again
 

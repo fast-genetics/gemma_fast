@@ -91,7 +91,20 @@ stored output: `./examples/run.sh`.
 
 There is one mode: GEMMA's result, with its errors and oddities
 ([docs/GEMMA_NOTES.md](docs/GEMMA_NOTES.md)). There is no `--exact` switch because nothing
-else exists, and no batch mode for many traits yet.
+else exists.
+
+For many traits of one data set, `gemma_fast batch` runs the tests of one trait for each
+phenotype column and writes each column's files as its own run writes them; the genotypes are
+read and rotated once for all columns with the same people:
+
+```bash
+gemma_fast batch -bfile mydata -k output/mydata.cXX.txt -lmm 4 --traits 1-200 -o run1
+# output/run1_1.assoc.txt, output/run1_1.log.txt, ..., and output/run1.jobs.tsv, a row per trait
+```
+
+A trait on which GEMMA would stop is marked in `run1.jobs.tsv` with GEMMA's exit status and
+message, and the others go on. Inputs, outputs and exit status:
+[AGENTS.md](AGENTS.md#batch-many-traits).
 
 ## Is it really the same?
 
@@ -166,8 +179,11 @@ a release ([docs/VALIDATION.md](docs/VALIDATION.md), "Not done yet").
 Not measured as a benchmark. The first measurement ([docs/BENCHMARKS.md](docs/BENCHMARKS.md))
 has two sizes, and they show the direction: the cost of the matrix products grows with the
 square of the number of people times the number of SNPs, and there gemma_fast is 22 to 49
-times GEMMA's CPU time, so the more people, the further behind it is. Peak memory was 0.8 to
-2.2 times GEMMA's. What GEMMA itself costs, and where a gain could come from, was measured
+times GEMMA's CPU time, so the more people, the further behind it is. Peak memory, in a
+second measurement, was 0.2 to 0.4 times GEMMA's for the tests of one trait (the genotypes
+are rotated in pieces of at most 2,048 SNPs, not in blocks of 20,000), and 0.7 to 1.8 times
+for the rest. Ten traits in one `gemma_fast batch` needed 0.56 and 0.65 times GEMMA's CPU
+time per trait on the two sets, because the genotypes are read and rotated once for all. What GEMMA itself costs, and where a gain could come from, was measured
 before the port began (fast-genetics/skills, issue 55).
 
 </details>

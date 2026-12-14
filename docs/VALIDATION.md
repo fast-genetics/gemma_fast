@@ -147,7 +147,17 @@ trait; `GEMMA_FAST_THREADS`). What holds them together:
   lambda that ends the program with an error of GSL in the middle of the SNPs (seed
   126839719 has both).
 * **The matrix product in blocks** (`tests/par.rs`): 3,088 products of random matrices of
-  many shapes, cut for 2, 3, 4 and 7 threads, against the one call: every bit.
+  many shapes, cut for 2, 3, 4 and 7 threads, against the one call: every bit. Also the
+  last block of the relationship matrix without its zero columns (`kin::inner_columns`)
+  against the product over all 20,000 (or fewer) columns, for numbers of SNPs at and around
+  the chunks of 256 and the end of the block.
+* **The batch command** (`tests/batch.rs`): `gemma_fast batch` on bundled sets of the key and
+  on a random set of 24 traits (with missing values shared by some traits, of one trait
+  alone, everywhere, and a constant trait; PLINK and BIMBAM input; GEMMA's filters on and
+  off; runs that stop with GEMMA's errors), on the plain path, with 1 and 4 threads, and
+  with 3 threads, pieces of 8 SNPs and speculative results sent back. Every job's files,
+  exit status and count of warnings must be those of `gemma_fast ... -n <column>` for that
+  job alone, and a job that stops must have its message in the table.
 * **The first measurement** ([BENCHMARKS.md](BENCHMARKS.md)): on two simulated cohorts
   (500 people and 200,000 SNPs; 2,000 people and 50,000 SNPs) the matrix and the tables of
   results of every way of running gemma_fast were GEMMA's bytes.
