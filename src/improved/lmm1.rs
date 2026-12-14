@@ -533,7 +533,7 @@ fn calc_lambda(func_name: u8, ev: &mut Ev, l_min: f64, l_max: f64, n_region: usi
                 status = s_f.iterate(&mut dev1);
                 if status != Status::Success && status != Status::Continue {
                     crate::par::check();
-                    eprintln!("**** WARNING: Brent did not converge");
+                    crate::out::eline("**** WARNING: Brent did not converge");
                     break;
                 }
                 l = s_f.root();
@@ -584,18 +584,23 @@ fn calc_lambda(func_name: u8, ev: &mut Ev, l_min: f64, l_max: f64, n_region: usi
 
 /// The tests of one SNP, as `Lmm::plink_snp` (`plink`: `st` holds the SNP before's results,
 /// and what is not computed or a failed fit does not set stays) or `Lmm::bimbam_snp`
-/// (`st` starts at 0 and the Wald test runs whatever the search gave).
-fn snp(lmm: &Lmm, ev: &mut Ev, st: &mut SumStat, plink: bool) {
+/// (`st` starts at 0 and the Wald test runs whatever the search gave). Returns whether a
+/// search gave a likelihood that is not a number, after either test: with `-lmm 4` the first
+/// can fail and the second not, and then what GEMMA writes depends on the SNP before.
+fn snp(lmm: &Lmm, ev: &mut Ev, st: &mut SumStat, plink: bool) -> bool {
     let a_mode = lmm.a_mode;
+    let mut failed = false;
     if a_mode == M_LMM3 || a_mode == M_LMM4 || a_mode == M_LMM9 {
         (st.beta, st.se, st.p_score) = ev.wald_or_score(false, lmm.l_mle_null, plink);
     }
     if a_mode == M_LMM1 || a_mode == M_LMM4 {
         (st.lambda_remle, st.logl_h1) = calc_lambda(b'R', ev, lmm.l_min, lmm.l_max, lmm.n_region);
+        failed |= st.logl_h1.is_nan();
         if !plink || !st.logl_h1.is_nan() { (st.beta, st.se, st.p_wald) = ev.wald_or_score(true, st.lambda_remle, plink); }
     }
     if a_mode == M_LMM2 || a_mode == M_LMM4 || a_mode == M_LMM9 {
         (st.lambda_mle, st.logl_h1) = calc_lambda(b'L', ev, lmm.l_min, lmm.l_max, lmm.n_region);
+        failed |= st.logl_h1.is_nan();
         let (p, e) = cdf::chisq_q_e(2.0 * (st.logl_h1 - lmm.logl_mle_h0), 1.0);
         gsl_error(if plink { "gsl_cdf_chisq_Q in AnalyzePlink" } else { "gsl_cdf_chisq_Q in Analyze" }, e);
         st.p_lrt = p;
@@ -604,6 +609,7 @@ fn snp(lmm: &Lmm, ev: &mut Ev, st: &mut SumStat, plink: bool) {
         st.p_lrt = st.logl_h1;
         st.p_wald = st.p_lrt;
     }
+    failed
 }
 
 /// The tests of the first `l` columns of `utxlarge` (`U'X` of a batch) in the default mode:
@@ -636,9 +642,9 @@ pub(crate) fn run(lmm: &Lmm, l: usize, eval: &[f64], utw: &Mat, uty: &[f64], col
             crate::par::speculate(|| {
                 ev.set_snp(x);
                 let mut s = SumStat::default();
-                snp(this, ev, &mut s, plink);
-                // a failed fit: what GEMMA writes depends on the SNP before
-                if s.logl_h1.is_nan() || s.lambda_remle.is_nan() || s.lambda_mle.is_nan() { None } else { Some(s) }
+                let failed = snp(this, ev, &mut s, plink);
+                // a failed fit, at either search: what GEMMA writes depends on the SNP before
+                if failed || s.logl_h1.is_nan() || s.lambda_remle.is_nan() || s.lambda_mle.is_nan() { None } else { Some(s) }
             }).flatten()
         })
     };

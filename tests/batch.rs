@@ -228,7 +228,20 @@ fn work_dir(tag: &str) -> PathBuf {
 fn every_job_writes_what_its_run_writes_on_a_cohort_of_many_traits() {
     let seed = seed();
     eprintln!("GEMMA_FAST_SEED={seed}");
-    let work = work_dir("many");
+    many_traits(seed, "many");
+}
+
+/// A cohort on which, with `-lmm 4` on PLINK files, the search of REML fails for a SNP and
+/// the search of ML does not: GEMMA then writes the `p_wald` of the SNP before, and the
+/// default mode's fast path once wrote 0 there (it looked only at the likelihood of the second
+/// search when it decided whether a speculative result could be kept).
+#[test]
+fn every_job_writes_what_its_run_writes_where_only_the_first_search_fails() {
+    many_traits(208564395, "many_fixed");
+}
+
+fn many_traits(seed: u64, tag: &str) {
+    let work = work_dir(tag);
     make_data(&work, seed, 83, 700);
     let k = command(&work, &[]).args(["-bfile", "d", "-gk", "1", "-outdir", "out", "-o", "k"]).output().unwrap();
     assert_eq!(k.status.code(), Some(0));
