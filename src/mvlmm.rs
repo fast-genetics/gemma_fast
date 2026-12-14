@@ -2499,14 +2499,14 @@ impl Mvlmm {
             s.clear();
             s.push_str(&format!("{}\t{}\t{}\t{}\t{}\t{}\t{}\t", info.chr, info.rs_number, info.base_position, info.n_miss,
                                 info.a_minor, info.a_major, fixed(info.maf, 3)));
-            for k in 0..n_ph { s.push_str(&sci(st.v_beta[k], 6)); s.push('\t'); }
+            for k in 0..n_ph { s.push_str(&sci(st.v_beta[k], crate::changes::assoc_digits())); s.push('\t'); }
             let mut c = 0;
-            for a in 0..n_ph { for _ in a..n_ph { s.push_str(&sci(st.v_Vbeta[c], 6)); s.push('\t'); c += 1; } }
+            for a in 0..n_ph { for _ in a..n_ph { s.push_str(&sci(st.v_Vbeta[c], crate::changes::assoc_digits())); s.push('\t'); c += 1; } }
             match self.a_mode {
-                1 => { s.push_str(&sci(st.p_wald, 6)); s.push('\n'); }
-                2 => { s.push_str(&sci(st.p_lrt, 6)); s.push('\n'); }
-                3 => { s.push_str(&sci(st.p_score, 6)); s.push('\n'); }
-                4 => { s.push_str(&format!("{}\t{}\t{}\n", sci(st.p_wald, 6), sci(st.p_lrt, 6), sci(st.p_score, 6))); }
+                1 => { s.push_str(&sci(st.p_wald, crate::changes::assoc_digits())); s.push('\n'); }
+                2 => { s.push_str(&sci(st.p_lrt, crate::changes::assoc_digits())); s.push('\n'); }
+                3 => { s.push_str(&sci(st.p_score, crate::changes::assoc_digits())); s.push('\n'); }
+                4 => { s.push_str(&format!("{}\t{}\t{}\n", sci(st.p_wald, crate::changes::assoc_digits()), sci(st.p_lrt, crate::changes::assoc_digits()), sci(st.p_score, crate::changes::assoc_digits()))); }
                 _ => {}
             }
             let _ = out.write_all(s.as_bytes());

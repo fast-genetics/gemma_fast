@@ -56,11 +56,14 @@ static GSL_HANDLER_OFF: AtomicBool = AtomicBool::new(false);
 pub fn gsl_handler_is_off() -> bool { crate::par::check(); GSL_HANDLER_OFF.load(Ordering::Relaxed) }
 /// For a caller that runs several analyses in one process: the state of a fresh program.
 pub fn gsl_handler_reset() { GSL_HANDLER_OFF.store(false, Ordering::Relaxed) }
+/// The `break` of `CalcLambda` after Brent's solver ran out of steps (for the default mode's
+/// copy of the search, `improved::lmm1`).
+pub(crate) fn gsl_handler_set_off() { crate::par::check(); GSL_HANDLER_OFF.store(true, Ordering::Relaxed) }
 
 /// An error inside a distribution function reaches GEMMA's handler, unless the handler is
 /// off. The reason, file and line of GSL's own message are not reproduced: `what` names the
 /// call instead.
-fn gsl_error(what: &str, e: fast_gsl::v26::Errors) {
+pub(crate) fn gsl_error(what: &str, e: fast_gsl::v26::Errors) {
     if e.calls > 0 && !gsl_handler_is_off() {
         let code = e.first.map(|s| s.code()).unwrap_or(-1);
         eprintln!("GSL ERROR: {what} errno {code}");
@@ -940,6 +943,11 @@ impl Lmm {
         self.utx_batch(u, xlarge, utxlarge, l);
         for v in xlarge.data.iter_mut() { *v = 0.0; }
         let (ni_test, n_cvt) = (self.ni_test, self.n_cvt);
+        // the default mode's route (`improved::lmm1`), on the plain and the fast path
+        if l > 0 && crate::changes::on("lmm_sums") {
+            crate::improved::lmm1::tests(self, l, eval, utw, uty, utxlarge, None);
+            return;
+        }
         if !crate::par::plain() && l > 0 {
             let table = Table::new(self, eval, uab);
             self.tests_fast(l, eval, utw, uty, utxlarge, uab, ab, &table, None);
@@ -1180,6 +1188,11 @@ impl Lmm {
                 let l = if c % msize == 0 { msize } else { c % msize };
                 self.utx_batch(u, &xlarge, &mut utxlarge, l);
                 for v in xlarge.data.iter_mut() { *v = 0.0; }
+                // the default mode's route (`improved::lmm1`), on the plain and the fast path
+                if crate::changes::on("lmm_sums") {
+                    crate::improved::lmm1::tests(self, l, eval, utw, uty, &utxlarge, Some(&mut st));
+                    continue;
+                }
                 if !crate::par::plain() {
                     let table = table.get_or_insert_with(|| Table::new(self, eval, &uab));
                     self.tests_fast(l, eval, utw, uty, &utxlarge, &mut uab, &ab, table, Some(&mut st));
@@ -1227,7 +1240,8 @@ impl Lmm {
             }
         };
         let sumstats = |s: &mut String, st: &SumStat| {
-            let e = |x: f64| sci(x, 6);
+            // 6 digits, as GEMMA (`GEMMA_FAST_TEST_DIGITS` for the validation of the modes)
+            let e = |x: f64| sci(x, crate::changes::assoc_digits());
             if a_mode != M_LMM2 { s.push_str(&e(st.beta)); s.push('\t'); s.push_str(&e(st.se)); s.push('\t'); }
             if a_mode != M_LMM3 && a_mode != M_LMM9 { s.push_str(&e(st.logl_h1)); s.push('\t'); }
             match a_mode {

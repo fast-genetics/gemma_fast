@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! `main` of GEMMA 0.98.5 (main.cpp), and before it the one command that is not GEMMA's:
-//! `gemma_fast selftest` (that word alone; GEMMA itself answers it with
-//! "error! unrecognized option: selftest").
+//! `gemma_fast selftest` and `gemma_fast changes` (each word alone; GEMMA itself answers them
+//! with "error! unrecognized option: ...").
 fn main() {
     let argv: Vec<String> = std::env::args_os().map(|a| a.to_string_lossy().into_owned()).collect();
     if argv.len() == 2 && argv[1] == "selftest" {
@@ -10,6 +10,15 @@ fn main() {
             Ok(line) => { println!("{line}"); std::process::exit(0); }
             Err(lines) => { println!("{lines}"); std::process::exit(1); }
         }
+    }
+    // not GEMMA's: the list of the changes of the default mode (src/changes.rs)
+    if argv.len() == 2 && argv[1] == "changes" {
+        gemma_fast::changes::print_list();
+        std::process::exit(0);
+    }
+    if let Err(n) = gemma_fast::changes::off_setting() {
+        eprintln!("gemma_fast: GEMMA_FAST_OFF names '{n}', which is not a change of the default mode (gemma_fast changes lists them)");
+        std::process::exit(2);
     }
     // not GEMMA's: the switches of the fast path are environment variables (src/par.rs)
     if let Err(v) = gemma_fast::par::threads_setting() {

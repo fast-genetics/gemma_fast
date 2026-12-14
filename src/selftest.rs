@@ -103,7 +103,7 @@ fn run_in(exe: &Path, work: &Path) -> Result<String, String> {
     let (mut files, mut problems) = (0usize, Vec::new());
     for case in CASES {
         let before = list(&work.join("output"));
-        let out = Command::new(exe).current_dir(work).args(case.args.split_whitespace()).args(["-outdir", "output", "-o", case.name]).output()
+        let out = Command::new(exe).current_dir(work).env("GEMMA_FAST_EXACT", "1").env_remove("GEMMA_FAST_OFF").env_remove("GEMMA_FAST_TEST_DIGITS").args(case.args.split_whitespace()).args(["-outdir", "output", "-o", case.name]).output()
             .map_err(|e| fail(format!("cannot run {}: {e}", exe.display())))?;
         let mut got: Vec<(String, Vec<u8>)> = vec![
             ("status".into(), format!("{}\n", out.status.code().unwrap_or(-1)).into_bytes()),

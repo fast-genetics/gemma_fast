@@ -11,7 +11,8 @@
 //! (every case is still run, for the files later ones read). `GEMMA_FAST_BIN=<path>` runs
 //! another binary.
 //!
-//! The key is run three ways, and each must give GEMMA's bytes: on the plain path
+//! Every run is in the exact mode (`GEMMA_FAST_EXACT=1`); `tests/modes.rs` runs the key in the
+//! default mode. The key is run three ways, and each must give GEMMA's bytes: on the plain path
 //! (`GEMMA_FAST_PLAIN=1`: the original's steps, one SNP after the other), and on the fast
 //! path with one thread and with four (`GEMMA_FAST_THREADS`).
 use sha2::{Digest, Sha256};
@@ -75,7 +76,7 @@ fn run_key(way: &str, env: &[(&str, &str)]) {
         if line.is_empty() || line.starts_with('#') { continue; }
         let (name, args) = line.split_once('\t').unwrap();
         let before: Vec<String> = list(&work.join("output"));
-        let out = Command::new(&bin).current_dir(&work).env_remove("GEMMA_FAST_PLAIN").env_remove("GEMMA_FAST_THREADS").env_remove("GEMMA_FAST_TEST_BAIL").envs(env.iter().copied()).args(args.split_whitespace()).args(["-outdir", "output", "-o", name]).output().unwrap();
+        let out = Command::new(&bin).current_dir(&work).env_remove("GEMMA_FAST_PLAIN").env_remove("GEMMA_FAST_THREADS").env_remove("GEMMA_FAST_TEST_BAIL").env_remove("GEMMA_FAST_OFF").env_remove("GEMMA_FAST_TEST_DIGITS").env("GEMMA_FAST_EXACT", "1").envs(env.iter().copied()).args(args.split_whitespace()).args(["-outdir", "output", "-o", name]).output().unwrap();
         if !name.starts_with(&only) { continue; }
         n += 1;
         let mut got: BTreeMap<String, Vec<u8>> = BTreeMap::new();
