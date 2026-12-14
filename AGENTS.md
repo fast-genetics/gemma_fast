@@ -302,9 +302,8 @@ From [fast_core](https://github.com/fast-genetics/fast_core), pinned by tag in `
   aarch64-apple-darwin` (and `x86_64-pc-windows-msvc`, `aarch64-unknown-linux-gnu`), after
   `rustup target add`. That is weaker than running the tests there.
 * **CI:** `ci.yml` runs the secret scan, the build, `selftest` and the key on Linux x86-64,
-  once per pull request and on main. `release.yml` is the template's; with version 0.0.0 and
-  no notes its first job fails, which is the state until the first release is prepared.
-  Neither has run yet.
+  once per pull request and on main. It has not run yet. There is no `release.yml` so far: it is
+  added from the template of the port-tool skill with the first release.
 * **Releasing:** raise `version` in `Cargo.toml` and add `docs/releases/vX.Y.Z.md` in a pull
   request; the release is made when it is merged. Not before the steps listed in
   `docs/VALIDATION.md` under "Not done yet". See [CONTRIBUTING.md](CONTRIBUTING.md) and the

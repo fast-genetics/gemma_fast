@@ -190,7 +190,7 @@ any later shortcut will be tested against.
 - [docs/GEMMA_NOTES.md](docs/GEMMA_NOTES.md): what a result of GEMMA rests on, and the errors and oddities that are reproduced
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to report a result that differs from the original, and how to contribute
 
-Written by an AI coding agent under the direction of the maintainers of fast-genetics.
+Written by Claude (Anthropic's AI model) under the direction of camwolford.
 
 ## How to cite
 
