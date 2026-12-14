@@ -2,7 +2,8 @@
 
 gemma_fast computes what GEMMA 0.98.5 computes for an association study with a linear mixed
 model (the relationship matrix, its eigendecomposition, the mixed model for one trait and for
-several traits together, the linear model) and writes GEMMA's files, byte for byte. Part 1
+several traits together, the linear model) and writes GEMMA's files, byte for byte with
+`-exact` (by default some last digits can differ, see "The two modes"). Part 1
 is how to use it, part 2 how to work on this repository.
 
 **State: version 0.0.0, nothing released.** The exact port exists and passes its bundled

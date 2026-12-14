@@ -1,6 +1,6 @@
 <h1 align="center">gemma_fast</h1>
 
-<p align="center"><b>Mixed-model association tests, the relationship matrix and its eigendecomposition.<br>GEMMA 0.98.5's output files, byte for byte. Not released; faster than GEMMA only in part, and only with several threads.</b></p>
+<p align="center"><b>Mixed-model association tests, the relationship matrix and its eigendecomposition.<br>GEMMA 0.98.5's output files, byte for byte with <code>-exact</code>, to the last digits by default. Not released; faster than GEMMA only in part, and only with several threads.</b></p>
 
 <p align="center">
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-GPL--3.0-2a78d6"></a>
