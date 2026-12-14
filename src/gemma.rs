@@ -308,6 +308,8 @@ pub fn batch_run(par: &mut Param) {
                 }
             }
             par.time_eigen = minutes(time_start);
+            // not GEMMA's, which keeps G to the end: nothing reads it after the decomposition
+            drop(std::mem::replace(&mut g, Mat::zeros(0, 0)));
         } else {
             io::read_file_eigen_u(&par.file_ku, &mut par.error, &mut u);
             if par.error {
@@ -493,7 +495,7 @@ fn asctime_now() -> String {
 
 /// The null model of one phenotype, as `BatchRun` computes it before the tests: the MLE and
 /// the REMLE of lambda with the estimates at each, and the PVE.
-fn lmm_null_model(par: &mut Param, eval: &[f64], utw: &Mat, uty_col: &[f64], b: &mut Mat, se_b: &mut Mat) {
+pub(crate) fn lmm_null_model(par: &mut Param, eval: &[f64], utw: &Mat, uty_col: &[f64], b: &mut Mat, se_b: &mut Mat) {
     let n_cvt = b.size2;
     let (mut beta, mut se_beta) = (b.row(0).to_vec(), se_b.row(0).to_vec());
     if let Some((l, logl)) = lmm::calc_lambda_null(b'L', eval, utw, uty_col, par.l_min, par.l_max, par.n_region) {
@@ -550,8 +552,10 @@ fn lmm_analyze(par: &mut Param, u: &Mat, eval: &[f64], utw: &Mat, uty_col: &[f64
         time_utx: 0.0,
         time_opt: 0.0,
         indicator_idv: par.indicator_idv.clone(),
-        indicator_snp: par.indicator_snp.clone(),
-        snp_info: par.snpInfo.clone(),
+        // taken, not copied (they are given back below): a copy of the SNPs of a large file is
+        // not small
+        indicator_snp: std::mem::take(&mut par.indicator_snp),
+        snp_info: std::mem::take(&mut par.snpInfo),
         set_gwa_snps: par.setGWASnps.clone(),
         sum_stat: Vec::new(),
     };
@@ -561,6 +565,8 @@ fn lmm_analyze(par: &mut Param, u: &Mat, eval: &[f64], utw: &Mat, uty_col: &[f64
         c.analyze_bimbam(u, eval, utw, uty_col, w, y_col, gwasnps);
     }
     c.write_files();
+    par.indicator_snp = std::mem::take(&mut c.indicator_snp);
+    par.snpInfo = std::mem::take(&mut c.snp_info);
     par.time_UtX = c.time_utx;
     par.time_opt = c.time_opt;
 }
@@ -595,8 +601,9 @@ fn mvlmm_analyze(par: &mut Param, u: &Mat, eval: &[f64], utw: &Mat, uty: &Mat) {
         n_cvt: par.n_cvt,
         n_ph: par.n_ph,
         indicator_idv: par.indicator_idv.clone(),
-        indicator_snp: par.indicator_snp.clone(),
-        snp_info: par.snpInfo.clone(),
+        // taken, not copied (given back below)
+        indicator_snp: std::mem::take(&mut par.indicator_snp),
+        snp_info: std::mem::take(&mut par.snpInfo),
         ..Default::default()
     };
     let time_start = Instant::now();
@@ -606,6 +613,8 @@ fn mvlmm_analyze(par: &mut Param, u: &Mat, eval: &[f64], utw: &Mat, uty: &Mat) {
     par.time_UtX = 0.0;
     par.time_opt = minutes(time_start);
     c.write_files();
+    par.indicator_snp = std::mem::take(&mut c.indicator_snp);
+    par.snpInfo = std::mem::take(&mut c.snp_info);
     par.Vg_remle_null = c.vg_remle_null;
     par.Ve_remle_null = c.ve_remle_null;
     par.Vg_mle_null = c.vg_mle_null;
@@ -641,8 +650,9 @@ fn lm_analyze(par: &mut Param, w: &Mat, y_col: &[f64]) {
         n_cvt: par.n_cvt,
         time_opt: 0.0,
         indicator_idv: par.indicator_idv.clone(),
-        indicator_snp: par.indicator_snp.clone(),
-        snp_info: par.snpInfo.clone(),
+        // taken, not copied (given back below)
+        indicator_snp: std::mem::take(&mut par.indicator_snp),
+        snp_info: std::mem::take(&mut par.snpInfo),
         sum_stat: Vec::new(),
     };
     let r = if !par.file_bfile.is_empty() { c.analyze_plink(w, y_col) } else { c.analyze_bimbam(w, y_col) };
@@ -652,5 +662,7 @@ fn lm_analyze(par: &mut Param, w: &Mat, y_col: &[f64]) {
         debug::undefined("the linear model without its genotype file");
     }
     if let Err(lm::LmError::Io(msg)) = c.write_files() { out::line(&msg); }
+    par.indicator_snp = std::mem::take(&mut c.indicator_snp);
+    par.snpInfo = std::mem::take(&mut c.snp_info);
     par.time_opt = c.time_opt;
 }

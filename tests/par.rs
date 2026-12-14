@@ -88,3 +88,39 @@ fn the_blocks_give_the_bits_of_the_one_call_for_a_large_product() {
         }
     }
 }
+
+/// The product of the relationship matrix's last block of SNPs without its zero columns
+/// (`gemma_fast::kin::inner_columns`) against the product over all columns, every bit, on
+/// random blocks: the matrix it is added to comes from the product of a full block (so it
+/// holds no -0, as in the program), and the number of SNPs in the last block runs over
+/// values at, below and above the chunks of 256 and the end of the block.
+#[test]
+fn the_last_block_without_its_zero_columns_gives_the_same_bits() {
+    use gemma_fast::kin::inner_columns;
+    let mut rng = Rng(20261215);
+    let mut trimmed = 0usize;
+    for (m, k) in [(5usize, 600usize), (9, 1024), (13, 2000), (7, 20000)] {
+        let mut useds: Vec<usize> = vec![1, 2, 255, 256, 257, 511, 512, 513, k - 513, k - 512, k - 511, k - 257, k - 256, k - 255, k - 1];
+        for _ in 0..12 { useds.push(1 + (rng.next() as usize) % (k - 1)); }
+        for used in useds {
+            // the matrix after a full block
+            let full = rng.matrix(m * k);
+            let mut c0 = vec![0.0f64; m * m];
+            blas::dgemm(b'N', b'T', m, m, k, 1.0, &full, k, &full, k, 1.0, &mut c0, m);
+            // the last block: `used` columns of SNPs, the rest zero
+            let mut x = rng.matrix(m * k);
+            for i in 0..m { for j in used..k { x[i * k + j] = 0.0; } }
+            let kk = inner_columns(used, k);
+            assert!(kk >= used && kk <= k && (kk == k || kk % 256 == 0), "used {used} k {k}: {kk}");
+            if kk < k { trimmed += 1; }
+            let mut want = c0.clone();
+            blas::dgemm(b'N', b'T', m, m, k, 1.0, &x, k, &x, k, 1.0, &mut want, m);
+            for threads in [1usize, 3] {
+                let mut got = c0.clone();
+                dgemm_blocks(threads, b'N', b'T', m, m, kk, 1.0, &x, k, &x, k, 1.0, &mut got, m);
+                assert!(got.iter().zip(want.iter()).all(|(g, w)| g.to_bits() == w.to_bits()), "m {m} k {k} used {used} -> {kk}, {threads} threads");
+            }
+        }
+    }
+    assert!(trimmed > 20, "{trimmed} products were trimmed");
+}

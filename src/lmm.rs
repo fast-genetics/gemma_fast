@@ -1006,8 +1006,7 @@ impl Lmm {
     #[allow(clippy::too_many_arguments)]
     pub fn analyze_bimbam(&mut self, u: &Mat, eval: &[f64], utw: &Mat, uty: &[f64], w: &Mat, y: &[f64], gwasnps: &BTreeSet<String>) {
         // an `igzstream`: a file that is not there reads as an empty one
-        let buf = crate::io::open_igzstream(&self.file_geno);
-        let mut r: &[u8] = &buf;
+        let mut r = crate::io::open_igz_reader(&self.file_geno);
         self.analyze_bimbam_from(&mut r, u, eval, utw, uty, w, y, gwasnps)
     }
 
@@ -1016,33 +1015,7 @@ impl Lmm {
     /// missing genotype, everything else is read with `atof`.
     #[allow(clippy::too_many_arguments)]
     pub fn analyze_bimbam_from(&mut self, infile: &mut dyn BufRead, u: &Mat, eval: &[f64], utw: &Mat, uty: &[f64], w: &Mat, y: &[f64], gwasnps: &BTreeSet<String>) {
-        let mut prev_line = 0usize;
-        let ni_total = self.ni_total;
-        let file_geno = self.file_geno.clone();
-        let mut line: Vec<u8> = Vec::new();
-        let mut fetch_snp = |num: usize| -> (String, Vec<f64>) {
-            while prev_line <= num {
-                // also read SNPs that were skipped
-                safe_getline(infile, &mut line);
-                prev_line += 1;
-            }
-            const DELIMS: &[u8] = b" , \t";
-            // do_strtok_safe of debug.cpp, called inside the lambda of AnalyzeBimbam
-            let fail = |src_line: u32| -> ! {
-                debug::fail_at_msg("src/lmm.cpp", src_line, &format!("Parsing input file '{file_geno}' failed in function operator()"))
-            };
-            let mut tk = crate::text::Strtok::new(&line);
-            let tok = match tk.next(DELIMS) { Some(t) => t, None => fail(1677) };
-            let snp = String::from_utf8_lossy(tok).into_owned();
-            if tk.next(DELIMS).is_none() { fail(1681); }
-            if tk.next(DELIMS).is_none() { fail(1682); }
-            let mut gs = vec![f64::NAN; ni_total];
-            for g in gs.iter_mut() {
-                let tok = match tk.next(DELIMS) { Some(t) => t, None => fail(1687) };
-                if tok != b"NA" { *g = atof(tok); }
-            }
-            (snp, gs)
-        };
+        let mut fetch_snp = bimbam_fetcher(infile, self.file_geno.clone(), self.ni_total);
         self.analyze(&mut fetch_snp, u, eval, utw, uty, w, y, gwasnps)
     }
 
@@ -1235,5 +1208,38 @@ pub(crate) fn assoc_sumstats(a_mode: i32, s: &mut String, st: &SumStat) {
             s.push('\n');
         }
         _ => {}
+    }
+}
+
+/// The SNPs of a BIMBAM mean genotype file as `LMM::AnalyzeBimbam` hands them to `Analyze`:
+/// SNP `num` (counted from 0 among all lines of the file, the lines before it read and passed
+/// over) as its name and one genotype per individual, NaN for `NA`. A line is the SNP's name,
+/// two more fields and the genotypes, separated by spaces, commas or tabs; a genotype is read
+/// with `atof`.
+pub(crate) fn bimbam_fetcher<'a>(infile: &'a mut dyn BufRead, file_geno: String, ni_total: usize) -> impl FnMut(usize) -> (String, Vec<f64>) + 'a {
+    let mut prev_line = 0usize;
+    let mut line: Vec<u8> = Vec::new();
+    move |num: usize| -> (String, Vec<f64>) {
+        while prev_line <= num {
+            // also read SNPs that were skipped
+            safe_getline(infile, &mut line);
+            prev_line += 1;
+        }
+        const DELIMS: &[u8] = b" , \t";
+        // do_strtok_safe of debug.cpp, called inside the lambda of AnalyzeBimbam
+        let fail = |src_line: u32| -> ! {
+            debug::fail_at_msg("src/lmm.cpp", src_line, &format!("Parsing input file '{file_geno}' failed in function operator()"))
+        };
+        let mut tk = crate::text::Strtok::new(&line);
+        let tok = match tk.next(DELIMS) { Some(t) => t, None => fail(1677) };
+        let snp = String::from_utf8_lossy(tok).into_owned();
+        if tk.next(DELIMS).is_none() { fail(1681); }
+        if tk.next(DELIMS).is_none() { fail(1682); }
+        let mut gs = vec![f64::NAN; ni_total];
+        for g in gs.iter_mut() {
+            let tok = match tk.next(DELIMS) { Some(t) => t, None => fail(1687) };
+            if tok != b"NA" { *g = atof(tok); }
+        }
+        (snp, gs)
     }
 }
