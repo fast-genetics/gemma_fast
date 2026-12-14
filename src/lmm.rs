@@ -23,7 +23,6 @@
 use crate::debug::{self, enforce_fail};
 use crate::fmt::{fixed, sci};
 use crate::io::progress_bar;
-use crate::lmm_fast::{Eval, Table};
 use crate::mathfunc::safe_sqrt;
 use crate::out;
 use crate::text::atof;
@@ -56,6 +55,8 @@ static GSL_HANDLER_OFF: AtomicBool = AtomicBool::new(false);
 pub fn gsl_handler_is_off() -> bool { crate::par::check(); GSL_HANDLER_OFF.load(Ordering::Relaxed) }
 /// For a caller that runs several analyses in one process: the state of a fresh program.
 pub fn gsl_handler_reset() { GSL_HANDLER_OFF.store(false, Ordering::Relaxed) }
+/// Not GEMMA's: sets the state of the handler (`lmm_stream.rs` keeps one per trait).
+pub(crate) fn gsl_handler_set(off: bool) { GSL_HANDLER_OFF.store(off, Ordering::Relaxed) }
 
 /// An error inside a distribution function reaches GEMMA's handler, unless the handler is
 /// off. The reason, file and line of GSL's own message are not reproduced: `what` names the
@@ -63,7 +64,7 @@ pub fn gsl_handler_reset() { GSL_HANDLER_OFF.store(false, Ordering::Relaxed) }
 fn gsl_error(what: &str, e: fast_gsl::v26::Errors) {
     if e.calls > 0 && !gsl_handler_is_off() {
         let code = e.first.map(|s| s.code()).unwrap_or(-1);
-        eprintln!("GSL ERROR: {what} errno {code}");
+        out::eline(&format!("GSL ERROR: {what} errno {code}"));
         debug::raise_sigint();
     }
 }
@@ -609,7 +610,7 @@ pub fn calc_lambda(func_name: u8, params: &FuncParam, l_min: f64, l_max: f64, n_
                 status = s_f.iterate(dev1);
                 if status != Status::Success && status != Status::Continue {
                     crate::par::check();
-                    eprintln!("**** WARNING: Brent did not converge");
+                    out::eline("**** WARNING: Brent did not converge");
                     break;
                 }
                 l = s_f.root();
@@ -871,6 +872,7 @@ impl Lmm {
     /// in which the number of SNPs tested is 0 or a multiple of 20,000.
     #[allow(clippy::too_many_arguments)]
     pub fn analyze(&mut self, fetch_snp: &mut dyn FnMut(usize) -> (String, Vec<f64>), u: &Mat, eval: &[f64], utw: &Mat, uty: &[f64], _w: &Mat, _y: &[f64], gwasnps: &BTreeSet<String>) {
+        if !crate::par::plain() { return crate::lmm_stream::single_generic(self, fetch_snp, u, eval, utw, uty, gwasnps); }
         let process_gwasnps = !gwasnps.is_empty();
         let n_cvt = self.n_cvt;
         let n_index = n_index_of(n_cvt);
@@ -891,8 +893,8 @@ impl Lmm {
         let num_snps = self.indicator_snp.len();
         if num_snps == 0 { enforce_fail("Zero SNPs to process - data corrupt?", "src/lmm.cpp", 1562, "Analyze"); }
         if num_snps < 50 {
-            eprintln!("{num_snps} SNPs");
-            eprintln!("**** WARNING: very few SNPs processed");
+            out::eline(&format!("{num_snps} SNPs"));
+            out::eline("**** WARNING: very few SNPs processed");
         }
         let progress_step = if num_snps / 50 > self.d_pace { num_snps / 50 } else { self.d_pace };
 
@@ -940,11 +942,6 @@ impl Lmm {
         self.utx_batch(u, xlarge, utxlarge, l);
         for v in xlarge.data.iter_mut() { *v = 0.0; }
         let (ni_test, n_cvt) = (self.ni_test, self.n_cvt);
-        if !crate::par::plain() && l > 0 {
-            let table = Table::new(self, eval, uab);
-            self.tests_fast(l, eval, utw, uty, utxlarge, uab, ab, &table, None);
-            return;
-        }
         for i in 0..l {
             for (r, v) in utx.iter_mut().enumerate() { *v = utxlarge.get(r, i); }
             calc_uab_x(utw, uty, utx, uab);
@@ -957,7 +954,7 @@ impl Lmm {
     }
 
     /// The tests of one SNP in `LMM::Analyze` (BIMBAM input): every result starts at 0.
-    fn bimbam_snp(&self, param1: &FuncParam) -> SumStat {
+    pub(crate) fn bimbam_snp(&self, param1: &FuncParam) -> SumStat {
         let a_mode = self.a_mode;
         let (mut lambda_mle, mut lambda_remle, mut beta, mut se, mut p_wald) = (0.0, 0.0, 0.0, 0.0, 0.0);
         let (mut p_lrt, mut p_score) = (0.0, 0.0);
@@ -982,7 +979,7 @@ impl Lmm {
     /// The tests of one SNP in `LMM::AnalyzePlink`. `st` holds the eight results as the SNP
     /// before left them (the original declares them before its loop): what the mode does
     /// not compute, and what a failed fit does not set, stays.
-    fn plink_snp(&self, param1: &FuncParam, st: &mut SumStat) {
+    pub(crate) fn plink_snp(&self, param1: &FuncParam, st: &mut SumStat) {
         let a_mode = self.a_mode;
         // 3 is before 1, for beta
         if a_mode == M_LMM3 || a_mode == M_LMM4 || a_mode == M_LMM9 {
@@ -1002,50 +999,6 @@ impl Lmm {
             st.p_lrt = st.logl_h1;
             st.p_wald = st.p_lrt;
         }
-    }
-
-    /// The tests of the first `l` columns of `utxlarge` on the fast path (`lmm_fast.rs`):
-    /// every SNP computed speculatively, on several threads; then, in the order of the
-    /// SNPs, each result taken, or computed by the plain path where speculation gave none.
-    /// `carry` holds the results of the SNP before for `AnalyzePlink` (see
-    /// [`Lmm::plink_snp`]); `None` for `Analyze`, which starts every SNP at 0.
-    #[allow(clippy::too_many_arguments)]
-    fn tests_fast(&mut self, l: usize, eval: &[f64], utw: &Mat, uty: &[f64], utxlarge: &Mat, uab: &mut Mat, ab: &[f64], table: &Table, mut carry: Option<&mut SumStat>) {
-        let t0 = std::time::Instant::now();
-        let (rows, tda) = (utxlarge.size1, utxlarge.tda());
-        let results: Vec<Option<SumStat>> = {
-            let this: &Lmm = self;
-            let uab: &Mat = uab;
-            crate::par::map(l, || (Eval::new(table, uab), vec![0.0; rows]), |(ev, utx), i| {
-                for (r, v) in utx.iter_mut().enumerate() { *v = utxlarge.data[r * tda + i]; }
-                crate::par::speculate(|| crate::lmm_fast::snp(this, ev, utw, uty, utx)).flatten()
-            })
-        };
-        let a_mode = self.a_mode;
-        let (ni_test, n_cvt) = (self.ni_test, self.n_cvt);
-        let mut utx = vec![0.0; rows];
-        for (i, r) in results.into_iter().enumerate() {
-            let st = match (r, carry.as_deref_mut()) {
-                (Some(s), None) => s,
-                (Some(s), Some(c)) => {
-                    // what the mode computes replaces the SNP before's; the rest stays
-                    if a_mode != M_LMM2 { c.beta = s.beta; c.se = s.se; }
-                    if a_mode == M_LMM3 || a_mode == M_LMM4 || a_mode == M_LMM9 { c.p_score = s.p_score; }
-                    if a_mode == M_LMM1 || a_mode == M_LMM4 { c.lambda_remle = s.lambda_remle; c.p_wald = s.p_wald; }
-                    if a_mode == M_LMM2 || a_mode == M_LMM4 || a_mode == M_LMM9 { c.lambda_mle = s.lambda_mle; c.p_lrt = s.p_lrt; }
-                    if a_mode != M_LMM3 { c.logl_h1 = s.logl_h1; }
-                    *c
-                }
-                (None, c) => {
-                    for (r, v) in utx.iter_mut().enumerate() { *v = utxlarge.data[r * tda + i]; }
-                    calc_uab_x(utw, uty, &utx, uab);
-                    let param1 = FuncParam { calc_null: false, ni_test, n_cvt, eval, uab, ab, e_mode: 0 };
-                    match c { Some(c) => { self.plink_snp(&param1, c); *c } None => self.bimbam_snp(&param1) }
-                }
-            };
-            self.sum_stat.push(st);
-        }
-        self.time_opt += minutes(t0);
     }
 
     /// `LMM::AnalyzeBimbam`: the tests for the SNPs of the BIMBAM mean genotype file
@@ -1105,6 +1058,7 @@ impl Lmm {
     /// the byte read last in place, and every read after it fails too.
     #[allow(clippy::too_many_arguments)]
     pub fn analyze_plink(&mut self, u: &Mat, eval: &[f64], utw: &Mat, uty: &[f64], _w: &Mat, _y: &[f64], _gwasnps: &BTreeSet<String>) {
+        if !crate::par::plain() { return crate::lmm_stream::single_plink(self, u, eval, utw, uty); }
         let file_bed = format!("{}.bed", self.file_bfile);
         let mut infile = match crate::io::BedStream::open(&file_bed) {
             Some(f) => f,
@@ -1134,7 +1088,6 @@ impl Lmm {
         // the three magic numbers
         for _ in 0..3 { infile.read(); }
 
-        let mut table: Option<Table> = None;
         let (mut c, mut t_last) = (0usize, 0usize);
         let n_snp = self.snp_info.len();
         for t in 0..n_snp { if self.indicator_snp[t] == 0 { continue; } t_last += 1; }
@@ -1180,11 +1133,6 @@ impl Lmm {
                 let l = if c % msize == 0 { msize } else { c % msize };
                 self.utx_batch(u, &xlarge, &mut utxlarge, l);
                 for v in xlarge.data.iter_mut() { *v = 0.0; }
-                if !crate::par::plain() {
-                    let table = table.get_or_insert_with(|| Table::new(self, eval, &uab));
-                    self.tests_fast(l, eval, utw, uty, &utxlarge, &mut uab, &ab, table, Some(&mut st));
-                    continue;
-                }
                 for i in 0..l {
                     for (r, v) in utx.iter_mut().enumerate() { *v = utxlarge.get(r, i); }
                     calc_uab_x(utw, uty, &utx, &mut uab);
@@ -1215,35 +1163,8 @@ impl Lmm {
     pub fn write_assoc(&self, outfile: &mut dyn Write) -> std::io::Result<()> {
         let a_mode = self.a_mode;
         let mut s = String::new();
-        let common_header = |s: &mut String| {
-            if a_mode != M_LMM2 { s.push_str("beta\tse\t"); }
-            if a_mode != M_LMM3 && a_mode != M_LMM9 { s.push_str("logl_H1\t"); }
-            match a_mode {
-                M_LMM1 => s.push_str("l_remle\tp_wald\n"),
-                M_LMM2 | M_LMM9 => s.push_str("l_mle\tp_lrt\n"),
-                M_LMM3 => s.push_str("p_score\n"),
-                M_LMM4 => s.push_str("l_remle\tl_mle\tp_wald\tp_lrt\tp_score\n"),
-                _ => {}
-            }
-        };
-        let sumstats = |s: &mut String, st: &SumStat| {
-            let e = |x: f64| sci(x, 6);
-            if a_mode != M_LMM2 { s.push_str(&e(st.beta)); s.push('\t'); s.push_str(&e(st.se)); s.push('\t'); }
-            if a_mode != M_LMM3 && a_mode != M_LMM9 { s.push_str(&e(st.logl_h1)); s.push('\t'); }
-            match a_mode {
-                M_LMM1 => { s.push_str(&e(st.lambda_remle)); s.push('\t'); s.push_str(&e(st.p_wald)); s.push('\n'); }
-                M_LMM2 | M_LMM9 => { s.push_str(&e(st.lambda_mle)); s.push('\t'); s.push_str(&e(st.p_lrt)); s.push('\n'); }
-                M_LMM3 => { s.push_str(&e(st.p_score)); s.push('\n'); }
-                M_LMM4 => {
-                    for (k, v) in [st.lambda_remle, st.lambda_mle, st.p_wald, st.p_lrt, st.p_score].iter().enumerate() {
-                        if k > 0 { s.push('\t'); }
-                        s.push_str(&e(*v));
-                    }
-                    s.push('\n');
-                }
-                _ => {}
-            }
-        };
+        let common_header = |s: &mut String| assoc_common_header(a_mode, s);
+        let sumstats = |s: &mut String, st: &SumStat| assoc_sumstats(a_mode, s, st);
 
         if !self.file_gene.is_empty() {
             s.push_str("geneID\t");
@@ -1258,7 +1179,7 @@ impl Lmm {
             }
         } else {
             let process_gwasnps = !self.set_gwa_snps.is_empty();
-            s.push_str("chr\trs\tps\tn_miss\tallele1\tallele0\taf\t");
+            s.push_str(ASSOC_SNP_HEADER);
             common_header(&mut s);
             outfile.write_all(s.as_bytes())?;
             let mut t = 0usize;
@@ -1266,12 +1187,53 @@ impl Lmm {
                 if self.indicator_snp[i] == 0 { continue; }
                 if process_gwasnps && !self.set_gwa_snps.contains(&info.rs_number) { continue; }
                 s.clear();
-                s.push_str(&format!("{}\t{}\t{}\t{}\t{}\t{}\t{}\t", info.chr, info.rs_number, info.base_position, info.n_miss, info.a_minor, info.a_major, fixed(info.maf, 3)));
+                assoc_snp(&mut s, info);
                 sumstats(&mut s, &self.sum_stat[t]);
                 outfile.write_all(s.as_bytes())?;
                 t += 1;
             }
         }
         Ok(())
+    }
+}
+
+/// The columns of a SNP in the table of `WriteFiles`.
+pub(crate) const ASSOC_SNP_HEADER: &str = "chr\trs\tps\tn_miss\tallele1\tallele0\taf\t";
+
+/// The header of the results of a test in the table of `WriteFiles`, by mode.
+pub(crate) fn assoc_common_header(a_mode: i32, s: &mut String) {
+    if a_mode != M_LMM2 { s.push_str("beta\tse\t"); }
+    if a_mode != M_LMM3 && a_mode != M_LMM9 { s.push_str("logl_H1\t"); }
+    match a_mode {
+        M_LMM1 => s.push_str("l_remle\tp_wald\n"),
+        M_LMM2 | M_LMM9 => s.push_str("l_mle\tp_lrt\n"),
+        M_LMM3 => s.push_str("p_score\n"),
+        M_LMM4 => s.push_str("l_remle\tl_mle\tp_wald\tp_lrt\tp_score\n"),
+        _ => {}
+    }
+}
+
+/// The columns of a SNP in a row of the table of `WriteFiles`.
+pub(crate) fn assoc_snp(s: &mut String, info: &crate::types::SnpInfo) {
+    s.push_str(&format!("{}\t{}\t{}\t{}\t{}\t{}\t{}\t", info.chr, info.rs_number, info.base_position, info.n_miss, info.a_minor, info.a_major, fixed(info.maf, 3)));
+}
+
+/// The results of a test in a row of the table of `WriteFiles`, by mode.
+pub(crate) fn assoc_sumstats(a_mode: i32, s: &mut String, st: &SumStat) {
+    let e = |x: f64| sci(x, 6);
+    if a_mode != M_LMM2 { s.push_str(&e(st.beta)); s.push('\t'); s.push_str(&e(st.se)); s.push('\t'); }
+    if a_mode != M_LMM3 && a_mode != M_LMM9 { s.push_str(&e(st.logl_h1)); s.push('\t'); }
+    match a_mode {
+        M_LMM1 => { s.push_str(&e(st.lambda_remle)); s.push('\t'); s.push_str(&e(st.p_wald)); s.push('\n'); }
+        M_LMM2 | M_LMM9 => { s.push_str(&e(st.lambda_mle)); s.push('\t'); s.push_str(&e(st.p_lrt)); s.push('\n'); }
+        M_LMM3 => { s.push_str(&e(st.p_score)); s.push('\n'); }
+        M_LMM4 => {
+            for (k, v) in [st.lambda_remle, st.lambda_mle, st.p_wald, st.p_lrt, st.p_score].iter().enumerate() {
+                if k > 0 { s.push('\t'); }
+                s.push_str(&e(*v));
+            }
+            s.push('\n');
+        }
+        _ => {}
     }
 }

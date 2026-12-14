@@ -126,7 +126,7 @@ fn filter_log(text: &str) -> String {
 fn run(work: &Path, env: &[(&str, &str)], name: &str, args: &str) -> BTreeMap<String, Vec<u8>> {
     let outdir = work.join("output");
     let before: Vec<String> = std::fs::read_dir(&outdir).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
-    let out = Command::new(bin()).current_dir(work).env_remove("GEMMA_FAST_PLAIN").env_remove("GEMMA_FAST_THREADS").env_remove("GEMMA_FAST_TEST_BAIL").envs(env.iter().copied())
+    let out = Command::new(bin()).current_dir(work).env_remove("GEMMA_FAST_PLAIN").env_remove("GEMMA_FAST_THREADS").env_remove("GEMMA_FAST_TEST_BAIL").env_remove("GEMMA_FAST_TEST_PIECE").envs(env.iter().copied())
         .args(args.split_whitespace()).args(["-outdir", "output", "-o", name]).output().unwrap();
     let mut got = BTreeMap::new();
     got.insert("status".to_string(), format!("{:?}", out.status.code()).into_bytes());
@@ -144,14 +144,16 @@ fn run(work: &Path, env: &[(&str, &str)], name: &str, args: &str) -> BTreeMap<St
     got
 }
 
-/// The ways of the fast path. The last two drop every third or seventh speculative result
+/// The ways of the fast path. The last three drop every third, seventh or fifth speculative result
 /// (`GEMMA_FAST_TEST_BAIL`), which sends those SNPs back to the plain path in their turn.
-const WAYS: [(&str, &[(&str, &str)]); 5] = [
+const WAYS: [(&str, &[(&str, &str)]); 6] = [
     ("t1", &[("GEMMA_FAST_THREADS", "1")]),
     ("t3", &[("GEMMA_FAST_THREADS", "3")]),
     ("t4", &[("GEMMA_FAST_THREADS", "4")]),
     ("t4_back3", &[("GEMMA_FAST_THREADS", "4"), ("GEMMA_FAST_TEST_BAIL", "3")]),
     ("t1_back7", &[("GEMMA_FAST_THREADS", "1"), ("GEMMA_FAST_TEST_BAIL", "7")]),
+    // the tests of the linear mixed model in pieces of 12 SNPs (`lmm_stream.rs`), not 2,048
+    ("t3_piece12", &[("GEMMA_FAST_THREADS", "3"), ("GEMMA_FAST_TEST_PIECE", "12"), ("GEMMA_FAST_TEST_BAIL", "5")]),
 ];
 
 /// The cases: name, arguments, and 0 (the plain path must end with status 0) or -1 (it may

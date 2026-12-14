@@ -555,7 +555,7 @@ pub fn read_file_kin(file_kin: &str, indicator_idv: &[i32], map_id2num: &BTreeMa
             let (n_id1, n_id2) = (map_id2id[&n1], map_id2id[&n2]);
             let cov_d = gsl_matrix_get(g, n_id1, n_id2);
             if cov_d != 0.0 && cov_d != d {
-                eprintln!("error! redundant and unequal terms in the kinship file, for id1 = {id1} and id2 = {id2}");
+                out::eline(&format!("error! redundant and unequal terms in the kinship file, for id1 = {id1} and id2 = {id2}"));
                 fail_msg("");
             } else {
                 gsl_matrix_set(g, n_id1, n_id2, d);

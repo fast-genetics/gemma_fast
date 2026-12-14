@@ -12,6 +12,7 @@ pub mod kin;
 pub mod lm;
 pub mod lmm;
 pub mod lmm_fast;
+pub mod lmm_stream;
 pub mod mathfunc;
 pub mod mvlmm;
 pub mod out;

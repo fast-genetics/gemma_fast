@@ -146,8 +146,8 @@ pub fn bimbam_kin(file_geno: &str, ksnps: &BTreeSet<String>, indicator_snp: &[i3
             // `uint token_num = tokens.size()`
             let token_num = tokens.len() as u32;
             if token_num as usize != ni_total + 3 {
-                eprintln!("{}", text(line));
-                eprintln!("{} != {}", token_num.wrapping_sub(3), ni_total);
+                crate::out::eline(&text(line));
+                crate::out::eline(&format!("{} != {}", token_num.wrapping_sub(3), ni_total));
                 warning_msg("Columns in geno file do not match # individuals in phenotypes");
             }
             if token_num as usize > ni_total + 3 {

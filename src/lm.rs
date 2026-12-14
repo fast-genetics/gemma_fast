@@ -37,7 +37,7 @@ pub enum LmError {
 ///
 pub fn gemma_stop(line: &str) -> ! {
     crate::par::check();
-    eprintln!("{line}");
+    crate::out::eline(line);
     crate::debug::raise_sigint()
 }
 

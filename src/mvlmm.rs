@@ -1904,7 +1904,7 @@ fn calc_lambda_r(eval: &[f64], utw: &Mat, uty: &[f64], l_min: f64, l_max: f64, n
                 iter += 1;
                 status = s_f.iterate(|x| p.log_rl_dev1(x));
                 if status != Status::Success && status != Status::Continue {
-                    eprintln!("**** WARNING: Brent did not converge");
+                    crate::out::eline("**** WARNING: Brent did not converge");
                     break;
                 }
                 l = s_f.root();

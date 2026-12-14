@@ -51,7 +51,7 @@ pub fn lapack_eigen_symmv(a: &mut Mat, eval: &mut [f64], evec: &mut Mat, flag_la
         let info = dsyevr_lower(n, &mut a.data, n, 1.0e-7, eval, &mut evec.data, n, &mut isuppz, dsyevr_lwork(n));
         if info != 0 {
             crate::par::check();
-            eprint!("ERROR: value of INFO is {info}");
+            crate::out::eput(&format!("ERROR: value of INFO is {info}"));
             enforce_fail("lapack_eigen_symmv failed", "src/lapack.cpp", 224, "lapack_eigen_symmv");
         }
         // gsl_matrix_transpose(evec)
