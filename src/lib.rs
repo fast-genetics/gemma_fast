@@ -5,7 +5,6 @@ pub mod batch;
 pub mod changes;
 pub mod cstr;
 pub mod debug;
-pub mod dsyev;
 pub mod eigenlib;
 pub mod fmt;
 pub mod gemma;

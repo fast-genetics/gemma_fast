@@ -263,7 +263,7 @@ library, many side by side), which is why one thread of gemma_fast is slower tha
 | Original | [GEMMA](https://github.com/genetics-statistics/GEMMA) 0.98.5 (25 August 2021), by Xiang Zhou and Matthew Stephens, maintained by Pjotr Prins and others (the source names Xiang Zhou, Peter Carbonetto and Pjotr Prins) |
 | Licence of the original | GPL-3.0-or-later |
 | What was ported | `gemma.cpp` (the command line, the run, the log), `param.cpp`, `gemma_io.cpp` (the readers, the relationship matrix), `lmm.cpp`, `mvlmm.cpp`, `lm.cpp`, `lapack.cpp`, `mathfunc.cpp`, `debug.cpp`, each operation for operation from the source of the tag `v0.98.5` |
-| Other code followed | GSL 2.6 (GPL-3.0-or-later), OpenBLAS 0.3.9 and the LAPACK 3.9.0 it bundles (BSD-3-Clause), the GNU C Library 2.31 (LGPL-2.1-or-later), through fast_core; LAPACK's `dsyev` also in `src/dsyev.rs`; libstdc++'s number formatting as a rule (notices in [THIRD_PARTY.md](THIRD_PARTY.md)) |
+| Other code followed | GSL 2.6 (GPL-3.0-or-later), OpenBLAS 0.3.9 and the LAPACK 3.9.0 it bundles (BSD-3-Clause), the GNU C Library 2.31 (LGPL-2.1-or-later), through fast_core; libstdc++'s number formatting as a rule (notices in [THIRD_PARTY.md](THIRD_PARTY.md)) |
 | Licence of gemma_fast | GPL-3.0-or-later |
 
 ## More

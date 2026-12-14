@@ -77,14 +77,13 @@ read through zlib's `gzread`, so plain and gzip-compressed files both work) with
 
 ## LAPACK 3.9.0, as OpenBLAS 0.3.9 bundles it (BSD-3-Clause)
 
-`src/dsyev.rs` follows `dsyev.f` and, of the routines under it, `dorgtr.f`, `dorgqr.f`,
-`dorg2r.f`, `dsteqr.f`, `dlartg.f` and `dlasr.f`, for `-eigen` (the reduction to
-tridiagonal form, `dsytrd`, is fast_core's). Copyright (c) 1992-2013 The University of
+No file of this repository follows LAPACK itself: `dsyev` (for `-eigen`) and `dsyevr` (for
+the tests), with the routines under them, are fast_core's (`fast_openblas::v039`). Copyright (c) 1992-2013 The University of
 Tennessee and The University of Tennessee Research Foundation; (c) 2000-2013 The University
 of California Berkeley; (c) 2006-2013 The University of Colorado Denver. All rights
 reserved. Redistribution and use in source and binary forms, with or without modification,
 are permitted provided that the conditions of the modified BSD licence are met (the full
-text is in fast_core's `THIRD_PARTY.md`). This file is to move to fast_core.
+text is in fast_core's `THIRD_PARTY.md`).
 
 ## The GNU C++ library and the GNU C Library
 
@@ -104,6 +103,6 @@ what it follows:
   `brent` and `newton`, the LU and Cholesky decompositions, `gsl_eigen_symm`, `gsl_blas`.
 * `fast_openblas::v039`: OpenBLAS 0.3.9 (BSD-3-Clause; the OpenBLAS project, Zhang Xianyi
   and others), its Haswell kernels on one thread, and of the LAPACK 3.9.0 it bundles
-  (BSD-3-Clause) `dsyevr` with the routines under it.
+  (BSD-3-Clause) `dsyev` and `dsyevr` with the routines under them.
 * `fast_libm`: the maths functions of the GNU C Library (LGPL-2.1-or-later), 2.39 and, for
   `log1p` and `hypot`, 2.31, the version inside GEMMA's binary.

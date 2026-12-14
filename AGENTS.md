@@ -255,8 +255,7 @@ command of GEMMA.
   script that calls GEMMA and treats 130 as "interrupted by the user" must not do so here
   or there.
 * 2: not GEMMA's. The message starts with `gemma_fast:`. Either the option or analysis is
-  not ported (the table above; also `-lmm 9` with several traits, `-pace 0`, a relationship
-  matrix whose largest element is below 1e-146 or above 1e146 for `-eigen`), or GEMMA reads
+  not ported (the table above; also `-lmm 9` with several traits, `-pace 0`), or GEMMA reads
   outside its arrays on this input and has no defined result (`-loco` as the last word of
   the command line, a covariate file with fewer rows than there are people or with rows of
   unequal length).
@@ -380,7 +379,7 @@ GEMMA runs on past its failed check: other output, another status.
 | `src/param.rs` | `param.cpp`: the options, reading the files, the checks (`CheckParam`, `CheckData`), the filters, `CalcKin`, writing matrices |
 | `src/io.rs`, `src/text.rs`, `src/cstr.rs` | `gemma_io.cpp`: the readers, each with the line function and delimiters of the original; glibc's `atof`, `atoi`, `strtok`; the gzip input |
 | `src/kin.rs` | `PlinkKin`, `BimbamKin`: the relationship matrix in blocks of 20,000 SNPs, one `dgemm` per block |
-| `src/eigenlib.rs`, `src/dsyev.rs` | `lapack.cpp`: the eigendecomposition (`dsyev` for `-eigen`, `dsyevr` for the tests), LU through GSL. `src/dsyev.rs` is LAPACK's `dsyev` and is temporary: it belongs in fast_core with a key of its own |
+| `src/eigenlib.rs` | `lapack.cpp`: the eigendecomposition (fast_core's `dsyev` for `-eigen`, `dsyevr` for the tests), LU through GSL |
 | `src/lmm.rs` | `lmm.cpp`: the null model and the tests of one trait (the plain path, and the loop that hands the SNPs of a block to the fast one) |
 | `src/lmm_fast.rs` | the fast path of the tests of one trait: the quantities of a block that do not depend on the SNP, computed once; what the original computes twice for one lambda, computed once |
 | `src/lmm_stream.rs` | not GEMMA's: the genotypes of the tests of one trait read, rotated and tested in pieces of 64 to 2,048 SNPs (fewer the more people; a multiple of 4, so that the product gives the bits of GEMMA's block of 20,000), for one trait or for the many jobs of a batch at once |
@@ -428,7 +427,7 @@ From [fast_core](https://github.com/fast-genetics/fast_core), pinned by tag in `
 * **Never call a function of the system's maths library in code that produces results**
   (`f64::exp`, `ln`, `powf` and the like; `sqrt` is exact and allowed). Use fast_core's; a
   routine of GSL, OpenBLAS, LAPACK or glibc that is missing is added there with its own
-  answer key, not written here. `src/dsyev.rs` is the one exception, and is to move.
+  answer key, not written here.
 * **A speed-up** goes beside the plain path, never in its place, behind a switch that turns
   it off (`GEMMA_FAST_PLAIN=1`; `par::plain()`), and is tested against the plain path
   (`tests/fast.rs`) and the key (`tests/key.rs` runs it three ways). One that changes a byte
