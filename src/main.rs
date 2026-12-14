@@ -11,6 +11,11 @@ fn main() {
             Err(lines) => { println!("{lines}"); std::process::exit(1); }
         }
     }
+    // not GEMMA's: the switches of the fast path are environment variables (src/par.rs)
+    if let Err(v) = gemma_fast::par::threads_setting() {
+        eprintln!("gemma_fast: GEMMA_FAST_THREADS must be a whole number of at least 1, and is '{v}'");
+        std::process::exit(2);
+    }
     let status = gemma_fast::gemma::run(&argv);
     gemma_fast::out::flush();
     std::process::exit(status);

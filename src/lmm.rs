@@ -23,6 +23,7 @@
 use crate::debug::{self, enforce_fail};
 use crate::fmt::{fixed, sci};
 use crate::io::progress_bar;
+use crate::lmm_fast::{Eval, Table};
 use crate::mathfunc::safe_sqrt;
 use crate::out;
 use crate::text::atof;
@@ -52,7 +53,7 @@ pub const M_LMM9: i32 = 9;
 static GSL_HANDLER_OFF: AtomicBool = AtomicBool::new(false);
 
 /// Whether GSL's errors are ignored from here on (see the note on `calc_lambda`).
-pub fn gsl_handler_is_off() -> bool { GSL_HANDLER_OFF.load(Ordering::Relaxed) }
+pub fn gsl_handler_is_off() -> bool { crate::par::check(); GSL_HANDLER_OFF.load(Ordering::Relaxed) }
 /// For a caller that runs several analyses in one process: the state of a fresh program.
 pub fn gsl_handler_reset() { GSL_HANDLER_OFF.store(false, Ordering::Relaxed) }
 
@@ -72,7 +73,7 @@ fn gsl_error(what: &str, e: fast_gsl::v26::Errors) {
 
 /// `safe_log` of mathfunc.cpp (its check is active only with `-check` or `-debug`).
 #[inline]
-fn safe_log(d: f64) -> f64 { d.glibc_ln() }
+pub(crate) fn safe_log(d: f64) -> f64 { d.glibc_ln() }
 
 /// `GetabIndex` of param.cpp: the place of the pair (a, b), counted from 1, in the upper
 /// triangle of an (n_cvt + 2) x (n_cvt + 2) matrix stored by rows.
@@ -149,7 +150,7 @@ pub struct SumStat {
 /// `v_temp = l * eval` (dscal), `Hi_eval = 1` (or `v_temp` when `e_mode` is not 0),
 /// `v_temp += 1`, `Hi_eval /= v_temp`: the opening of every function below. Returns
 /// (`Hi_eval`, `v_temp`).
-fn hi_eval(l: f64, eval: &[f64], e_mode: usize) -> (Vec<f64>, Vec<f64>) {
+pub(crate) fn hi_eval(l: f64, eval: &[f64], e_mode: usize) -> (Vec<f64>, Vec<f64>) {
     let mut v_temp = eval.to_vec();
     vector_scale(&mut v_temp, l);
     let mut hi = if e_mode == 0 { vec![1.0; eval.len()] } else { v_temp.clone() };
@@ -160,7 +161,7 @@ fn hi_eval(l: f64, eval: &[f64], e_mode: usize) -> (Vec<f64>, Vec<f64>) {
 
 /// `gsl_blas_ddot` of a vector and the column `j` of a matrix.
 #[inline]
-fn ddot_col(v: &[f64], m: &Mat, j: usize) -> f64 { blas::ddot(v.len(), v, 1, &m.data[j..], m.tda()) }
+pub(crate) fn ddot_col(v: &[f64], m: &Mat, j: usize) -> f64 { blas::ddot(v.len(), v, 1, &m.data[j..], m.tda()) }
 
 /// `CalcPab`.
 pub fn calc_pab(n_cvt: usize, e_mode: usize, hi_eval: &[f64], uab: &Mat, unused: &[f64], pab: &mut Mat) {
@@ -267,14 +268,14 @@ pub fn calc_pppab(n_cvt: usize, e_mode: usize, hihihi_eval: &[f64], uab: &Mat, u
 }
 
 #[inline]
-fn n_index_of(n_cvt: usize) -> usize { (n_cvt + 2 + 1) * (n_cvt + 2) / 2 }
+pub(crate) fn n_index_of(n_cvt: usize) -> usize { (n_cvt + 2 + 1) * (n_cvt + 2) / 2 }
 
 /// What the derivative functions share: `Hi_eval`, its square and cube, the two traces.
-struct Powers { hi: Vec<f64>, hihi: Vec<f64>, hihihi: Vec<f64>, trace_hi: f64, trace_hihi: f64 }
+pub(crate) struct Powers { pub(crate) hi: Vec<f64>, pub(crate) hihi: Vec<f64>, hihihi: Vec<f64>, pub(crate) trace_hi: f64, trace_hihi: f64 }
 
 /// The opening of `LogL_dev2`, `LogL_dev12`, `LogRL_dev2`, `LogRL_dev12` (with `cube`) and of
 /// `LogL_dev1`, `LogRL_dev1` (without: the cube and the second trace are then not computed).
-fn powers(l: f64, p: &FuncParam, cube: bool) -> Powers {
+pub(crate) fn powers(l: f64, p: &FuncParam, cube: bool) -> Powers {
     let ni_test = p.ni_test;
     let (hi, mut v_temp) = hi_eval(l, p.eval, p.e_mode);
     let mut hihi = hi.clone();
@@ -607,6 +608,7 @@ pub fn calc_lambda(func_name: u8, params: &FuncParam, l_min: f64, l_max: f64, n_
                 iter += 1;
                 status = s_f.iterate(dev1);
                 if status != Status::Success && status != Status::Continue {
+                    crate::par::check();
                     eprintln!("**** WARNING: Brent did not converge");
                     break;
                 }
@@ -619,6 +621,7 @@ pub fn calc_lambda(func_name: u8, params: &FuncParam, l_min: f64, l_max: f64, n_
             }
             if status == Status::Continue {
                 // the original breaks here, before gsl_set_error_handler(handler)
+                crate::par::check();
                 GSL_HANDLER_OFF.store(true, Ordering::Relaxed);
                 break;
             }
@@ -849,7 +852,12 @@ impl Lmm {
         if !(utxlarge.size1 == u.size2 && xlarge.size1 == u.size1) {
             debug::fail_msg("Range error in dgemm");
         }
-        fast_dgemm(b'T', b'N', 1.0, utxlarge.size1, l, u.size1, &u.data, u.tda(), &xlarge.data, xlarge.tda(), 0.0, &mut utxlarge.data, utxlarge.size2);
+        // fast_dgemm of fastblas.cpp: its checks, then the product (in column blocks on the fast path)
+        let (m, n, k) = (utxlarge.size1, l, u.size1);
+        if m == 0 { enforce_fail("M>0", "src/fastblas.cpp", 193, "fast_cblas_dgemm"); }
+        if n == 0 { enforce_fail("N>0", "src/fastblas.cpp", 194, "fast_cblas_dgemm"); }
+        if k == 0 { enforce_fail("K>0", "src/fastblas.cpp", 195, "fast_cblas_dgemm"); }
+        crate::par::dgemm(b'T', b'N', m, n, k, 1.0, &u.data, u.tda(), &xlarge.data, xlarge.tda(), 0.0, &mut utxlarge.data, utxlarge.size2);
         self.time_utx += minutes(t0);
     }
 
@@ -931,32 +939,113 @@ impl Lmm {
     fn batch_compute(&mut self, l: usize, u: &Mat, eval: &[f64], utw: &Mat, uty: &[f64], xlarge: &mut Mat, utxlarge: &mut Mat, utx: &mut [f64], uab: &mut Mat, ab: &[f64]) {
         self.utx_batch(u, xlarge, utxlarge, l);
         for v in xlarge.data.iter_mut() { *v = 0.0; }
-        let (ni_test, n_cvt, a_mode) = (self.ni_test, self.n_cvt, self.a_mode);
+        let (ni_test, n_cvt) = (self.ni_test, self.n_cvt);
+        if !crate::par::plain() && l > 0 {
+            let table = Table::new(self, eval, uab);
+            self.tests_fast(l, eval, utw, uty, utxlarge, uab, ab, &table, None);
+            return;
+        }
         for i in 0..l {
             for (r, v) in utx.iter_mut().enumerate() { *v = utxlarge.get(r, i); }
             calc_uab_x(utw, uty, utx, uab);
             let t0 = std::time::Instant::now();
             let param1 = FuncParam { calc_null: false, ni_test, n_cvt, eval, uab, ab, e_mode: 0 };
-            let (mut lambda_mle, mut lambda_remle, mut beta, mut se, mut p_wald) = (0.0, 0.0, 0.0, 0.0, 0.0);
-            let (mut p_lrt, mut p_score) = (0.0, 0.0);
-            let mut logl_h1 = 0.0;
-            // 3 is before 1
-            if a_mode == M_LMM3 || a_mode == M_LMM4 || a_mode == M_LMM9 {
-                (beta, se, p_score) = self.calc_rl_score(self.l_mle_null, &param1);
-            }
-            if a_mode == M_LMM1 || a_mode == M_LMM4 {
-                (lambda_remle, logl_h1) = calc_lambda(b'R', &param1, self.l_min, self.l_max, self.n_region);
-                (beta, se, p_wald) = self.calc_rl_wald(lambda_remle, &param1);
-            }
-            if a_mode == M_LMM2 || a_mode == M_LMM4 || a_mode == M_LMM9 {
-                (lambda_mle, logl_h1) = calc_lambda(b'L', &param1, self.l_min, self.l_max, self.n_region);
-                let (p, e) = cdf::chisq_q_e(2.0 * (logl_h1 - self.logl_mle_h0), 1.0);
-                gsl_error("gsl_cdf_chisq_Q in Analyze", e);
-                p_lrt = p;
-            }
+            let st = self.bimbam_snp(&param1);
             self.time_opt += minutes(t0);
-            self.sum_stat.push(SumStat { beta, se, lambda_remle, lambda_mle, p_wald, p_lrt, p_score, logl_h1 });
+            self.sum_stat.push(st);
         }
+    }
+
+    /// The tests of one SNP in `LMM::Analyze` (BIMBAM input): every result starts at 0.
+    fn bimbam_snp(&self, param1: &FuncParam) -> SumStat {
+        let a_mode = self.a_mode;
+        let (mut lambda_mle, mut lambda_remle, mut beta, mut se, mut p_wald) = (0.0, 0.0, 0.0, 0.0, 0.0);
+        let (mut p_lrt, mut p_score) = (0.0, 0.0);
+        let mut logl_h1 = 0.0;
+        // 3 is before 1
+        if a_mode == M_LMM3 || a_mode == M_LMM4 || a_mode == M_LMM9 {
+            (beta, se, p_score) = self.calc_rl_score(self.l_mle_null, param1);
+        }
+        if a_mode == M_LMM1 || a_mode == M_LMM4 {
+            (lambda_remle, logl_h1) = calc_lambda(b'R', param1, self.l_min, self.l_max, self.n_region);
+            (beta, se, p_wald) = self.calc_rl_wald(lambda_remle, param1);
+        }
+        if a_mode == M_LMM2 || a_mode == M_LMM4 || a_mode == M_LMM9 {
+            (lambda_mle, logl_h1) = calc_lambda(b'L', param1, self.l_min, self.l_max, self.n_region);
+            let (p, e) = cdf::chisq_q_e(2.0 * (logl_h1 - self.logl_mle_h0), 1.0);
+            gsl_error("gsl_cdf_chisq_Q in Analyze", e);
+            p_lrt = p;
+        }
+        SumStat { beta, se, lambda_remle, lambda_mle, p_wald, p_lrt, p_score, logl_h1 }
+    }
+
+    /// The tests of one SNP in `LMM::AnalyzePlink`. `st` holds the eight results as the SNP
+    /// before left them (the original declares them before its loop): what the mode does
+    /// not compute, and what a failed fit does not set, stays.
+    fn plink_snp(&self, param1: &FuncParam, st: &mut SumStat) {
+        let a_mode = self.a_mode;
+        // 3 is before 1, for beta
+        if a_mode == M_LMM3 || a_mode == M_LMM4 || a_mode == M_LMM9 {
+            (st.beta, st.se, st.p_score) = self.calc_rl_score(self.l_mle_null, param1);
+        }
+        if a_mode == M_LMM1 || a_mode == M_LMM4 {
+            (st.lambda_remle, st.logl_h1) = calc_lambda(b'R', param1, self.l_min, self.l_max, self.n_region);
+            if !st.logl_h1.is_nan() { (st.beta, st.se, st.p_wald) = self.calc_rl_wald(st.lambda_remle, param1); }
+        }
+        if a_mode == M_LMM2 || a_mode == M_LMM4 || a_mode == M_LMM9 {
+            (st.lambda_mle, st.logl_h1) = calc_lambda(b'L', param1, self.l_min, self.l_max, self.n_region);
+            let (p, e) = cdf::chisq_q_e(2.0 * (st.logl_h1 - self.logl_mle_h0), 1.0);
+            gsl_error("gsl_cdf_chisq_Q in AnalyzePlink", e);
+            st.p_lrt = p;
+        }
+        if st.logl_h1.is_nan() {
+            st.p_lrt = st.logl_h1;
+            st.p_wald = st.p_lrt;
+        }
+    }
+
+    /// The tests of the first `l` columns of `utxlarge` on the fast path (`lmm_fast.rs`):
+    /// every SNP computed speculatively, on several threads; then, in the order of the
+    /// SNPs, each result taken, or computed by the plain path where speculation gave none.
+    /// `carry` holds the results of the SNP before for `AnalyzePlink` (see
+    /// [`Lmm::plink_snp`]); `None` for `Analyze`, which starts every SNP at 0.
+    #[allow(clippy::too_many_arguments)]
+    fn tests_fast(&mut self, l: usize, eval: &[f64], utw: &Mat, uty: &[f64], utxlarge: &Mat, uab: &mut Mat, ab: &[f64], table: &Table, mut carry: Option<&mut SumStat>) {
+        let t0 = std::time::Instant::now();
+        let (rows, tda) = (utxlarge.size1, utxlarge.tda());
+        let results: Vec<Option<SumStat>> = {
+            let this: &Lmm = self;
+            let uab: &Mat = uab;
+            crate::par::map(l, || (Eval::new(table, uab), vec![0.0; rows]), |(ev, utx), i| {
+                for (r, v) in utx.iter_mut().enumerate() { *v = utxlarge.data[r * tda + i]; }
+                crate::par::speculate(|| crate::lmm_fast::snp(this, ev, utw, uty, utx)).flatten()
+            })
+        };
+        let a_mode = self.a_mode;
+        let (ni_test, n_cvt) = (self.ni_test, self.n_cvt);
+        let mut utx = vec![0.0; rows];
+        for (i, r) in results.into_iter().enumerate() {
+            let st = match (r, carry.as_deref_mut()) {
+                (Some(s), None) => s,
+                (Some(s), Some(c)) => {
+                    // what the mode computes replaces the SNP before's; the rest stays
+                    if a_mode != M_LMM2 { c.beta = s.beta; c.se = s.se; }
+                    if a_mode == M_LMM3 || a_mode == M_LMM4 || a_mode == M_LMM9 { c.p_score = s.p_score; }
+                    if a_mode == M_LMM1 || a_mode == M_LMM4 { c.lambda_remle = s.lambda_remle; c.p_wald = s.p_wald; }
+                    if a_mode == M_LMM2 || a_mode == M_LMM4 || a_mode == M_LMM9 { c.lambda_mle = s.lambda_mle; c.p_lrt = s.p_lrt; }
+                    if a_mode != M_LMM3 { c.logl_h1 = s.logl_h1; }
+                    *c
+                }
+                (None, c) => {
+                    for (r, v) in utx.iter_mut().enumerate() { *v = utxlarge.data[r * tda + i]; }
+                    calc_uab_x(utw, uty, &utx, uab);
+                    let param1 = FuncParam { calc_null: false, ni_test, n_cvt, eval, uab, ab, e_mode: 0 };
+                    match c { Some(c) => { self.plink_snp(&param1, c); *c } None => self.bimbam_snp(&param1) }
+                }
+            };
+            self.sum_stat.push(st);
+        }
+        self.time_opt += minutes(t0);
     }
 
     /// `LMM::AnalyzeBimbam`: the tests for the SNPs of the BIMBAM mean genotype file
@@ -1022,14 +1111,13 @@ impl Lmm {
             None => enforce_fail("error reading genotype (.bed) file", "src/lmm.cpp", 1713, "AnalyzePlink"),
         };
 
-        let (mut lambda_mle, mut lambda_remle, mut beta, mut se, mut p_wald) = (0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64);
-        let (mut p_lrt, mut p_score) = (0.0f64, 0.0f64);
-        let mut logl_h1 = 0.0f64;
+        // lambda_mle, lambda_remle, beta, se, p_wald, p_lrt, p_score and logl_H1 of the
+        // original, declared before the loop over the SNPs: all 0 at first
+        let mut st = SumStat::default();
 
         let n_cvt = self.n_cvt;
         let ni_test = self.ni_test;
         let ni_total = self.ni_total;
-        let a_mode = self.a_mode;
         let n_index = n_index_of(n_cvt);
         let mut x = vec![0.0; u.size1];
         let mut utx = vec![0.0; u.size2];
@@ -1046,6 +1134,7 @@ impl Lmm {
         // the three magic numbers
         for _ in 0..3 { infile.read(); }
 
+        let mut table: Option<Table> = None;
         let (mut c, mut t_last) = (0usize, 0usize);
         let n_snp = self.snp_info.len();
         for t in 0..n_snp { if self.indicator_snp[t] == 0 { continue; } t_last += 1; }
@@ -1091,31 +1180,19 @@ impl Lmm {
                 let l = if c % msize == 0 { msize } else { c % msize };
                 self.utx_batch(u, &xlarge, &mut utxlarge, l);
                 for v in xlarge.data.iter_mut() { *v = 0.0; }
+                if !crate::par::plain() {
+                    let table = table.get_or_insert_with(|| Table::new(self, eval, &uab));
+                    self.tests_fast(l, eval, utw, uty, &utxlarge, &mut uab, &ab, table, Some(&mut st));
+                    continue;
+                }
                 for i in 0..l {
                     for (r, v) in utx.iter_mut().enumerate() { *v = utxlarge.get(r, i); }
                     calc_uab_x(utw, uty, &utx, &mut uab);
                     let t0 = std::time::Instant::now();
                     let param1 = FuncParam { calc_null: false, ni_test, n_cvt, eval, uab: &uab, ab: &ab, e_mode: 0 };
-                    // 3 is before 1, for beta
-                    if a_mode == M_LMM3 || a_mode == M_LMM4 || a_mode == M_LMM9 {
-                        (beta, se, p_score) = self.calc_rl_score(self.l_mle_null, &param1);
-                    }
-                    if a_mode == M_LMM1 || a_mode == M_LMM4 {
-                        (lambda_remle, logl_h1) = calc_lambda(b'R', &param1, self.l_min, self.l_max, self.n_region);
-                        if !logl_h1.is_nan() { (beta, se, p_wald) = self.calc_rl_wald(lambda_remle, &param1); }
-                    }
-                    if a_mode == M_LMM2 || a_mode == M_LMM4 || a_mode == M_LMM9 {
-                        (lambda_mle, logl_h1) = calc_lambda(b'L', &param1, self.l_min, self.l_max, self.n_region);
-                        let (p, e) = cdf::chisq_q_e(2.0 * (logl_h1 - self.logl_mle_h0), 1.0);
-                        gsl_error("gsl_cdf_chisq_Q in AnalyzePlink", e);
-                        p_lrt = p;
-                    }
+                    self.plink_snp(&param1, &mut st);
                     self.time_opt += minutes(t0);
-                    if logl_h1.is_nan() {
-                        p_lrt = logl_h1;
-                        p_wald = p_lrt;
-                    }
-                    self.sum_stat.push(SumStat { beta, se, lambda_remle, lambda_mle, p_wald, p_lrt, p_score, logl_h1 });
+                    self.sum_stat.push(st);
                 }
             }
         }

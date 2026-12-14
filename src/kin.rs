@@ -11,7 +11,6 @@ use crate::debug::{enforce_fail, fail_at_msg, fail_msg, warning_msg};
 use crate::io::{bed_n_bit, open_igzstream, progress_bar, BedStream, LineReader, Lines};
 use crate::out;
 use crate::types::Mat;
-use fast_gsl::v26::blas;
 use std::collections::BTreeSet;
 
 /// `K_BATCH_SIZE` of param.h.
@@ -22,7 +21,8 @@ fn add_xxt(xlarge: &Mat, kin: &mut Mat) {
     let (m, n, k) = (kin.size1, kin.size2, xlarge.size2);
     if !(m == xlarge.size1 && n == xlarge.size1) { fail_msg("Range error in dgemm"); }
     if m == 0 { enforce_fail("M>0", "src/fastblas.cpp", 193, "fast_cblas_dgemm"); }
-    blas::dgemm(b'N', b'T', m, n, k, 1.0, &xlarge.data, xlarge.tda(), &xlarge.data, xlarge.tda(), 1.0, &mut kin.data, n);
+    // in column blocks on the fast path (par.rs)
+    crate::par::dgemm(b'N', b'T', m, n, k, 1.0, &xlarge.data, xlarge.tda(), &xlarge.data, xlarge.tda(), 1.0, &mut kin.data, n);
 }
 
 /// What both functions do with the genotypes of one SNP once they are read: the mean

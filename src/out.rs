@@ -24,6 +24,7 @@ static COUT: Mutex<Cout> = Mutex::new(Cout { buf: Vec::new(), floatfield: FloatF
 
 /// `cout << text`
 pub fn put(s: &str) {
+    crate::par::check();
     let mut c = COUT.lock().unwrap();
     if c.silenced { return; }
     c.buf.extend_from_slice(s.as_bytes());
@@ -39,7 +40,7 @@ fn write_out(c: &mut Cout) {
 }
 
 /// `cout << flush`
-pub fn flush() { let mut c = COUT.lock().unwrap(); write_out(&mut c); }
+pub fn flush() { crate::par::check(); let mut c = COUT.lock().unwrap(); write_out(&mut c); }
 
 /// `cout << endl`
 pub fn endl() { put("\n"); flush(); }
@@ -52,6 +53,7 @@ pub fn num(x: f64) { let s = fmt_f64(x); put(&s); }
 
 /// What `cout << x` writes for a double in the stream's present format.
 pub fn fmt_f64(x: f64) -> String {
+    crate::par::check();
     let (ff, p) = { let c = COUT.lock().unwrap(); (c.floatfield, c.precision) };
     match ff {
         FloatField::General => fmt::general(x, p),
@@ -61,17 +63,17 @@ pub fn fmt_f64(x: f64) -> String {
 }
 
 /// `cout << fixed`
-pub fn set_fixed() { COUT.lock().unwrap().floatfield = FloatField::Fixed; }
+pub fn set_fixed() { crate::par::check(); COUT.lock().unwrap().floatfield = FloatField::Fixed; }
 /// `cout << scientific`
-pub fn set_scientific() { COUT.lock().unwrap().floatfield = FloatField::Scientific; }
+pub fn set_scientific() { crate::par::check(); COUT.lock().unwrap().floatfield = FloatField::Scientific; }
 /// `cout << setprecision(p)`, `cout.precision(p)`
-pub fn set_precision(p: usize) { COUT.lock().unwrap().precision = p; }
+pub fn set_precision(p: usize) { crate::par::check(); COUT.lock().unwrap().precision = p; }
 /// The stream's format: float field and precision.
 pub fn format() -> (FloatField, usize) { let c = COUT.lock().unwrap(); (c.floatfield, c.precision) }
 
 /// What the stream holds and has not written is dropped: the process is about to die as one
 /// killed by a signal does.
-pub fn discard() { COUT.lock().unwrap().buf.clear(); }
+pub fn discard() { crate::par::check(); COUT.lock().unwrap().buf.clear(); }
 
 /// `-silence`: main.cpp gives `cout` a buffer that is never written.
-pub fn silence() { let mut c = COUT.lock().unwrap(); write_out(&mut c); c.silenced = true; }
+pub fn silence() { crate::par::check(); let mut c = COUT.lock().unwrap(); write_out(&mut c); c.silenced = true; }
