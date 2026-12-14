@@ -186,7 +186,9 @@ original does. [key, for the lines that are compared]
 
 ## 7. Errors that could be corrected
 
-None is. A later default mode could correct, each behind a named switch: `-loco` with a
+None is. The default mode that exists ([IMPROVED_MODE.md](IMPROVED_MODE.md)) changes only
+the order of some sums and keeps every one of these. A later change of that mode could
+correct, each behind a named switch: `-loco` with a
 fileset (4.2, 5.1), the stop at a multiple of 20,000 SNPs (5.2), the lost last SNP (3.4),
 the carriage return (3.2), the truncated `.bed` file (3.1), the effect of the previous SNP
 (5.3), `safe_sqrt` (5.4). Whether to have such a mode is the maintainers' decision.

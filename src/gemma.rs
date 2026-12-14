@@ -156,6 +156,8 @@ pub fn assign(argv: &[String], par: &mut Param) {
             // the checks these two switch off are only made in debug or check mode
             "-no-check" => debug::set_no_check_mode(true),
             "-no-fpe-check" => debug::set_no_fpe_check_mode(true),
+            // not GEMMA's (GEMMA 0.98.5 has no option of this name): the exact mode
+            "-exact" => crate::changes::set_exact_from_command_line(),
             _ => {
                 out::line(&format!("error! unrecognized option: {a}"));
                 par.error = true;
@@ -373,6 +375,8 @@ pub fn write_log(argv: &[String], par: &Param) {
     let _ = writeln!(s, "## Build profile    = gemma_fast {}", env!("CARGO_PKG_VERSION"));
     let _ = writeln!(s, "## GSL Version      = 2.6");
     let _ = writeln!(s, "## OpenBlas         = the order of operations of OpenBLAS 0.3.9, Haswell kernels, one thread (fast_core)");
+    // not GEMMA's: the mode, in the default mode only (the exact mode's log is GEMMA's)
+    if let Some(line) = crate::changes::log_line() { let _ = writeln!(s, "{line}"); }
     let _ = writeln!(s, "##");
     let _ = write!(s, "## Command Line Input = ");
     for a in argv { let _ = write!(s, "{a} "); }

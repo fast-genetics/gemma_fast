@@ -1,6 +1,6 @@
 <h1 align="center">gemma_fast</h1>
 
-<p align="center"><b>Mixed-model association tests, the relationship matrix and its eigendecomposition.<br>GEMMA 0.98.5's output files, byte for byte. Not released; faster than GEMMA only in part, and only with several threads.</b></p>
+<p align="center"><b>Mixed-model association tests, the relationship matrix and its eigendecomposition.<br>GEMMA 0.98.5's output files, byte for byte with <code>-exact</code>, to the last digits by default. Not released; faster than GEMMA only in part, and only with several threads.</b></p>
 
 <p align="center">
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-GPL--3.0-2a78d6"></a>
@@ -18,9 +18,11 @@ relationship matrix (`-gk 1`, `-gk 2`), its eigendecomposition (`-eigen`), the l
 model for one trait and for several traits together (`-lmm 1` to `4`), and the linear model
 (`-lm 1` to `4`), from PLINK or BIMBAM files, with GEMMA's own command line. The method is
 unchanged: every sum is formed in the order in which GEMMA's binary forms it (OpenBLAS 0.3.9
-with its Haswell kernels on one thread, LAPACK, GSL 2.6, glibc 2.31), so the files are the
-same bytes. What exists so far is the exact port and a first fast path beside it (threads
-over the SNPs, and less work in the tests of one trait), which writes the same bytes. The
+with its Haswell kernels on one thread, LAPACK, GSL 2.6, glibc 2.31), so in the exact mode
+(`-exact`) the files are the same bytes. What exists so far is the exact port, a first fast
+path beside it (threads over the SNPs, and less work in the tests of one trait), which writes
+the same bytes, and a default mode that forms some sums of the tests of one trait in another
+order (the last digits can differ; [the default mode](#default-mode)). The
 other steps that make a port worth using are not done: no validation on public data, no
 review by an independent agent, no benchmark, and on one thread it is still slower than
 GEMMA. **Until they are, use GEMMA itself.**
@@ -66,9 +68,10 @@ byte with what GEMMA 0.98.5 wrote; it prints one line and exits 0, or prints
 | macOS on Apple silicon | not run; the code compiles for it (`cargo check`) |
 | Windows, x86-64 | not run; the code compiles for it (`cargo check`) |
 
-The program has no code that only one architecture can run, and takes every sum and every
-maths function from [fast_core](https://github.com/fast-genetics/fast_core), which is tested
-on all four platforms. That the other three give the same bytes is expected, not measured:
+The program has no code that only one architecture can run (the AVX2 sums of the default
+mode have a portable form beside them that gives the same bits), and takes every other sum
+and every maths function from [fast_core](https://github.com/fast-genetics/fast_core), which
+is tested on all four platforms. That the other three give the same bytes is expected, not measured:
 run `selftest` there. The recipes of the container images are in `container/`; none has
 been built.
 
@@ -89,13 +92,16 @@ The command line is GEMMA's: put `gemma_fast` where `gemma` stood. In: a PLINK f
 `-outdir`), with GEMMA's names. A runnable example on synthetic data, compared with GEMMA's
 stored output: `./examples/run.sh`.
 
-There is one mode: GEMMA's result, with its errors and oddities
-([docs/GEMMA_NOTES.md](docs/GEMMA_NOTES.md)). There is no `--exact` switch because nothing
-else exists.
+There are two modes. The default one reaches GEMMA's answer by faster routes: GEMMA's method,
+with some sums formed in another order, so that the last digits of some numbers of
+`.assoc.txt` can differ from GEMMA's (in the bundled key by at most 1e-5 relative in lambda,
+far less in the statistics, and no test, count or chosen value differs; see "The default
+mode" below). `-exact` on the command line, or `GEMMA_FAST_EXACT=1`, gives GEMMA's result
+byte for byte, with its errors and oddities ([docs/GEMMA_NOTES.md](docs/GEMMA_NOTES.md)).
 
 For many traits of one data set, `gemma_fast batch` runs the tests of one trait for each
-phenotype column and writes each column's files as its own run writes them; the genotypes are
-read and rotated once for all columns with the same people:
+phenotype column and writes each column's files as its own run writes them in the same mode;
+the genotypes are read and rotated once for all columns with the same people:
 
 ```bash
 gemma_fast batch -bfile mydata -k output/mydata.cXX.txt -lmm 4 --traits 1-200 -o run1
@@ -110,7 +116,8 @@ message, and the others go on. Inputs, outputs and exit status:
 
 | What was compared with GEMMA 0.98.5 (the static binary of its release) | How much | Different |
 |---|---:|---:|
-| Bundled key: exit status, standard output, standard error and every output file, on four synthetic sets (12 to 600 people, 40 to 21,000 SNPs) | 107 runs, 516 outputs | **0** |
+| Bundled key, exact mode: exit status, standard output, standard error and every output file, on four synthetic sets (12 to 600 people, 40 to 21,000 SNPs) | 107 runs, 516 outputs | **0** |
+| The default mode against the exact mode: the key with 17 digits, and three simulated cohorts (up to 2,000 people and 200,000 SNPs) | 107 runs, 3 cohorts | last digits only; **0** discrete differences ([docs/IMPROVED_MODE.md](docs/IMPROVED_MODE.md)) |
 | Public data | not done | |
 | Simulated cohorts of realistic size | not done | |
 | Held-out review by an independent agent | not done | |
@@ -128,13 +135,32 @@ repository and cannot be repeated from it. Everything is in
 <details>
 <summary><b>Errors of GEMMA that are fixed here</b></summary>
 
-None is fixed. There is one mode, GEMMA's result, and the errors found so far are reproduced:
+None is fixed. Both modes keep GEMMA's errors (the default mode changes only the order of some
+sums, see below), and the errors found so far are reproduced:
 with PLINK files `-loco` leaves no chromosome out; a mixed-model run on BIMBAM files stops
 when the number of analysed SNPs is a multiple of 20,000; a genotype file without a final
 newline loses its last SNP; `-lmm 1` on PLINK files prints the previous SNP's effect where a
 fit fails. Each is described in [docs/GEMMA_NOTES.md](docs/GEMMA_NOTES.md) with its place in
-GEMMA's source. A default mode that corrects them is a later step and a decision of the
-maintainers.
+GEMMA's source. Correcting them, each behind a named switch of the default mode, is a later
+step and a decision of the maintainers.
+
+</details>
+
+<a name="default-mode"></a>
+<details>
+<summary><b>The default mode: faster routes to GEMMA's answer</b></summary>
+
+Each change is named; `gemma_fast changes` lists them, `GEMMA_FAST_OFF=name[,name]` turns
+some off, and `-exact` (or `GEMMA_FAST_EXACT=1`) turns them all off. None corrects an error of
+GEMMA. The log of a run in the default mode says so in one line.
+
+| Change | Where | What GEMMA does | What the default mode does | Difference from GEMMA |
+|---|---|---|---|---|
+| `lmm_sums` | `-lmm` with one trait | forms every sum over people of the search for lambda with its own dot product over a table stored by rows, again at every evaluation | all sums of a lambda in one pass over columns stored person after person, in four lanes; the sums at the grid's lambdas without the SNP once per block | last digits; lambda within the search's tolerance (1e-5 relative), the statistics by less than 1e-9 relative in the key |
+| `lmm_logdet` | with `lmm_sums` | n logarithms per likelihood | the logarithm of a product kept in range | the last digits of the log-likelihood |
+| `kin_sym` | `-gk 1`, `-gk 2` | the whole product `X X'` of each block, over all 20,000 columns | the tiles on and above the diagonal, over the columns that hold a SNP, and their mirror | none where every block of 20,000 SNPs is full; else the last printed digit of a few elements (16 of 4 million in a cohort of 2,000 people) |
+
+What was measured, the bounds and the reasons: [docs/IMPROVED_MODE.md](docs/IMPROVED_MODE.md).
 
 </details>
 
@@ -264,4 +290,4 @@ papers, as GEMMA's own README asks:
 
 gemma_fast has no released version to name in a paper. Once it has, the sentence will be:
 
-> Association tests were performed with the linear mixed model of GEMMA ([Zhou and Stephens, 2012](https://doi.org/10.1038/ng.2310)) using gemma_fast vX.Y.Z, a reimplementation of GEMMA 0.98.5 that reproduces its results exactly.
+> Association tests were performed with the linear mixed model of GEMMA ([Zhou and Stephens, 2012](https://doi.org/10.1038/ng.2310)) using gemma_fast vX.Y.Z, a reimplementation of GEMMA 0.98.5 that reproduces its results exactly (with `-exact`) or to the last digits (the default mode).

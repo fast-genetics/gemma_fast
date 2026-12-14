@@ -262,6 +262,18 @@ fn tests(s: &Shared, utx: &[f64], w: usize, plink: bool, jobs: &mut [Job]) {
     let live: Vec<usize> = (0..jobs.len()).filter(|&j| jobs[j].stop.is_none()).collect();
     if live.is_empty() { return; }
     let rows = s.ni_test;
+    if crate::changes::on("lmm_sums") {
+        // the default mode's route (`improved::lmm1`): trait after trait, its SNPs on the threads
+        let column = |i: usize, x: &mut Vec<f64>| { x.clear(); x.extend((0..rows).map(|r| utx[r * w + i])); };
+        for &j in &live {
+            in_turn(&mut jobs[j], &mut |job: &mut Job| {
+                let carry = if plink { Some(&mut job.carry) } else { None };
+                let r = crate::improved::lmm1::run(job.lmm, w, s.eval, s.utw, job.uty, &column, carry);
+                job.results.extend(r);
+            });
+        }
+        return;
+    }
     // traits at a time: each needs its `Uab` and table of fixed lambdas while it is tested
     let wave = (4 * crate::par::threads()).max(1);
     for part in live.chunks(wave) {
@@ -284,21 +296,27 @@ fn tests(s: &Shared, utx: &[f64], w: usize, plink: bool, jobs: &mut [Job]) {
             })
         };
         for (k, &j) in part.iter().enumerate() {
-            let job = &mut jobs[j];
             let res = &results[k * w..(k + 1) * w];
-            crate::lmm::gsl_handler_set(job.gsl_off);
-            let trap = crate::debug::trapping();
-            let capturing = out::capturing();
-            if capturing { out::capture_take(); }
-            let r = catch_unwind(AssertUnwindSafe(|| take(s, utx, w, plink, job, res, &uabs[k])));
-            if capturing { job.stderr.extend(out::capture_take().1); }
-            job.gsl_off = crate::lmm::gsl_handler_is_off();
-            if let Err(e) = r {
-                match e.downcast_ref::<Stop>() {
-                    Some(st) if trap => { job.stop = Some(*st); job.results.clear(); }
-                    _ => resume_unwind(e),
-                }
-            }
+            in_turn(&mut jobs[j], &mut |job: &mut Job| take(s, utx, w, plink, job, res, &uabs[k]));
+        }
+    }
+}
+
+/// The tests of one trait for a piece, in its turn: with its own state of GSL's handler, its
+/// standard error taken aside while `out::capture` is on, and a stop of GEMMA's caught as the
+/// stop of this trait alone in `gemma_fast batch`.
+fn in_turn(job: &mut Job, f: &mut dyn FnMut(&mut Job)) {
+    crate::lmm::gsl_handler_set(job.gsl_off);
+    let trap = crate::debug::trapping();
+    let capturing = out::capturing();
+    if capturing { out::capture_take(); }
+    let r = catch_unwind(AssertUnwindSafe(|| f(&mut *job)));
+    if capturing { job.stderr.extend(out::capture_take().1); }
+    job.gsl_off = crate::lmm::gsl_handler_is_off();
+    if let Err(e) = r {
+        match e.downcast_ref::<Stop>() {
+            Some(st) if trap => { job.stop = Some(*st); job.results.clear(); }
+            _ => resume_unwind(e),
         }
     }
 }

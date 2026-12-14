@@ -2,12 +2,14 @@
 //! gemma_fast: GEMMA 0.98.5's relationship matrix, eigendecomposition and association tests
 //! (univariate and multivariate mixed model, linear model), with GEMMA's own numbers.
 pub mod batch;
+pub mod changes;
 pub mod cstr;
 pub mod debug;
 pub mod dsyev;
 pub mod eigenlib;
 pub mod fmt;
 pub mod gemma;
+pub mod improved;
 pub mod io;
 pub mod kin;
 pub mod lm;

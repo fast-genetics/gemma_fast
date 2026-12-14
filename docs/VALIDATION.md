@@ -121,9 +121,11 @@ without raising a signal).
 
 Tested on Linux x86-64 only. `cargo check --release --tests` passes for
 `aarch64-unknown-linux-gnu`, `aarch64-apple-darwin` and `x86_64-pc-windows-msvc`; no test
-was run on any of them. The program has no architecture-specific code of its own, and the
-shared routines are tested on all four platforms in fast_core, so the same bytes are
-expected there; that is not a measurement.
+was run on any of them. The only architecture-specific code of the program's own is the AVX2
+form of the sums of the default mode (`src/improved/kernels.rs`), which has a portable form
+beside it with the same operations, tested against it; the shared routines are tested on all
+four platforms in fast_core, so the same bytes are expected there; that is not a
+measurement.
 
 ## The fast path against the plain path
 
@@ -167,6 +169,41 @@ to the next was found. The kinds of place that were found are named in `src/par.
 case, and no random cohort is known to have met one, in which GEMMA's root finder gives up
 with its warning and switches GSL's error handler off for the SNPs after it. That place ends
 the speculative computation by reasoning, not by a test that reaches it.
+
+## The default mode against the exact mode
+
+The default mode ([IMPROVED_MODE.md](IMPROVED_MODE.md)) forms some sums in another order; the
+exact mode is what the key holds. What is checked:
+
+* **The key in both modes** (`tests/modes.rs`): all 107 cases, `.assoc.txt` with 17 digits.
+  Everything but `.assoc.txt`, the relationship matrices and the line of the log that names
+  the mode is the same bytes; the matrices are within 2e-9 of their largest element (in the
+  key they are the same bytes); in `.assoc.txt` nothing discrete differs and every number is
+  within the bound of its column.
+
+  | Column | Numbers | Differ (17 digits) | Differ (6 digits) | Largest relative difference | Bound |
+  |---|---:|---:|---:|---:|---:|
+  | `beta` (relative to `se`) | 94,103 | 67,604 | 0 | 8.1e-11 | 1e-5 |
+  | `se` | 94,103 | 54,953 | 0 | 2.5e-11 | 1e-5 |
+  | `logl_H1` | 70,646 | 19,840 | 0 | 9.3e-13 | 1e-9 |
+  | `l_remle` | 70,300 | 21,466 | 27 | 5.8e-6 | 1e-4 |
+  | `l_mle` | 49,396 | 19,962 | 26 | 1.0e-5 | 1e-4 |
+  | `p_wald` | 117,213 | 29,645 | 0 | 6.9e-11 | 1e-4 |
+  | `p_lrt` | 95,856 | 15,079 | 0 | 3.6e-10 | 1e-4 |
+  | `p_score` | 95,510 | 43,454 | 0 | 2.8e-11 | 1e-4 |
+  | the columns of several traits, of `-lm`, `af`, the matrices | | 0 | 0 | 0 | |
+
+  37 cases have an `.assoc.txt` that differs at 17 digits, 3 at GEMMA's six digits (in
+  lambda only).
+* **Three simulated cohorts** (500 people and 200,000 SNPs, 2,000 and 50,000, 1,000 and
+  20,000): 5, 9 and 1 rows of the tests differ at six digits, none discretely; the
+  relationship matrix is the same bytes for the first and the last, and differs in the tenth
+  digit of 16 of 4 million elements for the second. The tables are in
+  [IMPROVED_MODE.md](IMPROVED_MODE.md#simulated-cohorts).
+* **The fast path in the default mode** (`tests/fast.rs`, `tests/modes.rs`): the plain path,
+  one thread and several, with speculation dropped on purpose, write the same bytes in the
+  default mode too; the AVX2 sums give the bits of the portable ones (unit tests of
+  `src/improved/kernels.rs`, on random input).
 
 ## Not done yet
 

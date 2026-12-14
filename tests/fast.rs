@@ -5,7 +5,9 @@
 //! and the exit status, standard output, standard error and every file compared byte for
 //! byte (the log without its lines on the machine and the clock). The answer key
 //! (`tests/key.rs`) holds each way to GEMMA; this holds the ways to each other where the key
-//! has no case.
+//! has no case. Each comparison runs in the exact mode and in the default mode
+//! (`GEMMA_FAST_EXACT` 1 and 0): the routes of the default mode must be as independent of the
+//! path and the threads as GEMMA's.
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -126,7 +128,7 @@ fn filter_log(text: &str) -> String {
 fn run(work: &Path, env: &[(&str, &str)], name: &str, args: &str) -> BTreeMap<String, Vec<u8>> {
     let outdir = work.join("output");
     let before: Vec<String> = std::fs::read_dir(&outdir).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
-    let out = Command::new(bin()).current_dir(work).env_remove("GEMMA_FAST_PLAIN").env_remove("GEMMA_FAST_THREADS").env_remove("GEMMA_FAST_TEST_BAIL").env_remove("GEMMA_FAST_TEST_PIECE").envs(env.iter().copied())
+    let out = Command::new(bin()).current_dir(work).env_remove("GEMMA_FAST_PLAIN").env_remove("GEMMA_FAST_THREADS").env_remove("GEMMA_FAST_TEST_BAIL").env_remove("GEMMA_FAST_TEST_PIECE").env_remove("GEMMA_FAST_OFF").env_remove("GEMMA_FAST_TEST_DIGITS").env("GEMMA_FAST_EXACT", "1").envs(env.iter().copied())
         .args(args.split_whitespace()).args(["-outdir", "output", "-o", name]).output().unwrap();
     let mut got = BTreeMap::new();
     got.insert("status".to_string(), format!("{:?}", out.status.code()).into_bytes());
@@ -159,10 +161,11 @@ const WAYS: [(&str, &[(&str, &str)]); 6] = [
 /// The cases: name, arguments, and 0 (the plain path must end with status 0) or -1 (it may
 /// also end with 130: the multivariate fit of a random cohort can stop on a singular matrix,
 /// and so can a test with the filters off).
-fn compare(work: &Path, seed: u64, cases: &[(&str, &str, i32)]) {
+fn compare(work: &Path, seed: u64, cases: &[(&str, &str, i32)], mode: Mode) {
     let mut problems = Vec::new();
+    let with = |env: &[(&'static str, &'static str)]| -> Vec<(&'static str, &'static str)> { let mut v = env.to_vec(); v.push(("GEMMA_FAST_EXACT", mode.exact())); v };
     for &(name, args, status) in cases {
-        let plain = run(work, &[("GEMMA_FAST_PLAIN", "1")], &format!("{name}_plain"), args);
+        let plain = run(work, &with(&[("GEMMA_FAST_PLAIN", "1")]), &format!("{name}_plain"), args);
         // The case does what it was written for: it ends as GEMMA ends (0, or 130 where a check
         // of GEMMA or an error of GSL stops it, which a random cohort can meet in the
         // multivariate model), never as a refused command line; a case marked 0 must end with 0.
@@ -170,7 +173,7 @@ fn compare(work: &Path, seed: u64, cases: &[(&str, &str, i32)]) {
         assert!(code == "Some(0)" || (status < 0 && code == "Some(130)"), "seed {seed}: {name}: gemma {args}: status {code}\n{}", String::from_utf8_lossy(&plain["stderr"]));
         if code == "Some(0)" && !args.contains("-gk") { assert!(plain.contains_key(".assoc.txt"), "seed {seed}: {name}: no table of results"); }
         for (way, env) in WAYS {
-            let got = run(work, env, &format!("{name}_{way}"), args);
+            let got = run(work, &with(env), &format!("{name}_{way}"), args);
             let files: std::collections::BTreeSet<&String> = plain.keys().chain(got.keys()).collect();
             for f in files {
                 // the log holds the name of the run in its command line
@@ -180,7 +183,15 @@ fn compare(work: &Path, seed: u64, cases: &[(&str, &str, i32)]) {
             }
         }
     }
-    assert!(problems.is_empty(), "seed {seed} (GEMMA_FAST_SEED={seed} repeats it):\n{}", problems.join("\n"));
+    assert!(problems.is_empty(), "seed {seed} (GEMMA_FAST_SEED={seed} repeats it), {:?} mode:\n{}", mode, problems.join("\n"));
+}
+
+/// The mode the comparison runs in: GEMMA's numbers, or the default mode's routes
+/// (`src/changes.rs`), which must be as independent of the path and the threads.
+#[derive(Clone, Copy, Debug)]
+enum Mode { Exact, Default }
+impl Mode {
+    fn exact(self) -> &'static str { match self { Mode::Exact => "1", Mode::Default => "0" } }
 }
 
 fn seed() -> u64 {
@@ -199,13 +210,18 @@ fn work_dir(tag: &str, seed: u64, n: usize, m: usize) -> PathBuf {
 }
 
 #[test]
-fn the_fast_path_writes_what_the_plain_path_writes() {
-    let seed = seed();
-    let work = work_dir("a", seed, 97, 900);
+fn the_fast_path_writes_what_the_plain_path_writes() { plain_and_fast(Mode::Exact, 0) }
+
+#[test]
+fn the_fast_path_writes_what_the_plain_path_writes_in_the_default_mode() { plain_and_fast(Mode::Default, 2) }
+
+fn plain_and_fast(mode: Mode, shift: u64) {
+    let seed = seed().wrapping_add(shift);
+    let work = work_dir(&format!("a{}", mode.exact()), seed, 97, 900);
     // the relationship matrix the tests read: the plain path's
-    let k = run(&work, &[("GEMMA_FAST_PLAIN", "1")], "k", "-bfile d -gk 1");
+    let k = run(&work, &[("GEMMA_FAST_PLAIN", "1"), ("GEMMA_FAST_EXACT", mode.exact())], "k", "-bfile d -gk 1");
     assert_eq!(k["status"], b"Some(0)", "seed {seed}");
-    let k2 = run(&work, &[("GEMMA_FAST_PLAIN", "1")], "kb", "-g d.geno.txt -p d.pheno.txt -gk 1");
+    let k2 = run(&work, &[("GEMMA_FAST_PLAIN", "1"), ("GEMMA_FAST_EXACT", mode.exact())], "kb", "-g d.geno.txt -p d.pheno.txt -gk 1");
     assert_eq!(k2["status"], b"Some(0)", "seed {seed}");
     compare(&work, seed, &[
         ("gk1", "-bfile d -gk 1", 0),
@@ -233,23 +249,28 @@ fn the_fast_path_writes_what_the_plain_path_writes() {
         ("lm4", "-bfile d -c d.covar.txt -lm 4 -n 3", 0),
         ("lm4_bimbam", "-g d.geno.txt -p d.pheno.txt -lm 4", 0),
         ("lm4_short_bed", "-bfile d.short -lm 4", 0),
-    ]);
+    ], mode);
     let _ = std::fs::remove_dir_all(&work);
 }
 
 /// More SNPs than a block of 20,000, so that the tests cross a block's end.
 #[test]
-fn the_fast_path_writes_what_the_plain_path_writes_across_blocks() {
-    let seed = seed().wrapping_add(1);
-    let work = work_dir("b", seed, 41, 20_600);
-    let k = run(&work, &[("GEMMA_FAST_PLAIN", "1")], "k", "-bfile d -gk 1");
+fn the_fast_path_writes_what_the_plain_path_writes_across_blocks() { across_blocks(Mode::Exact, 1) }
+
+#[test]
+fn the_fast_path_writes_what_the_plain_path_writes_across_blocks_in_the_default_mode() { across_blocks(Mode::Default, 3) }
+
+fn across_blocks(mode: Mode, shift: u64) {
+    let seed = seed().wrapping_add(shift);
+    let work = work_dir(&format!("b{}", mode.exact()), seed, 41, 20_600);
+    let k = run(&work, &[("GEMMA_FAST_PLAIN", "1"), ("GEMMA_FAST_EXACT", mode.exact())], "k", "-bfile d -gk 1");
     assert_eq!(k["status"], b"Some(0)", "seed {seed}");
     compare(&work, seed, &[
         ("gk1", "-bfile d -gk 1", 0),
         ("lmm4", "-bfile d -k output/k.cXX.txt -c d.covar.txt -lmm 4", 0),
         ("mv1", "-bfile d -k output/k.cXX.txt -lmm 1 -n 1 2", -1),
         ("lm2", "-bfile d -lm 2", 0),
-    ]);
+    ], mode);
     let _ = std::fs::remove_dir_all(&work);
 }
 

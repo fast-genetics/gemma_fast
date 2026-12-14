@@ -68,12 +68,15 @@ impl Batch {
         for (i, &g) in geno.iter().enumerate() { self.xlarge.data[i * K_BATCH_SIZE + col] = g; }
         self.ns_test += 1;
         if self.ns_test % K_BATCH_SIZE == 0 {
-            add_xxt(&self.xlarge, kin, K_BATCH_SIZE);
+            if crate::changes::on("kin_sym") { crate::improved::kin::add_xxt_upper(&self.xlarge, K_BATCH_SIZE, kin); } else { add_xxt(&self.xlarge, kin, K_BATCH_SIZE); }
             for v in self.xlarge.data.iter_mut() { *v = 0.0; }
         }
     }
     fn finish(&mut self, kin: &mut Mat) {
-        if self.ns_test % K_BATCH_SIZE != 0 { add_xxt(&self.xlarge, kin, self.ns_test % K_BATCH_SIZE); }
+        if self.ns_test % K_BATCH_SIZE != 0 {
+            // the default mode: the filled columns only, the upper triangle (improved::kin)
+            if crate::changes::on("kin_sym") { crate::improved::kin::add_xxt_upper(&self.xlarge, self.ns_test % K_BATCH_SIZE, kin); } else { add_xxt(&self.xlarge, kin, self.ns_test % K_BATCH_SIZE); }
+        }
     }
 }
 
@@ -209,5 +212,7 @@ pub fn bimbam_kin(file_geno: &str, ksnps: &BTreeSet<String>, indicator_snp: &[i3
     // enforce_gsl(gsl_matrix_scale(matrix_kin, 1.0 / (double)ns_test))
     let s = 1.0 / batch.ns_test as f64;
     for v in kin.data.iter_mut() { *v *= s; }
+    // the default mode computed the upper triangle only (GEMMA's whole product is not mirrored here)
+    if crate::changes::on("kin_sym") { crate::improved::kin::mirror(kin); }
     true
 }
