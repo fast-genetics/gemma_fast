@@ -10,6 +10,10 @@
 //! `GEMMA_FAST_ONLY=<prefix>` compares only the cases whose name starts with the prefix
 //! (every case is still run, for the files later ones read). `GEMMA_FAST_BIN=<path>` runs
 //! another binary.
+//!
+//! The key is run three ways, and each must give GEMMA's bytes: on the plain path
+//! (`GEMMA_FAST_PLAIN=1`: the original's steps, one SNP after the other), and on the fast
+//! path with one thread and with four (`GEMMA_FAST_THREADS`).
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -45,7 +49,15 @@ fn first_difference(got: &[u8], want: &[u8]) -> String {
 }
 
 #[test]
-fn the_bundled_key() {
+fn the_bundled_key_on_the_plain_path() { run_key("plain", &[("GEMMA_FAST_PLAIN", "1")]); }
+
+#[test]
+fn the_bundled_key_on_one_thread() { run_key("t1", &[("GEMMA_FAST_THREADS", "1")]); }
+
+#[test]
+fn the_bundled_key_on_four_threads() { run_key("t4", &[("GEMMA_FAST_THREADS", "4")]); }
+
+fn run_key(way: &str, env: &[(&str, &str)]) {
     let bin = std::env::var("GEMMA_FAST_BIN").unwrap_or_else(|_| env!("CARGO_BIN_EXE_gemma_fast").to_string());
     let only = std::env::var("GEMMA_FAST_ONLY").unwrap_or_default();
     let key = root().join("tests/key");
@@ -54,7 +66,7 @@ fn the_bundled_key() {
         let f: Vec<&str> = line.split('\t').collect();
         manifest.entry(f[0].to_string()).or_default().push((f[1].to_string(), f[3].to_string()));
     }
-    let work = std::env::temp_dir().join(format!("gemma_fast_key_{}", std::process::id()));
+    let work = std::env::temp_dir().join(format!("gemma_fast_key_{}_{way}", std::process::id()));
     let _ = std::fs::remove_dir_all(&work);
     std::fs::create_dir_all(work.join("output")).unwrap();
     link_dir(&key.join("data"), &work.join("data"));
@@ -63,7 +75,7 @@ fn the_bundled_key() {
         if line.is_empty() || line.starts_with('#') { continue; }
         let (name, args) = line.split_once('\t').unwrap();
         let before: Vec<String> = list(&work.join("output"));
-        let out = Command::new(&bin).current_dir(&work).args(args.split_whitespace()).args(["-outdir", "output", "-o", name]).output().unwrap();
+        let out = Command::new(&bin).current_dir(&work).env_remove("GEMMA_FAST_PLAIN").env_remove("GEMMA_FAST_THREADS").env_remove("GEMMA_FAST_TEST_BAIL").envs(env.iter().copied()).args(args.split_whitespace()).args(["-outdir", "output", "-o", name]).output().unwrap();
         if !name.starts_with(&only) { continue; }
         n += 1;
         let mut got: BTreeMap<String, Vec<u8>> = BTreeMap::new();
@@ -92,12 +104,12 @@ fn the_bundled_key() {
         for f in got.keys() { if !want.iter().any(|(w, _)| w == f) { problems.push(format!("{f}: written, and the original writes no such file")); } }
         if !problems.is_empty() {
             bad += 1;
-            if shown < 12 { shown += 1; eprintln!("{name}: gemma {args}"); for p in &problems { eprintln!("    {p}"); } }
+            if shown < 12 { shown += 1; eprintln!("{way}: {name}: gemma {args}"); for p in &problems { eprintln!("    {p}"); } }
         }
     }
     let _ = std::fs::remove_dir_all(&work);
     assert!(n > 0, "no case was compared");
-    assert!(bad == 0, "{bad} of {n} cases differ from GEMMA 0.98.5");
+    assert!(bad == 0, "{way}: {bad} of {n} cases differ from GEMMA 0.98.5");
 }
 
 fn list(dir: &Path) -> Vec<String> {
