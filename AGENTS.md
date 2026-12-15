@@ -7,19 +7,22 @@ several traits together, the linear model) and writes GEMMA's files, byte for by
 "The two modes"). Part 1
 is how to use it, part 2 how to work on this repository.
 
-**State: version 0.0.0, nothing released.** The exact port exists and passes its bundled
-answer key (107 runs of GEMMA's binary on synthetic data) on Linux x86-64, and beside it
-there is a first fast path (threads over the SNPs and in the matrix products, less work in
-the tests of one trait) that writes the same bytes, and a batch mode for many traits
-(`gemma_fast batch`) that writes each trait's files as its own run does. Not done: a
-campaign on public data, a held-out review, a benchmark, a run on another platform. A
-third measurement on simulated data, one run each, with fast_core's new matrix kernels
-([docs/BENCHMARKS.md](docs/BENCHMARKS.md)) says: on four threads against GEMMA's one, the
-tests of one trait on 200,000 SNPs and 500 people took 7.3 s against 134 s (20 s with
-`-exact`), the relationship matrix 2.5 s against 4.7 s; on one thread it needs less CPU time
-than GEMMA in everything but the tests of two traits (1.04 to 1.27 times GEMMA's). Those
-kernels are in fast_core 0.24.0, not yet released (`Cargo.toml` pins its pull request).
-Until the other steps are done, use GEMMA for results that are to be published. The
+**State: version 0.0.0, nothing released.** The exact port passes its bundled answer key
+(109 runs of GEMMA's binary on synthetic data) and a campaign on public data (99 command
+lines on GEMMA's example of 1,940 mice and on 449 people with up to 6.7 million SNPs:
+every output of the 97 cases that GEMMA ran is GEMMA's bytes), on Linux x86-64. Beside it
+there is a fast path (threads over the SNPs and in the matrix products, less work in the
+tests of one trait) that writes the same bytes, a default mode, and a batch mode for many
+traits (`gemma_fast batch`) that writes each trait's files as its own run does. The
+benchmark on those public data ([docs/BENCHMARKS.md](docs/BENCHMARKS.md), one run of each
+command): over the campaign one thread needs 2.4 times less CPU time than GEMMA with
+`-exact` and 4.2 times less in the default mode; the tests of one trait 2.9 and 5.8 times
+less (mice, people), many traits in a batch 3.6 and 8.4 times less, the relationship
+matrix, `-eigen` and `-lm` 1.3 to 1.7 times less, and the tests of several traits 1.09 to
+1.15 times more than GEMMA. Not done: a held-out review, repeated runs and charts of the
+benchmark, a run on another platform. The matrix kernels are those of fast_core 0.24.0
+(see `Cargo.toml` for the pin). Until the other steps are done, use GEMMA for results
+that are to be published. The
 proposal and the measurements of GEMMA's cost are in [fast-genetics/skills, issue 55](https://github.com/fast-genetics/skills/issues/55).
 
 # Part 1: using the tool
@@ -60,16 +63,17 @@ of GEMMA is added to this tool, not made as a new one. The method is the
 
 ## When to use it, and when GEMMA is fine
 
-* **For results to be published: GEMMA, for now.** gemma_fast is not released, was run on
-  synthetic data only and has had no held-out review. It is no longer slower than GEMMA:
-  in the third measurement (simulated data, one machine, one run each, four threads against
-  GEMMA's one) the tests of one trait finished 18 and 13 times sooner (500 and 2,000 people;
-  6.8 and 6.1 times with `-exact`), the tests of two traits 3.3 and 2.4 times, the
-  relationship matrix 1.8 and 2.2 times, the linear model 2.9 and 2.2 times. On one thread
-  it needs less CPU time than GEMMA except for the tests of two traits (1.04 and 1.27 times
-  GEMMA's). The tests of one trait need a quarter to two fifths of GEMMA's memory. Many
-  traits with the same people go to `gemma_fast batch` (measured before the new kernels:
-  0.56 to 0.65 times GEMMA's CPU time per trait for ten traits).
+* **For results to be published: GEMMA, for now.** gemma_fast is not released and has had
+  no held-out review. On public data (one machine, one run of each command;
+  [docs/BENCHMARKS.md](docs/BENCHMARKS.md)) it needs less CPU time than GEMMA on one thread
+  in everything but the tests of several traits: the tests of one trait 2.9 times less on
+  1,940 mice and 5.8 times less on 449 people (1.6 and 2.7 times with `-exact`), the
+  relationship matrix 1.4 to 1.7 times less, the linear model 1.5 times less, 40 traits in
+  one `gemma_fast batch` 8.6 times less than GEMMA's 40 runs. The tests of several traits
+  need 1.09 to 1.15 times GEMMA's CPU time on one thread and finish 2.6 to 3.4 times
+  sooner on four threads. The tests of one trait need a fifth to two thirds of GEMMA's
+  memory (0.84 of it on the whole genome); `-gk` and `-lm` on a whole genome need a seventh
+  to a third more than GEMMA.
 * What it gives already: GEMMA's bytes from a program that builds from source with a Rust
   toolchain alone, with any number of threads, whatever the processor. GEMMA's own numbers
   depend on the kernels its OpenBLAS picks for the processor and on its threads; gemma_fast
@@ -105,10 +109,12 @@ Container recipes are in `container/`; no image has been built or published.
 
 * **Default:** GEMMA's method by faster routes. Some sums of the tests of one trait (`-lmm`
   with one trait) are formed in another order, so the last digits of `beta`, `se`,
-  `logl_H1`, `l_remle`, `l_mle` and the p-values can differ from GEMMA's (in the bundled key:
-  lambda by at most 1e-5 relative, which is the tolerance of GEMMA's own search, the
-  statistics by at most 4e-10 relative). No test, row, `nan`, warning, exit status or chosen
-  optimum differs for that reason, and in the key no p-value crosses 5e-8 or 0.05: a SNP
+  `logl_H1`, `l_remle`, `l_mle` and the p-values can differ from GEMMA's (on public data,
+  34 million rows: lambda by at most 8e-5 relative, where the tolerance of GEMMA's own
+  search is 1e-5 a step; `beta`, `se`, `logl_H1` and the p-values by at most 2e-6, a
+  `p_lrt` near 1 by up to 1e-3). No test, row, `nan`, warning, exit status or chosen
+  optimum differs for that reason, and no p-value crosses 5e-8 or 0.05 in the key or on
+  the public data: a SNP
   whose test is ill-posed, so that its outcome hangs on the last bits of GEMMA's sums, is
   computed by GEMMA's own route (the rule is in
   [docs/IMPROVED_MODE.md](docs/IMPROVED_MODE.md#where-a-test-is-ill-posed)). The relationship
@@ -127,8 +133,8 @@ Container recipes are in `container/`; no image has been built or published.
   multiple of 20,000 SNPs). When one of them changed what a run writes, the log has a line
   `## gemma_fast <name> = <text>` and standard error a line `gemma_fast: <name>: <text>`,
   with a count where there is one; a run without such a line is GEMMA's but for the last
-  digits above. Tell the user when a run has such a line. In the bundled key one run of 107
-  has one (`sqrt_negative`). "Things that go wrong" says what each mode does.
+  digits above. Tell the user when a run has such a line. In the bundled key two runs of 109
+  have one (`sqrt_negative`). "Things that go wrong" says what each mode does.
 * **Exact:** `-exact` anywhere on the command line (it is not an option of GEMMA 0.98.5), or
   `GEMMA_FAST_EXACT=1` (set, not empty, not `0`). GEMMA 0.98.5's result byte for byte,
   errors included. Use it to reproduce an analysis made with GEMMA, and to compare with
@@ -280,7 +286,9 @@ command of GEMMA.
   not ported (the table above; also `-lmm 9` with several traits, `-pace 0`), or GEMMA reads
   outside its arrays on this input and has no defined result (`-loco` as the last word of
   the command line, a covariate file with fewer rows than there are people or with rows of
-  unequal length), or, in the default mode, the `.bed` file has not the size or the first
+  unequal length), or GEMMA reads memory it has not written (the multivariate test of a SNP
+  whose first `V_g` or `V_e` is not positive definite, see "Things that go wrong"), or, in
+  the default mode, the `.bed` file has not the size or the first
   three bytes of these `.bim` and `.fam` files (`gemma_fast: bed_truncated: ...`).
 * A run that stops may leave no log and no output file; a file of an earlier run under the
   same prefix is not removed.
@@ -338,6 +346,21 @@ in GEMMA's source.
   input: the default mode computes such a SNP with GEMMA's sums (and then applies its
   corrections: `failed_fit` for the row, and so on). Leave `-r2` on; a stop there says
   nothing about the other SNPs.
+* **The multivariate model on traits whose fit runs away** (seen on public data with two
+  expression traits with standard deviations near 180 and 449 people): where the EM steps
+  of a SNP leave a `V_g` or `V_e` that is not positive definite, GEMMA's Newton step reads
+  memory it has not written, and the row it writes depends on the SNPs tested before it
+  (the same SNP had two different `beta` in two runs of the pinned binary). Both modes stop
+  there with status 2 and `gemma_fast: the multivariate test of a SNP whose first V_g or
+  V_e is not positive definite (MphNR): GEMMA reads memory it has not written here, and has
+  no defined result`. Tell the user that GEMMA's own rows of such a run are not to be
+  trusted, and that the same traits scaled to unit variance ran without it on those data
+  (the first 2,000 SNPs of the region; `docs/GEMMA_NOTES.md`, 5.7).
+* **The multivariate model amplifies the last digits of the relationship matrix.** With
+  three traits, a matrix that differs in the last printed digit of 10 of its 3.8 million
+  elements (the default mode's `-gk` against GEMMA's, where a block of SNPs is not full) moved `p_wald` by up to 2e-3 relative and a
+  `Vbeta` by 2e-2 on public data. For multivariate results that are to equal GEMMA's in
+  every digit, make the matrix with `-exact` too.
 * **An option that needs a value and has none** (the last word, or followed by a word that
   starts with `-`) is skipped without a message. `-maf` after `-notsnp` is ignored.
   `-ksnps` is in GEMMA's help and is not an option.
@@ -347,17 +370,20 @@ in GEMMA's source.
 * **Other last digits than your own GEMMA.** A GEMMA built against another BLAS, run on
   several threads, or left to pick the kernels of the processor gives other last digits than
   the pinned binary on one thread with the Haswell kernels, and so than gemma_fast.
-* **Speed and memory.** In the third measurement (simulated data, one run each) one thread
-  needs 0.8 times GEMMA's CPU time for the relationship matrix, 0.13 to 0.16 times for the
-  tests of one trait in the default mode, 0.5 to 0.7 times for the linear model, and 1.04 to
-  1.27 times for the tests of two traits, whose time is in products of small matrices per
-  SNP. Threads help all of them, see "Threads, and the plain path". Memory: 8 bytes per
+* **Speed and memory.** On public data (one run each; [docs/BENCHMARKS.md](docs/BENCHMARKS.md))
+  one thread needs 0.6 to 0.7 times GEMMA's CPU time for the relationship matrix and the
+  linear model, 0.17 to 0.35 times for the tests of one trait in the default mode (0.37 to
+  0.61 with `-exact`), and 1.09 to 1.15 times for the tests of several traits, whose time
+  is in products of small matrices per SNP. Threads help where the time is in the tests:
+  little on a whole genome of SNPs with few people (reading and writing run on one thread)
+  and for `batch` on BIMBAM files. Where the relationship matrix explains nothing of a
+  trait, many SNPs go GEMMA's route and the default mode gains less over `-exact`. Memory: 8 bytes per
   pair of people for each matrix held (the relationship matrix until it is decomposed, its
   eigenvectors), and for the tests of one trait pieces of at most 2,048 SNPs as doubles where GEMMA holds blocks of 20,000; the
   multivariate model and `-gk` hold GEMMA's blocks, and `-lm` with a PLINK fileset reads
-  the `.bed` file whole. In the third measurement the peak on four threads was 0.2 to 0.4
-  times GEMMA's for the tests of one trait, 0.7 to 1.0 for two traits, 1.05 to 1.2 for
-  `-gk` and 1.2 to 1.7 for `-lm` ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)).
+  the `.bed` file whole. On public data the peak was 0.2 to 0.8 times GEMMA's for the tests
+  of one trait, about GEMMA's for several traits, and on the whole genome (6.7 million
+  SNPs, 449 people) 1.3 times GEMMA's for `-gk` (2.0 GB) and 1.14 times for `-lm` (3.5 GB).
 * **A build with the fused multiply-add instruction:**
   `RUSTFLAGS="-C target-feature=+fma" cargo build --release` lets the compiler use the
   processor's fused multiply-add where the default build calls a function for it. The bytes
@@ -368,8 +394,8 @@ in GEMMA's source.
 
 ## Do not
 
-* Do not use it for results today in place of GEMMA: it is unreleased and was compared on
-  synthetic data only.
+* Do not use it for results today in place of GEMMA: it is unreleased and has had no
+  held-out review.
 * Do not expect BSLMM, variance components, prediction or the debug options.
 * Do not expect `-loco` to do anything with PLINK files.
 * Do not pass a VCF, BGEN or PGEN file: GEMMA reads none, and neither does this.
@@ -377,10 +403,12 @@ in GEMMA's source.
   in the last digits an error of the port: compare with the pinned binary run as above, and
   give gemma_fast `-exact`. A default-mode run differs from GEMMA in the last digits of the
   tests of one trait by design.
-* Do not claim it is faster than GEMMA without saying where: one measurement on simulated
-  data, one run each, says it is on the clock with four threads in every analysis (1.8 to
-  18 times), and on one thread in all but the tests of two traits, where it needs 1.04 to
-  1.27 times GEMMA's CPU time ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)).
+* Do not claim it is faster than GEMMA without saying where: on public data, one run each,
+  it needs less CPU time on one thread in all but the tests of several traits, where it
+  needs 1.09 to 1.15 times GEMMA's; GEMMA needs less memory for `-gk` and `-lm` on a whole
+  genome; on simulated cohorts of 4,000 and 8,000 people the gain of the tests of one trait
+  shrinks, and GEMMA with several threads was not measured
+  ([docs/BENCHMARKS.md](docs/BENCHMARKS.md#where-gemma-is-as-good-or-better)).
 * Do not give it more threads than the job has cores: set `GEMMA_FAST_THREADS`.
 
 # Part 2: improving this repository
@@ -389,7 +417,7 @@ in GEMMA's source.
 
 ```bash
 ./build.sh                      # cargo build --release, copies bin/gemma_fast, runs selftest
-cargo test --release            # the bundled answer key (tests/key): 107 runs, every byte, three ways; with the other tests about fifteen minutes on four cores
+cargo test --release            # the bundled answer key (tests/key): 109 runs, every byte, three ways; with the other tests about fifteen minutes on four cores
 cargo test --release --test batch   # gemma_fast batch against the run of each trait, in four ways
 GEMMA_FAST_ONLY=lmm4_ cargo test --release --test key     # compare only the cases whose name starts so (all are still run)
 GEMMA_FAST_SEED=5 cargo test --release --test fast        # the fast path against the plain path on one random cohort again
@@ -452,10 +480,13 @@ GEMMA runs on past its failed check: other output, another status.
 | `tests/modes.rs` | the whole key in the default mode against the exact mode: what may differ, by how much, that nothing discrete does but where a named correction acted (`CORRECTED` lists the cases); the switches of the modes; one test per correction on input it makes itself; random cohorts with a SNP whose test is ill-posed, on which the two modes must end alike |
 | `tests/common/cohort.rs` | the random cohort that `tests/batch.rs` and `tests/modes.rs` share |
 | `validation/bench/` | timings on simulated data: `make_bench_data.py`, `run_bench.sh`, `timed.py`, `many_traits.py`, and the tables `first_measurement.tsv`, `second_measurement.tsv`, `third_measurement.tsv` |
+| `validation/public/` | the public campaign, in the order it is run: `01_download.sh` (the mouse example of GEMMA, the GEUVADIS expression table, the 1000 Genomes 30x panel; `downloads.sha256`), `02_prepare.sh` (the files of the cases; `prepared.sha256`), `cases.tsv`, `03_campaign.py` (GEMMA, `-exact` and the default mode over the cases, timed), `04_compare.py` (the comparison, and `--plant` to show that it finds a difference), `05_tables.py` (the tables of the benchmark) |
+| `validation/bench/scaling.sh`, `scaling_cohorts.tsv`, `scaling_cases.tsv`, `scaling_cohorts.sha256` | the simulated cohorts of the benchmark's scaling, through the same campaign and comparison |
+| `docs/results/` | the result tables of the public campaign (`public/`) and of the simulated cohorts (`scaling/`): times, counts, no per-variant result |
 | `validation/key/` | what makes the key: `make_data.py` (the synthetic sets), `extra_inputs.py`, `log_filter.py`, `make_key.sh` |
 | `examples/` | a runnable example with GEMMA's output |
 | `container/` | the recipes of the tool's images; `container/original/` the recipe of the original. None is built |
-| `docs/` | VALIDATION, BENCHMARKS (three measurements on simulated data, the third with fast_core's new kernels; not the benchmark), IMPROVED_MODE, GEMMA_NOTES; `releases/` is empty until a first version |
+| `docs/` | VALIDATION (the bundled key, the public campaign), BENCHMARKS (the benchmark on public data and simulated cohorts; three earlier measurements), IMPROVED_MODE, GEMMA_NOTES; `releases/` is empty until a first version |
 
 From [fast_core](https://github.com/fast-genetics/fast_core), pinned by tag in `Cargo.toml`:
 `fast_openblas::v039` (OpenBLAS 0.3.9's kernels and the LAPACK it bundles), `fast_gsl::v26`
@@ -465,8 +496,9 @@ From [fast_core](https://github.com/fast-genetics/fast_core), pinned by tag in `
 ## Rules for a change
 
 * **A change to a code path that affects results comes with the key rerun:** `cargo test
-  --release`. Once a public campaign exists (`docs/VALIDATION.md`), with that too. The
-  output must stay GEMMA's in every byte; do not loosen a comparison, and do not change
+  --release`, and, for a file under `src/` other than `src/help/` and `src/selftest.rs`,
+  the public campaign ([docs/VALIDATION.md](docs/VALIDATION.md#running-the-campaign)): its
+  comparison must end with status 0. The output must stay GEMMA's in every byte; do not loosen a comparison, and do not change
   `tests/key` to fit the program.
 * **Raising the tag of a shared crate** (`fast_core`) is not a change to a code path that affects
   results: a released routine there never changes a bit, and that repository's CI holds it
@@ -514,7 +546,8 @@ From [fast_core](https://github.com/fast-genetics/fast_core), pinned by tag in `
   (`well_posed` in `src/improved/lmm1.rs`, inside `par::trial`), whose result is taken if
   every pivot of `Pab` is above 1e-8 of its diagonal element at every lambda met, every
   value is finite, no decision of the search is within rounding (the sign of the derivative
-  at the grid, an iterate at an end of the range, two optima that tie) and no place was met
+  at the grid and at every point of Brent's search, an iterate at an end of the range, a
+  step of Newton's method against the tolerance that ends it, two optima that tie) and no place was met
   that calls `par::check`. Every other SNP is computed in its turn by `Lmm::plink_snp` or
   `Lmm::bimbam_snp`, as in the exact mode. The trial must stay a function of the SNP and
   the null model alone (nothing read from the SNPs before, nothing written), and a new
@@ -524,7 +557,10 @@ From [fast_core](https://github.com/fast-genetics/fast_core), pinned by tag in `
   the default mode with the corrections off, on cohorts that parted before the rule and on
   fresh ones; `GEMMA_FAST_PARTING_COHORTS=N` for more), and `alike` in `tests/fast.rs`.
   `GEMMA_FAST_TEST_ROUTES=1` (for measurements) counts the SNPs that went GEMMA's route and
-  why; on well-posed data it is about none (20 of 71,338 tests in the key).
+  why. Where the relationship matrix explains something of the trait it is about none (none
+  of 353,247 tests on the mice of the public campaign); where it explains nothing it is
+  many (2.2% of 25 million tests on the 449 people, up to a quarter in one case; 4,233 of
+  71,378 in the key, nearly all in the set `wide`).
 * **A correction** of an error of GEMMA is a named entry of `CHANGES` too, whose text starts
   with `correction. ` (a speed-up's with `speed-up. `) and whose name is in `CORRECTIONS`;
   seven exist. It is checked with `changes::on(name)` at the one place where GEMMA slips,

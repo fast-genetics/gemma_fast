@@ -1,9 +1,12 @@
 # Validation of gemma_fast
 
-**State on 10 December 2026: version 0.0.0, nothing released.** One tier of the answer key
-exists, the bundled one. It passes in every byte on Linux x86-64. The other tiers and the
-review that the method asks for before a release are not done; they are listed at the end,
-and no number in this file stands for them.
+**State on 15 December 2026: version 0.0.0, nothing released.** Two tiers of the answer key
+exist: the bundled one (109 runs on synthetic data) and a campaign on public data (99
+command lines on 1,940 mice and on 449 people with up to 6.7 million SNPs). In the exact
+mode both pass in every byte on Linux x86-64: of the public campaign, all 682 outputs of
+the 97 cases that GEMMA ran. The campaign found four things that the bundled key had not,
+all repaired ("What the campaign found"). The held-out review that the method asks for
+before a release is not made; what is missing is listed at the end.
 
 ## The original, pinned
 
@@ -26,22 +29,22 @@ gemma_fast reproduces that order of operations on every machine.
 
 ## The bundled key
 
-`tests/key`: 107 command lines (`cases.tsv`), run in order in one directory by the pinned
+`tests/key`: 109 command lines (`cases.tsv`), run in order in one directory by the pinned
 binary, each stored with its exit status, standard output, standard error and every file it
-wrote: 516 outputs (`manifest.tsv`: size and SHA-256 of each). The 488 outputs up to 200 kB
+wrote: 526 outputs (`manifest.tsv`: size and SHA-256 of each). The 498 outputs up to 200 kB
 are also stored whole in `tests/key/expected`, so that a difference can be named by its
 line; the 28 larger ones are held by size and hash.
 
 | Family | Cases | What they cover |
 |---|---:|---|
-| `gk1_*`, `gk2_*` | 24 | both matrices, PLINK and BIMBAM input, dosages, `-n`, a phenotype file with a fileset, `-maf`, `-hwe`, `-r2`, `-notsnp`, `-snps`, `-loco`, covariates, all four sets |
+| `gk1_*`, `gk2_*` | 25 | both matrices, PLINK and BIMBAM input, dosages, `-n`, a phenotype file with a fileset, `-maf`, `-hwe`, `-r2`, `-notsnp`, `-snps`, `-loco`, covariates, all four sets, and the matrix of `flat` |
 | `eigen_*` | 7 | `-eigen` from both matrices, on all four sets |
-| `lmm*` | 36 | `-lmm 1` to `4` and without a number, covariates with and without an intercept, BIMBAM with and without annotation, `-d -u`, the filters, `-loco`, `-lmin -lmax -region`, `-km 2`, each trait, all four sets |
+| `lmm*` | 37 | `-lmm 1` to `4` and without a number, covariates with and without an intercept, BIMBAM with and without annotation, `-d -u`, the filters, `-loco`, `-lmin -lmax -region`, `-km 2`, each trait, all four sets, and `lmm4_flat_n3` |
 | `mv*` | 15 | the multivariate model with 2, 3 and 4 traits, each test, covariates, BIMBAM, `-crt`, the iteration options, `-loco`, the sets `tall` and `wide` |
 | `lm*` | 11 | `-lm 1` to `4` and without a number, covariates, BIMBAM, all four sets |
 | `err_*` | 14 | command lines GEMMA stops on or answers oddly: 6 with status 1, 7 with status 130, 1 that runs (`-lmm 9`) |
 
-18 of the cases read BIMBAM files, the others PLINK filesets. Of the 107, 94 end with
+18 of the cases read BIMBAM files, the others PLINK filesets. Of the 109, 96 end with
 status 0, 6 with 1 and 7 with 130.
 
 The data are synthetic, made by `validation/key/make_data.py` with a generator of its own
@@ -53,6 +56,7 @@ The data are synthetic, made by `validation/key/make_data.py` with a generator o
 | `tiny` | 12 | 40 | 2 | 2 | the smallest runs, and those with nearly nothing left |
 | `wide` | 60 | 21,000 | 4 | 2 | more SNPs than one block of 20,000 |
 | `tall` | 600 | 120 | 2 | 3 | matrices large enough for the blocked LAPACK routines |
+| `flat` | 100, unrelated | 3,000 (40 tested) | 2 | 8 | a likelihood that is flat in lambda, so that Newton's steps wander by rounding: the case the public campaign found (fileset only) |
 
 ### What is compared
 
@@ -73,12 +77,12 @@ compared.
 ### Running it
 
 ```bash
-cargo test --release            # 107 runs, 516 outputs, every byte, three ways; about eight minutes on four cores
+cargo test --release            # 109 runs, 526 outputs, every byte, three ways; about eight minutes on four cores
 target/release/gemma_fast selftest    # nine of the cases, compiled into the program; three seconds
 ./examples/run.sh               # four of the files, with cmp
 ```
 
-Last run on 10 December 2026, Linux x86-64: 107 of 107 cases identical; `selftest` 9 runs
+Last run on 15 December 2026, Linux x86-64: 109 of 109 cases identical; `selftest` 9 runs
 and 44 outputs identical.
 
 ### Making it
@@ -134,7 +138,7 @@ The program has two paths that must write the same bytes: the plain one
 (threads over the SNPs and in the large matrix products, and work saved in the tests of one
 trait; `GEMMA_FAST_THREADS`). What holds them together:
 
-* **The key, three ways** (`tests/key.rs`): all 107 runs on the plain path, on the fast path
+* **The key, three ways** (`tests/key.rs`): all 109 runs on the plain path, on the fast path
   with one thread and with four. Each way must give GEMMA's bytes.
 * **A random cohort at every run of the tests** (`tests/fast.rs`): 97 people and 900 SNPs,
   and 41 people and 20,600 SNPs (more than a block), drawn from a seed taken from the clock,
@@ -180,28 +184,31 @@ that place only with a switch that shortens the search (`GEMMA_FAST_TEST_BRENT_S
 The default mode ([IMPROVED_MODE.md](IMPROVED_MODE.md)) forms some sums in another order and
 corrects seven errors of GEMMA; the exact mode is what the key holds. What is checked:
 
-* **The key in both modes** (`tests/modes.rs`): all 107 cases, `.assoc.txt` with 17 digits.
+* **The key in both modes** (`tests/modes.rs`): all 109 cases, `.assoc.txt` with 17 digits.
   Everything but `.assoc.txt`, the relationship matrices and the line of the log that names
-  the mode is the same bytes, except where a correction acted: that is one case of 107
-  (`lmm4_tiny_n2`, where `sqrt_negative` makes `se(pve)` of the null model `nan` in the log
+  the mode is the same bytes, except where a correction acted: that is two cases of 109
+  (`lmm4_tiny_n2` and `lmm4_flat_n3`, where `sqrt_negative` makes `se(pve)` of the null model `nan` in the log
   and on standard output), named in the test, which fails on any other; the matrices are within 2e-9 of their largest element (in the
   key they are the same bytes); in `.assoc.txt` nothing discrete differs and every number is
   within the bound of its column.
 
   | Column | Numbers | Differ (17 digits) | Differ (6 digits) | Largest relative difference | Bound |
   |---|---:|---:|---:|---:|---:|
-  | `beta` (relative to `se`) | 94,103 | 67,604 | 0 | 8.1e-11 | 1e-5 |
-  | `se` | 94,103 | 54,953 | 0 | 2.5e-11 | 1e-5 |
-  | `logl_H1` | 70,646 | 19,840 | 0 | 9.3e-13 | 1e-9 |
-  | `l_remle` | 70,300 | 21,466 | 27 | 5.8e-6 | 1e-4 |
-  | `l_mle` | 49,396 | 19,962 | 26 | 1.0e-5 | 1e-4 |
-  | `p_wald` | 117,213 | 29,645 | 0 | 6.9e-11 | 1e-4 |
-  | `p_lrt` | 95,856 | 15,079 | 0 | 3.6e-10 | 1e-4 |
-  | `p_score` | 95,510 | 43,454 | 0 | 2.8e-11 | 1e-4 |
+  | `beta` (relative to `se`) | 94,143 | 63,522 | 0 | 1.1e-11 | 1e-5 |
+  | `se` | 94,143 | 51,358 | 0 | 6.6e-12 | 1e-5 |
+  | `logl_H1` | 70,685 | 17,526 | 0 | 3.9e-11 | 1e-9 |
+  | `l_remle` | 70,340 | 18,916 | 0 | 1.2e-10 | 1e-4 |
+  | `l_mle` | 49,435 | 16,619 | 0 | 4.3e-11 | 1e-4 |
+  | `p_wald` | 117,252 | 26,933 | 0 | 1.3e-11 | 1e-4 |
+  | `p_lrt` | 95,895 | 13,196 | 6 | 5.8e-8 | 1e-4 |
+  | `p_score` | 95,550 | 40,465 | 0 | 5.6e-9 | 1e-4 |
   | the columns of several traits, of `-lm`, `af`, the matrices | | 0 | 0 | 0 | |
 
-  37 cases have an `.assoc.txt` that differs at 17 digits, 3 at GEMMA's six digits (in
-  lambda only).
+  38 cases have an `.assoc.txt` that differs at 17 digits, 1 at GEMMA's six digits
+  (`lmm4_flat_n3`, six values of `p_lrt` near 1). Before the rule on Newton's steps
+  ([IMPROVED_MODE.md](IMPROVED_MODE.md#where-a-test-is-ill-posed), item 5) the lambdas of
+  the set `wide` differed by up to 1e-5 relative, the tolerance of GEMMA's search; the SNPs
+  concerned now go GEMMA's route.
 * **Three simulated cohorts** (500 people and 200,000 SNPs, 2,000 and 50,000, 1,000 and
   20,000): 5, 9 and 1 rows of the tests differ at six digits, none discretely; the
   relationship matrix is the same bytes for the first and the last, and differs in the tenth
@@ -218,7 +225,7 @@ corrects seven errors of GEMMA; the exact mode is what the key holds. What is ch
   the exact mode's own values for every field the correction does not touch. Each error was
   also seen in the pinned binary, except `gsl_handler`, which no known input reaches
   ([GEMMA_NOTES.md](GEMMA_NOTES.md), section 7). Counts on the key: `sqrt_negative` changes
-  1 run of 107, the other six none.
+  2 runs of 109, the other six none; on public data see "The public campaign".
 * **Where a test is ill-posed** (`tests/modes.rs`,
   `the_modes_end_alike_where_a_test_is_ill_posed`): with the filters off, a SNP that equals
   a covariate stops GEMMA with an error of GSL in some runs and gives a row without meaning
@@ -234,27 +241,310 @@ corrects seven errors of GEMMA; the exact mode is what the key holds. What is ch
   default mode too; the AVX2 sums give the bits of the portable ones (unit tests of
   `src/improved/kernels.rs`, on random input).
 
+## The public campaign
+
+Run on 15 December 2026 on Linux x86-64, on public data only. Three programs ran every
+case: the pinned binary of GEMMA 0.98.5, `gemma_fast -exact` and `gemma_fast` in its default
+mode. The tables of results are in `docs/results/public/` (times and counts, no result per
+variant); the scripts are in `validation/public/`, numbered in the order they are run.
+
+### The data
+
+| Data | What | People | SNPs | Traits |
+|---|---|---:|---:|---:|
+| `mouse` | the example of GEMMA's own repository at the tag `v0.98.5`: mice of a heterogeneous stock, as a PLINK fileset and as BIMBAM mean genotypes | 1,940 | 12,226 | 6, each missing for 360 to 1,287 mice |
+| `geuv` | the people of GEUVADIS (E-GEUV-1: expression in lymphoblastoid cell lines) who are in the 30x phased panel of the 1000 Genomes Project on GRCh38: CEU 91, FIN 92, GBR 86, TSI 91, YRI 89 | 449 | see below | 102: the expression of the first 100 genes of chromosome 22 of the GEUVADIS table and of HLA-DQA1 and HLA-DQB1 |
+
+The filesets of `geuv`, all of biallelic single-nucleotide variants:
+
+| Set | SNPs | What |
+|---|---:|---|
+| `geuv_genome` | 6,671,528 | the 22 autosomes, frequency 5% or more among the 449 |
+| `geuv6` | 786,418 | chromosome 6 with the MHC, frequency 1% or more; 54,947 of its SNPs are in the MHC |
+| `geuv22` | 183,388 | chromosome 22, frequency 1% or more |
+| `geuv_thin` | 254,822 | of `geuv_genome`, SNPs at least 10,000 base pairs apart: the set the relationship matrices are made from |
+| `geuv_b` | 47,601 | chromosomes 21 and 22 of `geuv_genome`, at least 1,000 base pairs apart, as BIMBAM mean genotypes compressed with gzip, with annotation |
+
+The covariates of `geuv` are an intercept, the sex and four columns for the populations; of
+`mouse`, an intercept and the sex. Nothing was imputed or simulated. The mice and the 449
+people are small cohorts: the campaign has many SNPs and few people, and no public
+genotypes of tens of thousands of people exist to run. What more people cost is in the
+simulated cohorts below.
+
+`01_download.sh` fetches 30 files (the six files of the example from
+raw.githubusercontent.com, the expression table from ftp.ebi.ac.uk, the sample table and the
+22 VCF files, 29.8 GB, from ftp.1000genomes.ebi.ac.uk), checks each against its SHA-256 in
+`validation/public/downloads.sha256`, and converts each VCF file to a fileset with PLINK 2
+and removes it. `02_prepare.sh` makes the sets above; the SHA-256 of the 27 files it makes
+are in `validation/public/prepared.sha256`, so that a second machine can see that it runs
+the same input. No file of the data is in the repository.
+
+### The cases
+
+`validation/public/cases.tsv`: 99 command lines, 54 on `mouse` and 45 on `geuv`. Each
+program runs them in order in a directory of its own, so that a later case reads what an
+earlier case of the same program wrote (the tests read the relationship matrix or the
+eigendecomposition of an earlier case: every chain is `-gk`, then `-eigen` or `-lmm`).
+
+| Kind | Cases | What they cover |
+|---|---:|---|
+| `-gk` | 19 | both matrices, PLINK and BIMBAM input, `-n`, `-maf`, a phenotype file with a fileset, `-loco` with both formats, the whole genome (one matrix of 6.7 million SNPs, 334 blocks) |
+| `-eigen` | 5 | of both matrices, of the matrix of the whole genome |
+| `-lmm`, one trait | 42 | `-lmm 1` to `4`, with and without covariates, both formats with and without annotation, `-d -u`, each trait of the mice, the filters, `-snps`, `-notsnp`, `-loco`, a matrix of the SNPs that are tested, chromosome 6 with a trait of the MHC, the whole genome |
+| `-lmm`, several traits | 14 | 2, 3 and 4 traits, each test, covariates, `-crt`, both formats, `-d -u`, `-snps`, `-loco` |
+| `-lm` | 15 | `-lm 1` to `4`, covariates, both formats, the MHC, the whole genome |
+| `gemma_fast batch` | 4 | 6 traits of the mice from both formats (every trait has its own pattern of missing values), 40 and 20 traits of `geuv` (one group); GEMMA runs one run per trait |
+
+Two cases are not three programs against each other. `gg_lmm4_c` (the whole genome, `-lmm
+4` with covariates) was not run by GEMMA: it needs about two hours there (an estimate, 199
+CPU seconds for the same command on chromosome 22 times 36.4 for the SNPs), so its files are
+compared between the two modes only, and `gg_lmm1` is the case of the whole genome that all
+three ran. `g6_mv2_mhc` is a run on which GEMMA has no defined result (below).
+
+### What is compared
+
+`04_compare.py`, in four parts.
+
+1. **The exact mode against GEMMA**: exit status, standard output, standard error and every
+   file, byte for byte, with the lines of the log left out that the bundled key leaves out
+   ("What is compared" above). For a batch: each job's two files against the files of
+   GEMMA's run of that trait, and its exit status in the table of jobs. A difference is
+   reported with its file and first line.
+2. **The default mode against the exact mode**: the exit status, which files exist, the rows
+   of every table, every field that is not a number, every `nan` and infinity, every p-value
+   on its side of 5e-8 and of 0.05 and the optimum of lambda (two values of `l_remle` or
+   `l_mle` more than 1e-3 apart, relative, are two optima) must be equal, unless the difference is of the kind a
+   correction makes and the log of the run says that correction acted; such differences are
+   counted per correction. Numbers are compared per column (how many differ as printed, and
+   the largest relative difference).
+3. **Threads**: the files of the runs on four threads against those on one.
+4. **The routes**: how many tests of a SNP the default mode computed by GEMMA's own route,
+   and why (`GEMMA_FAST_TEST_ROUTES=1`).
+
+`04_compare.py --plant CASE` shows that the comparison finds a difference: it changes one
+digit of one number of an output file of the exact mode, and in the default mode's table
+removes a row, turns a number into `nan`, moves a p-value across 5e-8, doubles a lambda and
+changes a name, all in copies of the results, and requires each to be reported. It was run on `gb_lmm1_c_noanno`: every planted difference was found.
+
+### The result
+
+**The exact mode against GEMMA.** 97 cases were run by both (165 runs of GEMMA: a batch is
+one run per trait there); 95 end with status 0 and 2 with status 130, in both programs.
+682 outputs were compared (exit status, standard output, standard error, the log and every
+other file): **682 are identical.** Of the other two cases, `gg_lmm4_c` was not run by
+GEMMA, and `g6_mv2_mhc` is refused by gemma_fast with status 2 in both modes, where GEMMA
+runs 205 CPU seconds and dies with status 130 (finding 1 below). The largest files compared
+are the tables of the whole genome: 6,671,528 rows each (`gg_lmm1`, `gg_lm1_c`).
+
+**The default mode against the exact mode.** All 99 cases; nothing discrete differs that a
+correction does not account for. The numbers are in "The two modes on public data".
+
+**Threads.** The default mode on four threads wrote the bytes of the default mode on one
+thread in all 99 cases (634 outputs; of the standard error of a batch, whose last line says
+how many seconds it took, every byte but those seconds).
+
+### What the campaign found
+
+Four things, all repaired in the program before the numbers below were taken. The bundled
+key had passed with each of them.
+
+1. **The exact mode differed from GEMMA in one case**, `g6_mv2_mhc`: two expression traits
+   of the MHC (HLA-DQA1 and HLA-DQB1, standard deviations near 180) tested together on the
+   54,947 SNPs of the MHC with `-lmm 2`. On the first 52 SNPs of that list GEMMA ended with
+   status 0 and the port stopped with `GSL ERROR: matrix is singular in lu.c at line 449`
+   at the 49th. The cause is in GEMMA: where the EM steps of a SNP leave a `V_g` or `V_e`
+   that is not positive definite, `MphNR` computes the deviation of the likelihood from
+   two matrices it has allocated and not filled (`Qi`, `QixHiy`; `mvlmm.cpp`, lines 2634
+   to 2738), so the row GEMMA writes depends on what the memory held: the same SNP had
+   `beta` 43.45 and 90.41 when it was the first SNP of a run and 47.78 and 93.66 after 48
+   others, in two runs of the pinned binary. On the whole list GEMMA itself dies with
+   status 130 after 205 CPU seconds. GEMMA has no defined result there, so the repair is a
+   refusal, as for the other places where GEMMA reads what it has not written: both modes
+   stop at such a SNP with status 2 and say why ([GEMMA_NOTES.md](GEMMA_NOTES.md), 5.7).
+   The case stays in the table of cases, marked `undefined`: the comparison requires the
+   refusal and counts no output of it. The same spot in the null model, which the key
+   (`err_mv4_tiny_singular`) and the mice (`m_mv4_n1356`) reach, is left as it was: there
+   GEMMA's result was the same in every run and the port's equals it. No small synthetic
+   input that reaches the refusal was found (the sets of the key, pairs of their traits,
+   traits scaled by 50 to 1,000), so no bundled case holds it; the public case does.
+2. **The default mode differed discretely from the exact mode in one case** with the
+   corrections off, `g22_lmm1_own` (183,388 SNPs of chromosome 22, the relationship matrix
+   of those same SNPs, a trait of which that matrix explains nothing): in 4 rows GEMMA and
+   the exact mode write `nan` for `logl_H1`, `l_remle` and `p_wald`, because the iterates of
+   Newton's method wander by rounding near a lambda of 3e-5 and do not come within 1e-5 of
+   each other in 100 steps; the default mode's iterates met that test by chance after 10
+   steps, and it wrote a fit. The rule by which a SNP goes GEMMA's route
+   ([IMPROVED_MODE.md](IMPROVED_MODE.md#where-a-test-is-ill-posed)) had no check there and
+   has one now (item 5). A search over synthetic cohorts found the same in one SNP, which
+   is the key's case `lmm4_flat_n3` (set `flat`).
+3. **The default mode chose another optimum of lambda in 2 rows** of one case
+   (`gb_batch20`: one trait of its 20, 47,601 SNPs each): `l_mle` 0.3865 where GEMMA has
+   0.1023 in one row, `l_remle` 0.2445 where GEMMA has 0.1023 in another. There the derivative of the likelihood crosses 0 three times inside one
+   interval of the grid; Brent's method came to the first root to the last digit, where the
+   sign of the derivative is rounding, and GEMMA's sums and the default mode's gave it two
+   signs: GEMMA's search ended at that root and the default mode's went on to the third,
+   whose likelihood is higher by 1e-5 of it. Both are outcomes of GEMMA's method, but
+   the optimum is a discrete result, and the default mode has to give GEMMA's. The rule has
+   a check there now (item 6: the sign of the derivative at every point Brent's method asks
+   for). The first form of the comparison did not report such rows as discrete (they showed
+   as a largest relative difference of 0.74 in `l_mle`); it now does, for two lambdas more
+   than 1e-3 apart. Searches over synthetic cohorts (about 650 cohorts of 40 to 200 people
+   with 8 traits each, unrelated and in families, `-lmm 4`) found no such row, so no bundled case holds
+   it; the public cases do.
+4. **The count of `failed_fit` was too low** where the fits of two SNPs in a row fail: the
+   second was not counted. The rows were right; the line of the log now counts both.
+
+### The two modes on public data
+
+The default mode against the exact mode, each in its own chain (a test of the default mode
+reads the relationship matrix the default mode made). Of 523 files and streams, 373 are
+the same bytes. No row, name, `nan`, exit status, side of a p-value or optimum of lambda
+differs but where a correction acted (next section).
+
+| What | Cases | Numbers | Differ as printed | Largest difference |
+|---|---:|---:|---:|---|
+| relationship matrices (`kin_sym`) | 19 | 43,012,408 elements | 72, in 12 cases | 2.5e-11 of the largest element |
+| the tests of one trait, rows (`lmm_sums`, `lmm_logdet`) | 46 | 25,740,188 rows | 544,620 rows, in 26 cases | per column below |
+| several traits and the linear model, rows | 29 | 9,166,950 rows | 10,688 rows, in 1 case | see below |
+| eigendecompositions, each of its mode's own matrix | 5 | 8,148,660 | 2,774,358, in 4 cases | eigenvalues 1.3e-10 of the largest; eigenvectors see below |
+
+| Column | Numbers | Differ as printed | Largest relative difference |
+|---|---:|---:|---:|
+| `af` | 34,907,138 | 0 | 0 |
+| `beta` (relative to `se`) | 33,815,157 | 18,362 | 1.7e-6 |
+| `se` | 33,815,157 | 272 | 9.7e-7 |
+| `logl_H1` | 25,546,032 | 880 | 5.8e-7 |
+| `l_remle` | 25,317,311 | 1,590 | 7.9e-5 |
+| `l_mle` | 10,147,571 | 39 | 5.9e-7 |
+| `p_wald` | 34,027,168 | 13,785 | 2.1e-3 (several traits, see below; one trait: 1.0e-6) |
+| `p_lrt` | 11,343,197 | 524,930 | 9.3e-4 |
+| `p_score` | 11,356,233 | 12,675 | 1.0e-6 |
+| `beta_1`, `beta_2`, ... (several traits) | 1,420,434 | 16,942 | 8.6e-4 |
+| `Vbeta_1_1`, ... (several traits) | 2,277,811 | 27,039 | 2.0e-2 |
+
+What stands out, and why:
+
+* **`p_lrt`, 524,930 values.** Nearly all are p-values near 1: the statistic is twice the
+  difference of two likelihoods that agree in ten or more digits, so its last digits are
+  those of the sums, and near 1 the p-value moves with them (at most 9.3e-4, a `p_lrt` of
+  0.99999 against 0.99906). Below 0.5 no `p_lrt` differs by more than 1.8e-6, and no
+  `p_wald` or `p_score` of the tests of one trait by more than 1.0e-6, the last printed
+  digit. No p-value crosses 0.05 or 5e-8.
+* **`l_remle`, 7.9e-5.** GEMMA's search ends when two iterates are within 1e-5 of each
+  other, so a lambda is known to about that; where the likelihood is flat, two searches end
+  a few steps apart. Two lambdas more than 1e-3 apart count as two optima, and there is none.
+* **Several traits, one case** (`m_mv1_n146_c`, 10,688 of its 10,763 rows). The multivariate
+  model is the same code in both modes; the case reads the relationship matrix of its own
+  mode, and the two matrices differ in the last printed digit of 10 of 3,763,600 elements,
+  by at most 2.5e-12 of the largest (`kin_sym`, where the last block of SNPs is not full). GEMMA's multivariate fit amplifies
+  that to 2e-3 in a `p_wald` and 2e-2 in a `Vbeta`. With the exact mode's matrix the default
+  mode writes the exact mode's bytes. The other 13 multivariate cases have matrices that are
+  the same bytes, or differ in nothing printed.
+* **Eigenvectors.** The eigenvalues agree to 1.3e-10 of the largest. Eigenvectors of
+  eigenvalues that are equal but for rounding (people without a phenotype make such a
+  space) are any basis of their space, and differ wholly between two matrices that differ in
+  a last digit; that is the nature of the decomposition, and the tests that read them give
+  the differences above.
+* **The log and standard output**: estimates of the null model differ by at most 2.2e-3
+  relative (a standard error of `Vg` in the multivariate case above).
+
+**By GEMMA's own route.** Of the 25,740,188 tests of a SNP in the 46 cases of the tests of
+one trait, the default mode computed 551,962 (2.1%) by GEMMA's route because the outcome
+could hang on the last bits of GEMMA's sums
+([IMPROVED_MODE.md](IMPROVED_MODE.md#where-a-test-is-ill-posed)): none of the 353,247 on
+the mice, 2.2% of those on the 449 people, and up to a quarter in single cases
+(`g22_lmm4_s_n50`, `gb_lmm2_snps22`: traits of which the relationship matrix explains
+nothing). The reasons: the sign of the derivative at a point of the grid 230,548, a step
+of Newton's method within rounding 172,033, the sign of the derivative at a point of
+Brent's search 149,381.
+
+### The corrections on public data
+
+A correction acted when the log of the default mode's run has its line. In the 99 cases:
+
+| Correction | Cases | Count in the logs | Where |
+|---|---:|---:|---|
+| `failed_fit` | 4 | 506 rows | `g22_lmm1_own` (12 rows), `g6_lmm4_c` (52), `g6_lmm1_n102` (131), and 11 of the 40 jobs of `g22_batch40` (311) |
+| `sqrt_negative` | 15 | 42 | 10 cases of the tests of one trait and the two batches of `geuv`: `se(pve)` of the null model, the root of a negative variance, is `nan` (traits of which the matrix explains nothing); `g22_mv1_n123_c`, `gb_mv4_n1to4_snps22` and the run that is refused: standard errors of `Vg` and `Ve` |
+| `gsl_handler`, `bed_truncated`, `last_line`, `na_cr`, `lmm_multiple_20000` | 0 | 0 | the inputs of the campaign are well-formed, and no case has a multiple of 20,000 SNPs analysed |
+
+`failed_fit` is the one that matters to a reader of GEMMA's tables: in those 506 rows GEMMA
+writes the `beta` and `se` (or, with `-lmm 4`, the `p_wald`) of the SNP before, beside a
+`nan`. Every field the comparison found changed is one of these two kinds, in a run whose
+log names the correction.
+
+### Running the campaign
+
+```bash
+# PLINK 2 and python3 with numpy are needed; the work directory needs about 25 GB (3 GB of data, the rest the outputs of five lanes)
+export W=$HOME/gemma_fast_public                      # any directory outside the repository
+bash validation/public/01_download.sh $W              # 30 files, 29.8 GB downloaded, each checked by its SHA-256
+bash validation/public/02_prepare.sh $W               # the sets; checks validation/public/prepared.sha256
+cargo build --release
+GEMMA=/path/to/gemma-0.98.5 python3 validation/public/03_campaign.py --work $W    # GEMMA, -exact and the default mode, one thread each, side by side
+python3 validation/public/03_campaign.py --work $W --programs default4,routes     # four threads, alone
+python3 validation/public/04_compare.py --work $W --out docs/results/public       # exit status 1 on any difference
+python3 validation/public/04_compare.py --work $W --plant gb_lmm1_c_noanno
+python3 validation/public/05_tables.py docs/results/public/times.tsv totals       # the tables of BENCHMARKS.md
+```
+
+`03_campaign.py` checks the SHA-256 of the binary of GEMMA and does not run a case again
+that is in its table of times. On the machine of [BENCHMARKS.md](BENCHMARKS.md) the three
+lanes took about two and a half hours on the clock (GEMMA's lane is the longest), the runs
+on four threads about 45 minutes. Last run on 15 December 2026, with the result above.
+
+## Simulated cohorts
+
+The public data have at most 1,940 people. For the benchmark's scaling
+([BENCHMARKS.md](BENCHMARKS.md#scaling)) eight simulated cohorts were run through the same
+campaign and comparison: 500 to 8,000 people at 20,000 SNPs, and 40,000 to 160,000 SNPs at
+1,000 people (`validation/bench/scaling_cohorts.tsv`: the seeds; `make_bench_data.py` makes
+them, and `scaling_cohorts.sha256` holds the hashes of the filesets), with `-gk 1`, `-lmm 4`
+with two covariates, `-lmm 4` on two traits for every fifth SNP, and `-lm 4`: 32 cases
+(`validation/bench/scaling_cases.tsv`). Simulated data are no public campaign; they are
+here because every run that is timed is also compared.
+
+* The exact mode against GEMMA: 32 cases, 160 outputs, **160 identical**.
+* The default mode against the exact mode: nothing discrete differs and no correction
+  acted. Of 380,000 rows of the tests of one trait 62 differ as printed (`p_lrt` by at most
+  5.9e-7, one `l_remle` by 2.6e-7, five `beta` by at most 1.3e-9 of `se`); 6 rows of the
+  two-trait cases differ, which read their own mode's matrix; 20 of 88,250,000 elements of
+  the matrices differ, by at most 2.2e-12 of the largest.
+* Threads: each mode on four threads wrote the bytes of its run on one thread, in all 32
+  cases (160 outputs each).
+
+```bash
+GEMMA=/path/to/gemma-0.98.5 OUT=docs/results/scaling bash validation/bench/scaling.sh $HOME/gemma_fast_scaling gemma,exact,default,default4,exact4
+```
+
+
 ## Not done yet
 
 Each of these is required by the organisation's method before a release
 ([port-tool](https://github.com/fast-genetics/skills/blob/main/plugins/fast-genetics/skills/port-tool/SKILL.md)).
 
-* **A public campaign.** No comparison on public data has been run. (GEMMA's own example,
-  the mouse data of its repository, and a chromosome of the 1000 Genomes panel were used to
-  measure GEMMA's cost before the port began; gemma_fast was not run on them.)
-* **Simulated cohorts of realistic size.** Not run. The largest set of the key has 600
-  people; the largest number of SNPs is 21,000.
 * **A held-out review** by an agent that did not write the port. Not made.
-* **A benchmark.** None. Three measurements exist ([BENCHMARKS.md](BENCHMARKS.md)):
-  simulated data, one machine, one run of each command.
-* **Speed of the multivariate model on one thread.** In the third measurement, with
-  fast_core's new kernels, one thread needs less CPU time than GEMMA for the relationship
-  matrix, the tests of one trait and the linear model, but 1.04 to 1.27 times GEMMA's for
-  the tests of two traits (products of small matrices per SNP).
-* **A second mode.** None; the errors of GEMMA in `docs/GEMMA_NOTES.md` are reproduced.
+* **The benchmark's repeats and charts.** The benchmark ([BENCHMARKS.md](BENCHMARKS.md))
+  has one run of each command and no chart; GEMMA on several threads was not measured.
+* **Cohorts of realistic size on public data.** None exist to download; the public data
+  have 449 and 1,940 people. Simulated cohorts go to 8,000 people ("Simulated cohorts").
+  Nothing was run with tens of thousands of people.
+* **Bundled cases for two of the campaign's findings.** The refusal where GEMMA's
+  multivariate test reads unwritten memory, and the SNP whose derivative crosses 0 three
+  times inside one interval of the grid, are held by the public cases only: no small
+  synthetic input that reaches either was found.
+* **Speed of the multivariate model on one thread.** It needs 1.09 to 1.15 times GEMMA's CPU
+  time on the public data (products of small matrices per SNP).
+* **The multivariate model with the default mode's relationship matrix.** It amplifies a
+  difference in the last printed digit of a few elements of the matrix to the third digit of a
+  p-value ("The two
+  modes on public data"). Whether `kin_sym` stays in the default mode is for the
+  maintainers to decide.
 * **The other platforms.** Not run.
 * **The container images.** Recipes only; none was built.
 * **CI.** The workflows are written and have not run.
+* **The public campaign in CI.** It needs 30 GB of downloads and hours of GEMMA; it is run
+  by hand ("Running the campaign"), not by a workflow.
 * **Gaps of the key that are known:** no case with a truncated or malformed fileset, with
   Windows line ends, with a file that lacks its final newline, with exactly 20,000 analysed
   SNPs, with gzip-compressed input, or with a SNP whose fit fails; the text of GSL's error
