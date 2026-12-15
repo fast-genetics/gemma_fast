@@ -83,6 +83,13 @@ pub(crate) const DEV1_MIN: f64 = 1e-8;
 /// How close (relative) an iterate of Newton's method may come to an end of the range of
 /// lambda: the search gives up when an iterate leaves the range.
 pub(crate) const EDGE_MIN: f64 = 1e-6;
+/// The smallest first derivative at a point Brent's method asks for, relative to the same sum:
+/// the sign there chooses the half of the interval the search goes on in. The rounding of the
+/// derivative is near 1e-14 of that sum. Seen on public data (449 people, a trait without
+/// heritability: a derivative that comes down to 0 without crossing it near lambda 0.102 and
+/// crosses it at 0.387; GEMMA's search ended at the first point, where its derivative had
+/// come out negative, this route's went on to the second).
+pub(crate) const BRENT_MIN: f64 = 1e-10;
 /// The rounding of the first derivative of the likelihood near its root, as a multiple of
 /// `n / lambda` (n the people analysed): the derivative is the difference of two terms that
 /// are each a difference of sums of n terms, divided by lambda. Divided by the second
@@ -103,7 +110,7 @@ pub(crate) const TIE_APART: f64 = 1e-3;
 
 /// Why a trial ended ([`quit`]), for the count of `GEMMA_FAST_TEST_ROUTES`: 0 a place that
 /// calls `par::check`, then the rules in the order of [`REASONS`].
-const REASONS: [&str; 7] = ["carried state, a warning or a stop", "pivot", "not finite", "derivative at the grid", "Newton at an end of the range", "tie", "Newton within rounding"];
+const REASONS: [&str; 8] = ["carried state, a warning or a stop", "pivot", "not finite", "derivative at the grid", "Newton at an end of the range", "tie", "Newton within rounding", "derivative in Brent's search"];
 thread_local! { static REASON: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
 
 /// Ends the trial at hand (`par::bail`) for the reason `why` of [`REASONS`].
@@ -437,6 +444,16 @@ impl<'t> Ev<'t> {
         d
     }
 
+    /// [`Ev::dev1`] at a point of Brent's search, where its sign chooses the half of the
+    /// interval: it must stand clear of rounding ([`BRENT_MIN`]).
+    fn dev1_brent(&mut self, restricted: bool, l: f64) -> f64 {
+        let k = self.ensure(l, 2);
+        let (d, _, terms) = self.derivs(restricted, l, k, false);
+        if !d.is_finite() { quit(2) }
+        if !(d.abs() > BRENT_MIN * terms) { quit(7) }
+        d
+    }
+
     /// `LogL_dev12` / `LogRL_dev12`.
     fn dev12(&mut self, restricted: bool, l: f64) -> (f64, f64) {
         let k = self.ensure(l, 3);
@@ -582,6 +599,7 @@ fn calc_lambda(func_name: u8, ev: &mut Ev, l_min: f64, l_max: f64, n_region: usi
     let restricted = func_name == b'R' || func_name == b'r';
     let ev = RefCell::new(ev);
     let mut dev1 = |l: f64| ev.borrow_mut().dev1(restricted, l);
+    let mut dev1_brent = |l: f64| ev.borrow_mut().dev1_brent(restricted, l);
     let dev1_grid = |l: f64| ev.borrow_mut().dev1_grid(restricted, l);
     // the second derivative at the last two points Newton's method asked for ([`NEWTON_NOISE`])
     let d2_seen = std::cell::Cell::new((f64::NAN, f64::NAN));
@@ -627,7 +645,7 @@ fn calc_lambda(func_name: u8, ev: &mut Ev, l_min: f64, l_max: f64, n_region: usi
             let mut iter = 0u32;
             loop {
                 iter += 1;
-                status = s_f.iterate(&mut dev1);
+                status = s_f.iterate(&mut dev1_brent);
                 if status != Status::Success && status != Status::Continue {
                     crate::par::check();
                     crate::out::eline("**** WARNING: Brent did not converge");
@@ -702,7 +720,8 @@ fn calc_lambda(func_name: u8, ev: &mut Ev, l_min: f64, l_max: f64, n_region: usi
 /// * a likelihood, a derivative or a result that is not finite;
 /// * a first derivative at a point of the grid that does not stand clear of rounding
 ///   ([`DEV1_MIN`]), an iterate of Newton's method at an end of the range ([`EDGE_MIN`]), a
-///   step of Newton's method that rounding decides ([`NEWTON_NOISE`]), two candidates for the
+///   step of Newton's method that rounding decides ([`NEWTON_NOISE`]), a first derivative at a
+///   point of Brent's search that does not stand clear of rounding ([`BRENT_MIN`]), two candidates for the
 ///   optimum that tie ([`TIE_MIN`]);
 /// * every place where GEMMA warns, stops, or reads or changes what it carries from one SNP
 ///   to the next (an error of GSL, a search of Brent's that fails or runs out of steps, a
