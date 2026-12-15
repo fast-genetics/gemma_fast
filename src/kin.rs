@@ -8,7 +8,7 @@
 //! because the order in which OpenBLAS adds the terms depends on the number of columns.
 use crate::cstr::{atof, text, Tok, SCT};
 use crate::debug::{enforce_fail, fail_at_msg, fail_msg, warning_msg};
-use crate::io::{bed_n_bit, progress_bar, BedStream, Lines};
+use crate::io::{at_pace, bed_n_bit, progress_bar, BedStream, Lines};
 use crate::out;
 use crate::types::Mat;
 use std::collections::BTreeSet;
@@ -36,16 +36,74 @@ pub fn inner_columns(used: usize, k: usize) -> usize {
     if trimmed <= full { trimmed } else { k }
 }
 
-/// `fast_eigen_dgemm("N", "T", 1.0, Xlarge, Xlarge, 1.0, matrix_kin)`. On the fast path the
-/// zero columns past the first `used` ones are left out where that gives the same bits
-/// ([`inner_columns`]).
+/// `fast_eigen_dgemm("N", "T", 1.0, Xlarge, Xlarge, 1.0, matrix_kin)`: one call on the plain
+/// path. On the fast path the zero columns past the first `used` ones are left out where that
+/// gives the same bits ([`inner_columns`]), and the product is made by its blocks on and
+/// above the diagonal ([`add_xxt_by_blocks`]), which gives the bits of the one call too.
 fn add_xxt(xlarge: &Mat, kin: &mut Mat, used: usize) {
     let (m, n, k) = (kin.size1, kin.size2, xlarge.size2);
     if !(m == xlarge.size1 && n == xlarge.size1) { fail_msg("Range error in dgemm"); }
     if m == 0 { enforce_fail("M>0", "src/fastblas.cpp", 193, "fast_cblas_dgemm"); }
-    let k = if crate::par::plain() { k } else { inner_columns(used, k) };
-    // in column blocks on the fast path (par.rs)
-    crate::par::dgemm(b'N', b'T', m, n, k, 1.0, &xlarge.data, xlarge.tda(), &xlarge.data, xlarge.tda(), 1.0, &mut kin.data, n);
+    if crate::par::plain() {
+        fast_gsl::v26::blas::dgemm(b'N', b'T', m, n, k, 1.0, &xlarge.data, xlarge.tda(), &xlarge.data, xlarge.tda(), 1.0, &mut kin.data, n);
+    } else {
+        add_xxt_by_blocks(&xlarge.data, xlarge.tda(), inner_columns(used, k), &mut kin.data, n);
+    }
+}
+
+/// Rows and columns per block of [`add_xxt_by_blocks`]: a constant and a multiple of four,
+/// so that the result depends neither on the number of threads nor on the cut.
+pub const SYM_BLOCK: usize = 128;
+
+/// `kin += X X'` over the first `k` columns of `x` (`n` rows of `tda` numbers), every element
+/// with the bits that the one call `dgemm("N", "T", n, n, k, 1.0, x, x, 1.0, kin)` gives,
+/// for a `kin` that is symmetric in every bit but for its last row when `n` is odd (which is
+/// what these products leave, from a matrix of zeros on).
+///
+/// Only the blocks on and above the diagonal are computed, each pair of blocks with one call
+/// of the same `dgemm` on the numbers the matrix holds there, the pairs on the threads; the
+/// rest is their mirror. Why that is the one call's result: an element of OpenBLAS's product
+/// is a chain of sums over the inner dimension, in chunks that depend on `k` alone, of the
+/// products of its row and its column, added chunk by chunk to what the matrix held. The
+/// chain of (i, j) and that of (j, i) multiply the same pairs in the same order from numbers
+/// that are equal, so the two are equal. The one exception (`par::dgemm` describes it) is the
+/// last row of an odd number of rows, whose elements before column `n - n % 4` are summed in
+/// four accumulators: every block here starts at a multiple of four, so the elements of that
+/// row in the blocks on the diagonal side are on the same side of that line as in the whole,
+/// and the part of that row below the diagonal is not mirrored but computed, as the one row
+/// of a product of its own. `tests/par.rs` compares this with the one call on random
+/// matrices of many shapes, over several products one after the other, every bit.
+pub fn add_xxt_by_blocks(x: &[f64], tda: usize, k: usize, kin: &mut [f64], n: usize) {
+    use fast_gsl::v26::blas;
+    if n == 0 { return; }
+    let nb = n.div_ceil(SYM_BLOCK);
+    let block = |b: usize| (b * SYM_BLOCK, ((b + 1) * SYM_BLOCK).min(n));
+    let pairs: Vec<(usize, usize)> = (0..nb).flat_map(|i| (i..nb).map(move |j| (i, j))).collect();
+    let last_row = n % 2 == 1 && n > 1;
+    let kin_now: &[f64] = kin;
+    // the jobs: the pairs of blocks, and after them the last row of an odd number of rows
+    let parts: Vec<Vec<f64>> = crate::par::map(pairs.len() + last_row as usize, || (), |_, p| {
+        if p == pairs.len() {
+            let mut part = kin_now[(n - 1) * n..].to_vec();
+            blas::dgemm(b'N', b'T', 1, n, k, 1.0, &x[(n - 1) * tda..], tda, x, tda, 1.0, &mut part, n);
+            return part;
+        }
+        let ((r0, r1), (c0, c1)) = (block(pairs[p].0), block(pairs[p].1));
+        let (m, w) = (r1 - r0, c1 - c0);
+        let mut part = vec![0.0f64; m * w];
+        for r in 0..m { part[r * w..(r + 1) * w].copy_from_slice(&kin_now[(r0 + r) * n + c0..(r0 + r) * n + c1]); }
+        blas::dgemm(b'N', b'T', m, w, k, 1.0, &x[r0 * tda..], tda, &x[c0 * tda..], tda, 1.0, &mut part, w);
+        part
+    });
+    for (&(bi, bj), part) in pairs.iter().zip(parts.iter()) {
+        let ((r0, r1), (c0, c1)) = (block(bi), block(bj));
+        let w = c1 - c0;
+        for r in r0..r1 { kin[r * n + c0..r * n + c1].copy_from_slice(&part[(r - r0) * w..(r - r0 + 1) * w]); }
+    }
+    // below the diagonal: the mirror, and in the last row of an odd number its own product
+    let mirrored = if last_row { n - 1 } else { n };
+    for i in 0..mirrored { for j in 0..i { kin[i * n + j] = kin[j * n + i]; } }
+    if last_row { kin[(n - 1) * n..n * n - 1].copy_from_slice(&parts[pairs.len()][..n - 1]); }
 }
 
 /// What both functions do with the genotypes of one SNP once they are read: the mean
@@ -68,14 +126,13 @@ impl Batch {
         for (i, &g) in geno.iter().enumerate() { self.xlarge.data[i * K_BATCH_SIZE + col] = g; }
         self.ns_test += 1;
         if self.ns_test % K_BATCH_SIZE == 0 {
-            if crate::changes::on("kin_sym") { crate::improved::kin::add_xxt_upper(&self.xlarge, K_BATCH_SIZE, kin); } else { add_xxt(&self.xlarge, kin, K_BATCH_SIZE); }
+            add_xxt(&self.xlarge, kin, K_BATCH_SIZE);
             for v in self.xlarge.data.iter_mut() { *v = 0.0; }
         }
     }
     fn finish(&mut self, kin: &mut Mat) {
         if self.ns_test % K_BATCH_SIZE != 0 {
-            // the default mode: the filled columns only, the upper triangle (improved::kin)
-            if crate::changes::on("kin_sym") { crate::improved::kin::add_xxt_upper(&self.xlarge, self.ns_test % K_BATCH_SIZE, kin); } else { add_xxt(&self.xlarge, kin, self.ns_test % K_BATCH_SIZE); }
+            add_xxt(&self.xlarge, kin, self.ns_test % K_BATCH_SIZE);
         }
     }
 }
@@ -95,9 +152,7 @@ pub fn plink_kin(file_bed: &str, indicator_snp: &[i32], k_mode: i32, display_pac
     let pace = display_pace as i64 as usize;
     let n_snp = indicator_snp.len();
     for t in 0..n_snp {
-        // `t % display_pace` with a pace of 0 is a division by zero in the original
-        if pace == 0 { crate::debug::not_ported("-pace 0 is a division by zero in GEMMA"); }
-        if t % pace == 0 || t == n_snp - 1 { progress_bar(t as f64, n_snp.wrapping_sub(1) as f64); }
+        if at_pace(t, pace) || t == n_snp - 1 { progress_bar(t as f64, n_snp.wrapping_sub(1) as f64); }
         if indicator_snp[t] == 0 { continue; }
         infile.seekg(t * n_bit + 3);
         let mut geno_mean = 0.0f64;
@@ -156,8 +211,7 @@ pub fn bimbam_kin(file_geno: &str, ksnps: &BTreeSet<String>, indicator_snp: &[i3
     let n_snp = indicator_snp.len();
     for t in 0..n_snp {
         let line = lines.safe_getline();
-        if pace == 0 { crate::debug::not_ported("-pace 0 is a division by zero in GEMMA"); }
-        if t % pace == 0 { progress_bar(t as f64, n_snp.wrapping_sub(1) as f64); }
+        if at_pace(t, pace) { progress_bar(t as f64, n_snp.wrapping_sub(1) as f64); }
         if indicator_snp[t] == 0 { continue; }
         // tokenize_whitespace: every token, cut to 256 bytes (strndup)
         let mut tok = Tok::new(line);
@@ -212,7 +266,5 @@ pub fn bimbam_kin(file_geno: &str, ksnps: &BTreeSet<String>, indicator_snp: &[i3
     // enforce_gsl(gsl_matrix_scale(matrix_kin, 1.0 / (double)ns_test))
     let s = 1.0 / batch.ns_test as f64;
     for v in kin.data.iter_mut() { *v *= s; }
-    // the default mode computed the upper triangle only (GEMMA's whole product is not mirrored here)
-    if crate::changes::on("kin_sym") { crate::improved::kin::mirror(kin); }
     true
 }
