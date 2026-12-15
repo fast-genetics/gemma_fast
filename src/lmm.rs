@@ -89,6 +89,14 @@ pub fn gsl_handler_is_off() -> bool {
     false
 }
 
+/// The `nan` that `failed_fit` writes where GEMMA's variable holds a number of an earlier SNP:
+/// a quiet NaN with a mark in its low bits. It is written as `nan` like any other; the mark
+/// only tells [`failed_fit_note`] of the next SNP, should its search fail too, that GEMMA
+/// still has that number there, so that the SNP is counted.
+const UNSET: u64 = 0x7ff8_0000_0000_0f17;
+fn unset_of(before: f64) -> f64 { if before.is_nan() && before.to_bits() != UNSET { before } else { f64::from_bits(UNSET) } }
+fn gemma_has_a_number(before: f64) -> bool { !before.is_nan() || before.to_bits() == UNSET }
+
 /// The correction `failed_fit` of the default mode, for `AnalyzePlink`. The search for the
 /// REML lambda of this SNP gave a likelihood that is not a number, so the Wald test did not
 /// run, and `st` still holds what the SNP before left: with `-lmm 1` its `beta`, `se` and
@@ -98,18 +106,19 @@ pub fn gsl_handler_is_off() -> bool {
 pub(crate) fn failed_fit_unset(a_mode: i32, st: &mut SumStat) -> Option<[f64; 3]> {
     if !crate::changes::on("failed_fit") { return None; }
     let before = [st.beta, st.se, st.p_wald];
-    if a_mode == M_LMM1 { st.beta = f64::NAN; st.se = f64::NAN; }
-    st.p_wald = f64::NAN;
+    if a_mode == M_LMM1 { st.beta = unset_of(st.beta); st.se = unset_of(st.se); }
+    st.p_wald = unset_of(st.p_wald);
     Some(before)
 }
 
 /// After the tests of the SNP: the note of `failed_fit`, where it changed what is written.
 /// With `-lmm 1` that is `beta` and `se` (GEMMA writes `nan` for `p_wald` itself); with
 /// `-lmm 4` it is `p_wald`, unless the search for the ML lambda failed too, where GEMMA
-/// itself writes `nan`.
+/// itself writes `nan`. A SNP that follows another whose search failed counts as well: GEMMA
+/// writes for both the values of the last SNP that had some.
 pub(crate) fn failed_fit_note(a_mode: i32, before: Option<[f64; 3]>, st: &SumStat) {
     let Some([beta, se, p_wald]) = before else { return };
-    let changed = if a_mode == M_LMM1 { !(beta.is_nan() && se.is_nan()) } else { !st.logl_h1.is_nan() && !p_wald.is_nan() };
+    let changed = if a_mode == M_LMM1 { gemma_has_a_number(beta) || gemma_has_a_number(se) } else { !st.logl_h1.is_nan() && gemma_has_a_number(p_wald) };
     if changed { crate::changes::note("failed_fit", 1); }
 }
 
