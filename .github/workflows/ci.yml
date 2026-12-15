@@ -6,7 +6,7 @@
 #   * one job, not two: every job is billed in whole minutes, rounded up;
 #   * the Rust build is cached;
 #   * a run that hangs stops after 30 minutes instead of 6 hours (the template has 20; the
-#     bundled key of this tool, 107 runs with one of 21,000 SNPs under the multivariate model,
+#     bundled key of this tool, 109 runs with one of 21,000 SNPs under the multivariate model,
 #     takes about six minutes on four cores, and a first build fetches and compiles fast_core).
 # A branch without a pull request is tested on demand:
 #   gh api -X POST repos/fast-genetics/gemma_fast/actions/workflows/ci.yml/dispatches -f ref=BRANCH

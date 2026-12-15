@@ -1,0 +1,35 @@
+# The cases of the scaling runs on simulated cohorts (scaling.sh; the format of validation/public/cases.tsv).
+# The tests of two traits are on every fifth SNP (make_bench_data.py writes the list).
+case	data	kind	gemma	arguments
+n500_gk1	sim	gk	run	-bfile data/n500 -gk 1
+n500_lmm4	sim	lmm	run	-bfile data/n500 -k output/n500_gk1.cXX.txt -c data/n500.covar.txt -lmm 4
+n500_mv4	sim	mvlmm	run	-bfile data/n500 -k output/n500_gk1.cXX.txt -c data/n500.covar.txt -lmm 4 -n 1 2 -snps data/n500.snps_mv.txt
+n500_lm4	sim	lm	run	-bfile data/n500 -c data/n500.covar.txt -lm 4
+n1000_gk1	sim	gk	run	-bfile data/n1000 -gk 1
+n1000_lmm4	sim	lmm	run	-bfile data/n1000 -k output/n1000_gk1.cXX.txt -c data/n1000.covar.txt -lmm 4
+n1000_mv4	sim	mvlmm	run	-bfile data/n1000 -k output/n1000_gk1.cXX.txt -c data/n1000.covar.txt -lmm 4 -n 1 2 -snps data/n1000.snps_mv.txt
+n1000_lm4	sim	lm	run	-bfile data/n1000 -c data/n1000.covar.txt -lm 4
+n2000_gk1	sim	gk	run	-bfile data/n2000 -gk 1
+n2000_lmm4	sim	lmm	run	-bfile data/n2000 -k output/n2000_gk1.cXX.txt -c data/n2000.covar.txt -lmm 4
+n2000_mv4	sim	mvlmm	run	-bfile data/n2000 -k output/n2000_gk1.cXX.txt -c data/n2000.covar.txt -lmm 4 -n 1 2 -snps data/n2000.snps_mv.txt
+n2000_lm4	sim	lm	run	-bfile data/n2000 -c data/n2000.covar.txt -lm 4
+n4000_gk1	sim	gk	run	-bfile data/n4000 -gk 1
+n4000_lmm4	sim	lmm	run	-bfile data/n4000 -k output/n4000_gk1.cXX.txt -c data/n4000.covar.txt -lmm 4
+n4000_mv4	sim	mvlmm	run	-bfile data/n4000 -k output/n4000_gk1.cXX.txt -c data/n4000.covar.txt -lmm 4 -n 1 2 -snps data/n4000.snps_mv.txt
+n4000_lm4	sim	lm	run	-bfile data/n4000 -c data/n4000.covar.txt -lm 4
+n8000_gk1	sim	gk	run	-bfile data/n8000 -gk 1
+n8000_lmm4	sim	lmm	run	-bfile data/n8000 -k output/n8000_gk1.cXX.txt -c data/n8000.covar.txt -lmm 4
+n8000_mv4	sim	mvlmm	run	-bfile data/n8000 -k output/n8000_gk1.cXX.txt -c data/n8000.covar.txt -lmm 4 -n 1 2 -snps data/n8000.snps_mv.txt
+n8000_lm4	sim	lm	run	-bfile data/n8000 -c data/n8000.covar.txt -lm 4
+m40k_gk1	sim	gk	run	-bfile data/m40k -gk 1
+m40k_lmm4	sim	lmm	run	-bfile data/m40k -k output/m40k_gk1.cXX.txt -c data/m40k.covar.txt -lmm 4
+m40k_mv4	sim	mvlmm	run	-bfile data/m40k -k output/m40k_gk1.cXX.txt -c data/m40k.covar.txt -lmm 4 -n 1 2 -snps data/m40k.snps_mv.txt
+m40k_lm4	sim	lm	run	-bfile data/m40k -c data/m40k.covar.txt -lm 4
+m80k_gk1	sim	gk	run	-bfile data/m80k -gk 1
+m80k_lmm4	sim	lmm	run	-bfile data/m80k -k output/m80k_gk1.cXX.txt -c data/m80k.covar.txt -lmm 4
+m80k_mv4	sim	mvlmm	run	-bfile data/m80k -k output/m80k_gk1.cXX.txt -c data/m80k.covar.txt -lmm 4 -n 1 2 -snps data/m80k.snps_mv.txt
+m80k_lm4	sim	lm	run	-bfile data/m80k -c data/m80k.covar.txt -lm 4
+m160k_gk1	sim	gk	run	-bfile data/m160k -gk 1
+m160k_lmm4	sim	lmm	run	-bfile data/m160k -k output/m160k_gk1.cXX.txt -c data/m160k.covar.txt -lmm 4
+m160k_mv4	sim	mvlmm	run	-bfile data/m160k -k output/m160k_gk1.cXX.txt -c data/m160k.covar.txt -lmm 4 -n 1 2 -snps data/m160k.snps_mv.txt
+m160k_lm4	sim	lm	run	-bfile data/m160k -c data/m160k.covar.txt -lm 4

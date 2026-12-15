@@ -35,7 +35,7 @@
 //! row of the SNP before. So this route computes a SNP only as a trial ([`well_posed`]),
 //! whose result is taken where every pivot of `Pab` is above [`PIVOT_MIN`] of its diagonal
 //! element, every value is finite, no decision of the search hangs on rounding
-//! ([`DEV1_MIN`], [`EDGE_MIN`], [`TIE_MIN`]) and nothing is met that GEMMA carries from SNP
+//! ([`DEV1_MIN`], [`EDGE_MIN`], [`NEWTON_NOISE`], [`TIE_MIN`]) and nothing is met that GEMMA carries from SNP
 //! to SNP, warns about or stops at. Every other SNP is computed by GEMMA's own route, the
 //! exact mode's, in its turn ([`run`]): there the sums are GEMMA's, and so is the outcome.
 use super::kernels::{log_abs_prod, sum, wdots};
@@ -83,6 +83,25 @@ pub(crate) const DEV1_MIN: f64 = 1e-8;
 /// How close (relative) an iterate of Newton's method may come to an end of the range of
 /// lambda: the search gives up when an iterate leaves the range.
 pub(crate) const EDGE_MIN: f64 = 1e-6;
+/// The smallest first derivative at a point Brent's method asks for, relative to the same sum:
+/// the sign there chooses the half of the interval the search goes on in. The rounding of the
+/// derivative is near 1e-14 of that sum. Seen on public data (449 people, a trait without
+/// heritability: a derivative that comes down to 0 without crossing it near lambda 0.102 and
+/// crosses it at 0.387; GEMMA's search ended at the first point, where its derivative had
+/// come out negative, this route's went on to the second).
+pub(crate) const BRENT_MIN: f64 = 1e-10;
+/// The rounding of the first derivative of the likelihood near its root, as a multiple of
+/// `n / lambda` (n the people analysed): the derivative is the difference of two terms that
+/// are each a difference of sums of n terms, divided by lambda. Divided by the second
+/// derivative it is the rounding of a step of Newton's method. Where that is above
+/// [`NEWTON_CLEAR`] of the step at which the iteration ends (1e-5 of the iterate), or a step
+/// is within it of that end, the iterates wander by rounding: the search ends at one step or
+/// another, or runs out of its 100 steps and leaves the SNP without a result, by the last
+/// bits of the sums. Seen on public data (449 people, the relationship matrix of the
+/// chromosome tested, a trait without heritability: a root near lambda 3e-5 at which GEMMA's
+/// iterates never came within 1e-5 of each other and this route's did, after ten steps).
+pub(crate) const NEWTON_NOISE: f64 = 1e-12;
+pub(crate) const NEWTON_CLEAR: f64 = 1e-2;
 /// Two candidates for the optimum whose likelihoods are within this (relative) of each other
 /// while their lambdas are more than [`TIE_APART`] (relative) apart: which is taken is decided
 /// by rounding.
@@ -91,7 +110,7 @@ pub(crate) const TIE_APART: f64 = 1e-3;
 
 /// Why a trial ended ([`quit`]), for the count of `GEMMA_FAST_TEST_ROUTES`: 0 a place that
 /// calls `par::check`, then the rules in the order of [`REASONS`].
-const REASONS: [&str; 6] = ["carried state, a warning or a stop", "pivot", "not finite", "derivative at the grid", "Newton at an end of the range", "tie"];
+const REASONS: [&str; 8] = ["carried state, a warning or a stop", "pivot", "not finite", "derivative at the grid", "Newton at an end of the range", "tie", "Newton within rounding", "derivative in Brent's search"];
 thread_local! { static REASON: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
 
 /// Ends the trial at hand (`par::bail`) for the reason `why` of [`REASONS`].
@@ -425,6 +444,16 @@ impl<'t> Ev<'t> {
         d
     }
 
+    /// [`Ev::dev1`] at a point of Brent's search, where its sign chooses the half of the
+    /// interval: it must stand clear of rounding ([`BRENT_MIN`]).
+    fn dev1_brent(&mut self, restricted: bool, l: f64) -> f64 {
+        let k = self.ensure(l, 2);
+        let (d, _, terms) = self.derivs(restricted, l, k, false);
+        if !d.is_finite() { quit(2) }
+        if !(d.abs() > BRENT_MIN * terms) { quit(7) }
+        d
+    }
+
     /// `LogL_dev12` / `LogRL_dev12`.
     fn dev12(&mut self, restricted: bool, l: f64) -> (f64, f64) {
         let k = self.ensure(l, 3);
@@ -570,9 +599,13 @@ fn calc_lambda(func_name: u8, ev: &mut Ev, l_min: f64, l_max: f64, n_region: usi
     let restricted = func_name == b'R' || func_name == b'r';
     let ev = RefCell::new(ev);
     let mut dev1 = |l: f64| ev.borrow_mut().dev1(restricted, l);
+    let mut dev1_brent = |l: f64| ev.borrow_mut().dev1_brent(restricted, l);
     let dev1_grid = |l: f64| ev.borrow_mut().dev1_grid(restricted, l);
-    let dev2 = |l: f64| ev.borrow_mut().dev12(restricted, l).1;
-    let dev12 = |l: f64| ev.borrow_mut().dev12(restricted, l);
+    // the second derivative at the last two points Newton's method asked for ([`NEWTON_NOISE`])
+    let d2_seen = std::cell::Cell::new((f64::NAN, f64::NAN));
+    let dev2 = |l: f64| { let d = ev.borrow_mut().dev12(restricted, l).1; d2_seen.set((d2_seen.get().1, d)); d };
+    let dev12 = |l: f64| { let r = ev.borrow_mut().dev12(restricted, l); d2_seen.set((d2_seen.get().1, r.1)); r };
+    let n_terms = ev.borrow().t.ni_test as f64;
     let f = |l: f64| ev.borrow_mut().f(restricted, l);
 
     let mut lambda_lh: Vec<(f64, f64)> = Vec::new();
@@ -612,7 +645,7 @@ fn calc_lambda(func_name: u8, ev: &mut Ev, l_min: f64, l_max: f64, n_region: usi
             let mut iter = 0u32;
             loop {
                 iter += 1;
-                status = s_f.iterate(&mut dev1);
+                status = s_f.iterate(&mut dev1_brent);
                 if status != Status::Success && status != Status::Continue {
                     crate::par::check();
                     crate::out::eline("**** WARNING: Brent did not converge");
@@ -639,6 +672,13 @@ fn calc_lambda(func_name: u8, ev: &mut Ev, l_min: f64, l_max: f64, n_region: usi
                 l = s_fdf.root();
                 // the loop ends without a result when an iterate leaves the range: it must stand clear of its ends
                 if !(l > l_min * (1.0 + EDGE_MIN) && l < l_max * (1.0 - EDGE_MIN)) { quit(4) }
+                // whether the search ends here, goes on, or runs out of its 100 steps without a result
+                // is decided by the step against 1e-5 of the iterate: what the rounding of the first
+                // derivative is as a step must be far below that, and the step must stand clear of it
+                let (d2_a, d2_b) = d2_seen.get();
+                let (step, tol) = ((l - l_temp).abs(), 1e-5 * l.abs());
+                let noise = NEWTON_NOISE * n_terms / (l.abs() * d2_a.abs().min(d2_b.abs()));
+                if !(noise <= NEWTON_CLEAR * tol) || (step - tol).abs() <= noise { quit(6) }
                 status = test_delta(l, l_temp, 0.0, 1e-5);
                 if status != Status::Success && status != Status::Continue { break; }
                 if !(status == Status::Continue && iter2 < MAX_ITER && l > l_min && l < l_max) { break; }
@@ -679,8 +719,10 @@ fn calc_lambda(func_name: u8, ev: &mut Ev, l_min: f64, l_max: f64, n_region: usi
 ///   tests meet ([`ill_posed`]);
 /// * a likelihood, a derivative or a result that is not finite;
 /// * a first derivative at a point of the grid that does not stand clear of rounding
-///   ([`DEV1_MIN`]), an iterate of Newton's method at an end of the range ([`EDGE_MIN`]), two
-///   candidates for the optimum that tie ([`TIE_MIN`]);
+///   ([`DEV1_MIN`]), an iterate of Newton's method at an end of the range ([`EDGE_MIN`]), a
+///   step of Newton's method that rounding decides ([`NEWTON_NOISE`]), a first derivative at a
+///   point of Brent's search that does not stand clear of rounding ([`BRENT_MIN`]), two candidates for the
+///   optimum that tie ([`TIE_MIN`]);
 /// * every place where GEMMA warns, stops, or reads or changes what it carries from one SNP
 ///   to the next (an error of GSL, a search of Brent's that fails or runs out of steps, a
 ///   correction that acts): each calls `par::check`.

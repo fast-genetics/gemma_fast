@@ -1,0 +1,105 @@
+# The cases of the public campaign (03_campaign.py). Each program runs them in this order in a
+# directory of its own that holds data/ and output/, with -outdir output -o <case> added: a later
+# case reads output/<earlier case>.* of the same program. kind `batch`: gemma_fast batch; GEMMA runs
+# one run per trait. gemma: `run`; `skip` where the original would need more than about an hour;
+# `undefined` where GEMMA is run and has no defined result, so that gemma_fast must refuse the run.
+case	data	kind	gemma	arguments
+m_gk1	mouse	gk	run	-bfile data/mouse_hs1940 -gk 1
+m_gk2	mouse	gk	run	-bfile data/mouse_hs1940 -gk 2
+m_gk1_all	mouse	gk	run	-bfile data/mouse_hs1940 -p data/mouse.ones.txt -gk 1
+m_gk2_all	mouse	gk	run	-bfile data/mouse_hs1940 -p data/mouse.ones.txt -gk 2
+m_gk1_n6	mouse	gk	run	-bfile data/mouse_hs1940 -n 6 -gk 1
+m_gk1_b	mouse	gk	run	-g data/mouse_hs1940.geno.txt.gz -p data/mouse_hs1940.pheno.txt -gk 1
+m_gk2_b	mouse	gk	run	-g data/mouse_hs1940.geno.txt.gz -p data/mouse_hs1940.pheno.txt -gk 2
+m_gk1_b_loco1	mouse	gk	run	-g data/mouse_hs1940.geno.txt.gz -p data/mouse_hs1940.pheno.txt -a data/mouse_hs1940.anno.txt -gk 1 -loco 1
+m_gk1_b_loco19	mouse	gk	run	-g data/mouse_hs1940.geno.txt.gz -p data/mouse_hs1940.pheno.txt -a data/mouse_hs1940.anno.txt -gk 1 -loco 19
+m_gk1_loco1_plink	mouse	gk	run	-bfile data/mouse_hs1940 -a data/mouse_hs1940.anno.txt -gk 1 -loco 1
+m_gk1_maf	mouse	gk	run	-bfile data/mouse_hs1940 -gk 1 -maf 0.05 -miss 0.01
+m_eigen	mouse	eigen	run	-bfile data/mouse_hs1940 -k output/m_gk1.cXX.txt -eigen
+m_eigen_all	mouse	eigen	run	-bfile data/mouse_hs1940 -p data/mouse.ones.txt -k output/m_gk1_all.cXX.txt -eigen
+m_eigen_s	mouse	eigen	run	-bfile data/mouse_hs1940 -k output/m_gk2.sXX.txt -eigen
+m_lmm1	mouse	lmm	run	-bfile data/mouse_hs1940 -k output/m_gk1.cXX.txt -lmm 1
+m_lmm2	mouse	lmm	run	-bfile data/mouse_hs1940 -k output/m_gk1.cXX.txt -lmm 2
+m_lmm3	mouse	lmm	run	-bfile data/mouse_hs1940 -k output/m_gk1.cXX.txt -lmm 3
+m_lmm4	mouse	lmm	run	-bfile data/mouse_hs1940 -k output/m_gk1.cXX.txt -lmm 4
+m_lmm4_du	mouse	lmm	run	-bfile data/mouse_hs1940 -d output/m_eigen.eigenD.txt -u output/m_eigen.eigenU.txt -lmm 4
+m_lmm4_c	mouse	lmm	run	-bfile data/mouse_hs1940 -k output/m_gk1.cXX.txt -c data/mouse.covar.txt -lmm 4
+m_lmm4_s	mouse	lmm	run	-bfile data/mouse_hs1940 -k output/m_gk2.sXX.txt -lmm 4
+m_lmm4_all_n2	mouse	lmm	run	-bfile data/mouse_hs1940 -k output/m_gk1_all.cXX.txt -n 2 -lmm 4
+m_lmm4_all_n3	mouse	lmm	run	-bfile data/mouse_hs1940 -k output/m_gk1_all.cXX.txt -n 3 -lmm 4
+m_lmm4_all_n4	mouse	lmm	run	-bfile data/mouse_hs1940 -k output/m_gk1_all.cXX.txt -n 4 -lmm 4
+m_lmm4_all_n5	mouse	lmm	run	-bfile data/mouse_hs1940 -k output/m_gk1_all.cXX.txt -n 5 -lmm 4
+m_lmm4_all_n6	mouse	lmm	run	-bfile data/mouse_hs1940 -k output/m_gk1_all.cXX.txt -n 6 -lmm 4
+m_lmm1_all_n6_c	mouse	lmm	run	-bfile data/mouse_hs1940 -k output/m_gk1_all.cXX.txt -c data/mouse.covar.txt -n 6 -lmm 1
+m_lmm4_n6	mouse	lmm	run	-bfile data/mouse_hs1940 -k output/m_gk1_n6.cXX.txt -n 6 -lmm 4
+m_lmm1_n6_k1	mouse	lmm	run	-bfile data/mouse_hs1940 -k output/m_gk1.cXX.txt -n 6 -lmm 1
+m_lmm1_filters	mouse	lmm	run	-bfile data/mouse_hs1940 -k output/m_gk1.cXX.txt -lmm 1 -maf 0.05 -miss 0.01 -hwe 0.001 -r2 0.99
+m_lmm4_notsnp	mouse	lmm	run	-bfile data/mouse_hs1940 -k output/m_gk1.cXX.txt -lmm 4 -notsnp -miss 1
+m_lmm4_b	mouse	lmm	run	-g data/mouse_hs1940.geno.txt.gz -p data/mouse_hs1940.pheno.txt -a data/mouse_hs1940.anno.txt -k output/m_gk1_b.cXX.txt -lmm 4
+m_lmm1_b_noanno	mouse	lmm	run	-g data/mouse_hs1940.geno.txt.gz -p data/mouse_hs1940.pheno.txt -k output/m_gk1_b.cXX.txt -lmm 1
+m_lmm2_b_c_n6	mouse	lmm	run	-g data/mouse_hs1940.geno.txt.gz -p data/mouse_hs1940.pheno.txt -a data/mouse_hs1940.anno.txt -k output/m_gk1_all.cXX.txt -c data/mouse.covar.txt -n 6 -lmm 2
+m_lmm4_b_loco1	mouse	lmm	run	-g data/mouse_hs1940.geno.txt.gz -p data/mouse_hs1940.pheno.txt -a data/mouse_hs1940.anno.txt -k output/m_gk1_b_loco1.cXX.txt -lmm 4 -loco 1
+m_lmm1_b_loco19	mouse	lmm	run	-g data/mouse_hs1940.geno.txt.gz -p data/mouse_hs1940.pheno.txt -a data/mouse_hs1940.anno.txt -k output/m_gk1_b_loco19.cXX.txt -lmm 1 -loco 19
+m_lmm1_loco1_plink	mouse	lmm	run	-bfile data/mouse_hs1940 -a data/mouse_hs1940.anno.txt -k output/m_gk1_loco1_plink.cXX.txt -lmm 1 -loco 1
+m_mv_manual	mouse	mvlmm	run	-g data/mouse_hs1940.geno.txt.gz -p data/mouse_hs1940.pheno.txt -a data/mouse_hs1940.anno.txt -k output/m_gk1_b.cXX.txt -lmm -n 1 6
+m_mv4_n16	mouse	mvlmm	run	-bfile data/mouse_hs1940 -k output/m_gk1_all.cXX.txt -lmm 4 -n 1 6
+m_mv1_n146_c	mouse	mvlmm	run	-bfile data/mouse_hs1940 -k output/m_gk1_all.cXX.txt -c data/mouse.covar.txt -lmm 1 -n 1 4 6
+m_mv2_n36	mouse	mvlmm	run	-bfile data/mouse_hs1940 -k output/m_gk1_all.cXX.txt -lmm 2 -n 3 6
+m_mv3_n56	mouse	mvlmm	run	-bfile data/mouse_hs1940 -k output/m_gk1_all.cXX.txt -lmm 3 -n 5 6
+m_mv4_n1356	mouse	mvlmm	run	-bfile data/mouse_hs1940 -k output/m_gk1_all.cXX.txt -lmm 4 -n 1 3 5 6
+m_mv1_n16_crt	mouse	mvlmm	run	-bfile data/mouse_hs1940 -k output/m_gk1_all.cXX.txt -lmm 1 -n 1 6 -crt
+m_mv4_n16_du	mouse	mvlmm	run	-bfile data/mouse_hs1940 -d output/m_eigen_all.eigenD.txt -u output/m_eigen_all.eigenU.txt -lmm 4 -n 1 6
+m_lm1	mouse	lm	run	-bfile data/mouse_hs1940 -lm 1
+m_lm2	mouse	lm	run	-bfile data/mouse_hs1940 -lm 2
+m_lm3	mouse	lm	run	-bfile data/mouse_hs1940 -lm 3
+m_lm4	mouse	lm	run	-bfile data/mouse_hs1940 -lm 4
+m_lm4_c_n6	mouse	lm	run	-bfile data/mouse_hs1940 -c data/mouse.covar.txt -n 6 -lm 4
+m_lm4_b	mouse	lm	run	-g data/mouse_hs1940.geno.txt.gz -p data/mouse_hs1940.pheno.txt -a data/mouse_hs1940.anno.txt -lm 4
+m_lm1_n4	mouse	lm	run	-bfile data/mouse_hs1940 -n 4 -lm 1
+m_batch6	mouse	batch	run	-bfile data/mouse_hs1940 -k output/m_gk1_all.cXX.txt -lmm 4 --traits 1-6
+m_batch6_b_c	mouse	batch	run	-g data/mouse_hs1940.geno.txt.gz -p data/mouse_hs1940.pheno.txt -a data/mouse_hs1940.anno.txt -k output/m_gk1_all.cXX.txt -c data/mouse.covar.txt -lmm 1 --traits 1-6
+gt_gk1	geuv	gk	run	-bfile data/geuv_thin -gk 1
+gt_gk2	geuv	gk	run	-bfile data/geuv_thin -gk 2
+g22_gk1	geuv	gk	run	-bfile data/geuv22 -gk 1
+g22_gk2	geuv	gk	run	-bfile data/geuv22 -gk 2 -maf 0.05
+g6_gk1	geuv	gk	run	-bfile data/geuv6 -gk 1
+gg_gk1	geuv	gk	run	-bfile data/geuv_genome -gk 1
+gb_gk1	geuv	gk	run	-g data/geuv_b.geno.txt.gz -p data/geuv.pheno.txt -gk 1
+gb_gk1_loco22	geuv	gk	run	-g data/geuv_b.geno.txt.gz -p data/geuv.pheno.txt -a data/geuv_b.anno.txt -gk 1 -loco 22
+gt_eigen	geuv	eigen	run	-bfile data/geuv_thin -k output/gt_gk1.cXX.txt -eigen
+gg_eigen	geuv	eigen	run	-bfile data/geuv_genome -k output/gg_gk1.cXX.txt -eigen
+g22_lmm1	geuv	lmm	run	-bfile data/geuv22 -k output/gt_gk1.cXX.txt -lmm 1
+g22_lmm2	geuv	lmm	run	-bfile data/geuv22 -k output/gt_gk1.cXX.txt -lmm 2
+g22_lmm3	geuv	lmm	run	-bfile data/geuv22 -k output/gt_gk1.cXX.txt -lmm 3
+g22_lmm4	geuv	lmm	run	-bfile data/geuv22 -k output/gt_gk1.cXX.txt -lmm 4
+g22_lmm4_c	geuv	lmm	run	-bfile data/geuv22 -k output/gt_gk1.cXX.txt -c data/geuv.covar.txt -lmm 4
+g22_lmm4_du	geuv	lmm	run	-bfile data/geuv22 -d output/gt_eigen.eigenD.txt -u output/gt_eigen.eigenU.txt -c data/geuv.covar.txt -lmm 4
+g22_lmm1_own	geuv	lmm	run	-bfile data/geuv22 -k output/g22_gk1.cXX.txt -n 2 -lmm 1
+g22_lmm4_s_n50	geuv	lmm	run	-bfile data/geuv22 -k output/gt_gk2.sXX.txt -n 50 -lmm 4
+g22_lmm1_filters	geuv	lmm	run	-bfile data/geuv22 -k output/gt_gk1.cXX.txt -n 3 -lmm 1 -maf 0.1 -hwe 0.001 -r2 0.9
+g6_lmm4_c	geuv	lmm	run	-bfile data/geuv6 -k output/gt_gk1.cXX.txt -c data/geuv.covar.txt -n 101 -lmm 4
+g6_lmm1_n102	geuv	lmm	run	-bfile data/geuv6 -k output/gt_gk1.cXX.txt -n 102 -lmm 1
+gt_lmm4	geuv	lmm	run	-bfile data/geuv_thin -k output/gt_gk1.cXX.txt -lmm 4
+gt_lmm4_c_n101	geuv	lmm	run	-bfile data/geuv_thin -k output/gg_gk1.cXX.txt -c data/geuv.covar.txt -n 101 -lmm 4
+gg_lmm4_c	geuv	lmm	skip	-bfile data/geuv_genome -k output/gg_gk1.cXX.txt -c data/geuv.covar.txt -lmm 4
+gg_lmm1	geuv	lmm	run	-bfile data/geuv_genome -k output/gg_gk1.cXX.txt -lmm 1
+gb_lmm4	geuv	lmm	run	-g data/geuv_b.geno.txt.gz -p data/geuv.pheno.txt -a data/geuv_b.anno.txt -k output/gb_gk1.cXX.txt -lmm 4
+gb_lmm1_c_noanno	geuv	lmm	run	-g data/geuv_b.geno.txt.gz -p data/geuv.pheno.txt -k output/gb_gk1.cXX.txt -c data/geuv.covar.txt -n 7 -lmm 1
+gb_lmm4_loco22	geuv	lmm	run	-g data/geuv_b.geno.txt.gz -p data/geuv.pheno.txt -a data/geuv_b.anno.txt -k output/gb_gk1_loco22.cXX.txt -lmm 4 -loco 22
+gb_lmm2_snps22	geuv	lmm	run	-g data/geuv_b.geno.txt.gz -p data/geuv.pheno.txt -a data/geuv_b.anno.txt -k output/gt_gk1.cXX.txt -snps data/geuv_b.snps22.txt -n 9 -lmm 2
+gt_mv4_n12	geuv	mvlmm	run	-bfile data/geuv_thin -k output/gt_gk1.cXX.txt -lmm 4 -n 1 2
+gt_mv4_n12_du	geuv	mvlmm	run	-bfile data/geuv_thin -d output/gt_eigen.eigenD.txt -u output/gt_eigen.eigenU.txt -lmm 4 -n 1 2
+g22_mv1_n123_c	geuv	mvlmm	run	-bfile data/geuv22 -snps data/geuv_b.snps22.txt -k output/gt_gk1.cXX.txt -c data/geuv.covar.txt -lmm 1 -n 1 2 3
+g6_mv2_mhc	geuv	mvlmm	undefined	-bfile data/geuv6 -snps data/geuv6.mhc.txt -k output/gt_gk1.cXX.txt -lmm 2 -n 101 102
+gb_mv4_n1to4_snps22	geuv	mvlmm	run	-g data/geuv_b.geno.txt.gz -p data/geuv.pheno.txt -a data/geuv_b.anno.txt -k output/gt_gk1.cXX.txt -snps data/geuv_b.snps22.txt -lmm 4 -n 1 2 3 4
+gb_mv3_n56_loco22	geuv	mvlmm	run	-g data/geuv_b.geno.txt.gz -p data/geuv.pheno.txt -a data/geuv_b.anno.txt -k output/gb_gk1_loco22.cXX.txt -lmm 3 -n 5 6 -loco 22
+g22_lm1	geuv	lm	run	-bfile data/geuv22 -lm 1
+g22_lm2	geuv	lm	run	-bfile data/geuv22 -lm 2
+g22_lm3	geuv	lm	run	-bfile data/geuv22 -lm 3
+g22_lm4	geuv	lm	run	-bfile data/geuv22 -lm 4
+g22_lm4_c	geuv	lm	run	-bfile data/geuv22 -c data/geuv.covar.txt -n 2 -lm 4
+g6_lm1_mhc	geuv	lm	run	-bfile data/geuv6 -c data/geuv.covar.txt -n 101 -lm 1
+gb_lm4	geuv	lm	run	-g data/geuv_b.geno.txt.gz -p data/geuv.pheno.txt -a data/geuv_b.anno.txt -lm 4
+gg_lm1_c	geuv	lm	run	-bfile data/geuv_genome -c data/geuv.covar.txt -lm 1
+g22_batch40	geuv	batch	run	-bfile data/geuv22 -k output/gt_gk1.cXX.txt -c data/geuv.covar.txt -lmm 1 --traits 1-40
+gb_batch20	geuv	batch	run	-g data/geuv_b.geno.txt.gz -p data/geuv.pheno.txt -a data/geuv_b.anno.txt -k output/gb_gk1.cXX.txt -lmm 4 --traits 83-102

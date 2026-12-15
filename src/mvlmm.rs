@@ -25,6 +25,9 @@ use fast_libm::Glibc;
 use fast_openblas::v039;
 use std::io::Write;
 
+/// Set once the tests of the SNPs begin: `MphNR` then runs for a SNP, not for the null model.
+static IN_SNP_TESTS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// `MPHSUMSTAT` of mvlmm.h.
 #[derive(Clone, Debug, Default)]
 pub struct MphSumStat {
@@ -1465,7 +1468,17 @@ fn mph_nr(func_name: u8, max_iter: usize, max_prec: f64, eval: &[f64], x: &Mat, 
 
         // With a first V_g or V_e that is not positive definite, CalcDev below reads Hi_all,
         // xHi_all and Hiy_all as an earlier call left them: for a SNP, as the SNP before did.
-        if t == 0 && flag_pd == 0 { crate::par::check(); }
+        // It also reads Qi and QixHiy, which this call allocated and has not written: in the
+        // original they hold what the heap held. In the fit of the null model that led to
+        // the same stop as zeros in every case seen (the key's `err_mv4_tiny_singular`); in
+        // the test of a SNP it does not (the original went on with numbers that changed with
+        // the SNPs tested before), so there is no result to follow there.
+        if t == 0 && flag_pd == 0 {
+            crate::par::check();
+            if IN_SNP_TESTS.load(std::sync::atomic::Ordering::Relaxed) {
+                crate::debug::unwritten("the multivariate test of a SNP whose first V_g or V_e is not positive definite (MphNR)");
+            }
+        }
 
         if t != 0 {
             if logl_new < logl_old || flag_pd == 0 {
@@ -2188,6 +2201,7 @@ impl Mvlmm {
     /// The end of a batch in `AnalyzePlink` and `AnalyzeBimbam`: `UtXlarge = U' Xlarge` for
     /// the first `l` columns, `Xlarge` set to zero, then the tests of each SNP.
     fn batch(&mut self, w: &mut Work, u: &Mat, eval: &[f64], xlarge: &mut Mat, utxlarge: &mut Mat, l: usize) {
+        IN_SNP_TESTS.store(true, std::sync::atomic::Ordering::Relaxed);
         let n_size = w.n_size;
         let n = u.size1;
         // in column blocks on the fast path (par.rs)

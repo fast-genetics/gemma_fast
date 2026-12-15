@@ -289,7 +289,7 @@ issue on it was found (searched: `safe_sqrt`, `sqrt negative`; issue 26, of 2016
 older GEMMA printing `se(pve) =-nan` on such data).
 **Default mode (`sqrt_negative`).** `safe_sqrt` is what its text means: a number within 0.001
 of zero has the root of its absolute value, and one of -0.001 or less gives `nan`. In the
-key this changes one run of 107, `lmm4_tiny_n2`: `se(pve)` in the log and on standard output
+key this changes two runs of 109, `lmm4_tiny_n2` and `lmm4_flat_n3`; in `lmm4_tiny_n2`: `se(pve)` in the log and on standard output
 is `nan`. The run says how many roots were affected.
 
 **5.5 GSL's error handler can stay off.** `CalcLambda` (`lmm.cpp`, line 1940) switches GSL's
@@ -318,6 +318,30 @@ that left no estimates, read outside GEMMA's arrays; gemma_fast refuses both wit
 **Upstream:** not reported: malformed input for the first, and for both no run of ours
 shows what GEMMA writes (they are known from the source only).
 
+**5.7 The multivariate test of a SNP can read memory that was never written.** `MphNR`
+(`mvlmm.cpp`, line 2608) allocates `Qi` and `QixHiy` with `gsl_matrix_alloc` and
+`gsl_vector_alloc` (lines 2634 and 2635), which do not clear them, and fills them in its
+first step only if `V_g` and `V_e` are positive definite (line 2696). When the first `V_g`
+or `V_e` is not (for the test of a SNP they come from the EM steps before it), the first
+step goes on to `CalcDev` (line 2738) with what the heap held in their place, and with
+`Hi_all`, `xHi_all` and `Hiy_all` as the SNP before left them. The row of that SNP then
+depends on which SNPs were tested before it: on the public data (chromosome 6 of 449
+people, two expression traits of the HLA region with standard deviations near 180, `-lmm
+2`) the pinned binary wrote `beta` 43.45 and 90.41 for a SNP tested first and 47.78 and
+93.66 for the same SNP after others, and later stopped with `GSL ERROR: matrix is singular
+in lu.c` and status 130. With zeros in their place the run stops at the first such SNP. The same two
+traits scaled to unit variance ran through the first 2,000 SNPs of the region without
+reaching these lines, with estimates of an ordinary size.
+gemma_fast refuses the run there with status 2, in both modes (`gemma_fast: the
+multivariate test of a SNP whose first V_g or V_e is not positive definite (MphNR): GEMMA
+reads memory it has not written here, and has no defined result`). In the fit of the null
+model the same lines are reached too (the key's `err_mv4_tiny_singular`); there GEMMA
+stopped as it does with zeros in every case seen (the key's case and one of the public
+campaign), and gemma_fast follows it. [public campaign, case `g6_mv2_mhc`; source. No
+bundled case: no synthetic input was found that reaches it in the test of a SNP]
+**Upstream:** `report`: a wrong row without a stop or a warning. Not filed; GEMMA's default
+branch was not read for this note.
+
 ## 6. The log
 
 `GEMMA::WriteLog` writes the version, the build, the command line, the date in local time
@@ -336,10 +360,10 @@ the others. A run in which a correction changed what is written has the line `##
 which none did has neither, and is the exact mode's but for the speed-ups
 ([IMPROVED_MODE.md](IMPROVED_MODE.md)). Each has a test of its name in `tests/modes.rs`.
 
-| Name | Note | What changes | Runs of the key it changes (of 107) |
+| Name | Note | What changes | Runs of the key it changes (of 109) |
 |---|---|---|---:|
 | `failed_fit` | 5.3 | `nan` in place of the previous SNP's `beta`, `se` (`-lmm 1`) or `p_wald` (`-lmm 4`), filesets | 0 |
-| `sqrt_negative` | 5.4 | `nan` in place of the root of the absolute value of a negative variance | 1 (`lmm4_tiny_n2`) |
+| `sqrt_negative` | 5.4 | `nan` in place of the root of the absolute value of a negative variance | 2 (`lmm4_tiny_n2`, `lmm4_flat_n3`) |
 | `gsl_handler` | 5.5 | an error of GSL stops the run also after a search ran out of steps | 0 |
 | `bed_truncated` | 3.1 | a `.bed` file of the wrong size or start stops the run, status 2 | 0 |
 | `last_line` | 3.4 | the last line of a genotype file is read without its newline | 0 |
@@ -350,8 +374,8 @@ The key is synthetic and was written to be read by GEMMA without trouble, so the
 say little about real data; no public data have been run yet.
 
 Not corrected: `-loco` with a fileset (4.2, 5.1), the `NA` prefix of `BimbamKin` (3.3), and
-everything that gemma_fast refuses with status 2 (2.3, 2.6, 3.6, 5.6), which stays refused
+everything that gemma_fast refuses with status 2 (2.3, 2.6, 3.6, 5.6, 5.7), which stays refused
 in both modes.
 
 To be reported to GEMMA's maintainers (the mark `report` above; nothing is filed yet), the
-silent wrong results first: 5.3, 3.1, 3.2, 3.4, 5.4, 4.2 with 5.1, then 2.5.
+silent wrong results first: 5.3, 5.7, 3.1, 3.2, 3.4, 5.4, 4.2 with 5.1, then 2.5.

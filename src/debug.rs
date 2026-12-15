@@ -77,6 +77,15 @@ pub fn undefined(what: &str) -> ! {
     end(2);
 }
 
+/// Where the original reads memory it allocated and has not written: what it computes from
+/// there depends on what the heap held, so there is no result to follow.
+pub fn unwritten(what: &str) -> ! {
+    crate::par::check();
+    out::flush();
+    out::eline(&format!("gemma_fast: {what}: GEMMA reads memory it has not written here, and has no defined result"));
+    end(2);
+}
+
 /// What this port does not hold: a message and the status 2.
 pub fn not_ported(what: &str) -> ! {
     crate::par::check();

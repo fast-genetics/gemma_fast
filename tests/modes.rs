@@ -49,9 +49,13 @@ const CORRECTIONS: [&str; 7] = ["failed_fit", "sqrt_negative", "gsl_handler", "b
 /// say so). `lmm4_tiny_n2`: the estimate of lambda of the null model is at the lower end of
 /// its range, where the second derivative of the likelihood is positive, so the variance of
 /// the estimate is negative; GEMMA prints the root of its absolute value as `se(pve)`, the
-/// default mode prints `nan`.
+/// default mode prints `nan`. `lmm4_flat_n3`: the same in the null model of a trait without
+/// heritability (the case is in the key for another reason: the search for the ML lambda of
+/// one of its SNPs ends without a result in GEMMA, by rounding; the default mode must end so
+/// too, which it does by computing that SNP by GEMMA's own route).
 const CORRECTED: &[(&str, &str, &[&str])] = &[
     ("lmm4_tiny_n2", "sqrt_negative", &["## se(pve) in the null model =", "se(pve) ="]),
+    ("lmm4_flat_n3", "sqrt_negative", &["## se(pve) in the null model =", "se(pve) ="]),
 ];
 
 /// The lines of standard error by which a run says that a correction acted: (name, line).

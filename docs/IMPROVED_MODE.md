@@ -117,10 +117,10 @@ it was. `gemma_fast changes` marks them as corrections. Each is described in
 [GEMMA_NOTES.md](GEMMA_NOTES.md) under the number given, with GEMMA's source lines, an
 example and the test that shows it.
 
-| Name | What GEMMA does | What the default mode does | Runs of the key it changes (of 107) |
+| Name | What GEMMA does | What the default mode does | Runs of the key it changes (of 109) |
 |---|---|---|---:|
 | `failed_fit` (5.3) | PLINK files: a SNP whose restricted likelihood is not a number keeps the `beta` and `se` (`-lmm 1`) or the `p_wald` (`-lmm 4`) of the SNP before | `nan` in those fields | 0 |
-| `sqrt_negative` (5.4) | the root of the absolute value of a negative variance | `nan` for a variance of -0.001 or less | 1: `lmm4_tiny_n2`, `se(pve)` of the null model in the log and on standard output |
+| `sqrt_negative` (5.4) | the root of the absolute value of a negative variance | `nan` for a variance of -0.001 or less | 2: `lmm4_tiny_n2` and `lmm4_flat_n3`, `se(pve)` of the null model in the log and on standard output |
 | `gsl_handler` (5.5) | after a search of Brent's that ran out of steps, errors of GSL are ignored for the rest of the run | such an error stops the run, as it does before | 0 |
 | `bed_truncated` (3.1) | a `.bed` file that was cut short is read as far as it goes, the rest decoded from its last byte | the run stops with status 2 and the two sizes | 0 |
 | `last_line` (3.4) | the last SNP of a BIMBAM genotype file without a final newline is left out | it is read | 0 |
@@ -138,18 +138,20 @@ job; a job that stops has no log, and its message in the table of jobs is GEMMA'
 The counts are those of `tests/modes.rs` on the key, which is synthetic and holds no file
 with Windows line ends, no cut `.bed` file and no BIMBAM run of 20,000 SNPs (GEMMA writes
 nothing there, so there was nothing to store). They say that the corrections leave ordinary
-runs alone, not how often real data meet them: no public data have been run.
+runs alone, not how often real data meet them. The public campaign does: there
+`failed_fit` and `sqrt_negative` acted, the others did not
+([VALIDATION.md](VALIDATION.md#the-corrections-on-public-data)).
 
 ## What was measured
 
 ### The bundled key, both modes
 
-`tests/modes.rs` runs all 107 cases of the key in both modes, with every number of
+`tests/modes.rs` runs all 109 cases of the key in both modes, with every number of
 `.assoc.txt` written with 17 digits after the point (`GEMMA_FAST_TEST_DIGITS=17`, a switch
 for this comparison only; the numbers below are with the rule of "Where a test is
-ill-posed", which sends 20 of the key's tests of a SNP GEMMA's own route), and requires: the same exit status, standard output, standard
+ill-posed", which sends 4,233 of the key's 71,378 tests of a SNP GEMMA's own route), and requires: the same exit status, standard output, standard
 error and every other file byte for byte, but for the lines of a correction that acted and
-the fields it names (`CORRECTED` in the test: one case, `lmm4_tiny_n2`, where
+the fields it names (`CORRECTED` in the test: two cases, `lmm4_tiny_n2` and `lmm4_flat_n3`, where
 `sqrt_negative` makes `se(pve)` of the null model `nan`; a case that a correction changes
 and that is not listed there fails the test); the same log but for the line of the mode; in
 `.assoc.txt` the same header, rows, non-numeric fields, `nan` and infinite values, every
@@ -158,24 +160,28 @@ column. Result (all three changes on):
 
 | Column | Numbers | Differ at 17 digits | Largest relative difference | Bound in the test |
 |---|---:|---:|---:|---:|
-| `beta` (relative to `se`) | 94,103 | 67,584 | 3.0e-11 | 1e-5 |
-| `se` | 94,103 | 54,935 | 1.7e-11 | 1e-5 |
-| `logl_H1` | 70,646 | 19,828 | 9.3e-13 | 1e-9 |
-| `l_remle` | 70,300 | 21,454 | 3.3e-6 | 1e-4 |
-| `l_mle` | 49,396 | 19,946 | 1.1e-6 | 1e-4 |
-| `p_wald` | 117,213 | 29,631 | 1.9e-11 | 1e-4 |
-| `p_lrt` | 95,856 | 15,069 | 3.6e-10 | 1e-4 |
-| `p_score` | 95,510 | 43,440 | 2.8e-11 | 1e-4 |
+| `beta` (relative to `se`) | 94,143 | 63,522 | 1.1e-11 | 1e-5 |
+| `se` | 94,143 | 51,358 | 6.6e-12 | 1e-5 |
+| `logl_H1` | 70,685 | 17,526 | 3.9e-11 | 1e-9 |
+| `l_remle` | 70,340 | 18,916 | 1.2e-10 | 1e-4 |
+| `l_mle` | 49,435 | 16,619 | 4.3e-11 | 1e-4 |
+| `p_wald` | 117,252 | 26,933 | 1.3e-11 | 1e-4 |
+| `p_lrt` | 95,895 | 13,196 | 5.8e-8 | 1e-4 |
+| `p_score` | 95,550 | 40,465 | 5.6e-9 | 1e-4 |
 | every other column, the relationship matrices, the eigendecompositions, the multivariate model, the linear model | | 0 | 0 | 0 |
 
-37 of the 107 cases have an `.assoc.txt` that differs at 17 digits. With GEMMA's six digits
-3 cases differ, and only in lambda: 18 values of `l_mle` and 15 of `l_remle`. No discrete
+38 of the 109 cases have an `.assoc.txt` that differs at 17 digits. With GEMMA's six digits
+1 case differs (`lmm4_flat_n3`: six values of `p_lrt` near 1, which is a difference of two
+likelihoods that nearly cancel). No discrete
 difference: no p-value crosses 5e-8 or 0.05, no row, SNP,
-`nan` or status differs, and no lambda differs by more than the search's tolerance (a
-different optimum would show as a difference of order 1 there). The largest differences of
-lambda are at values near `l_min` (1e-5), where the likelihood is nearly flat in lambda.
+`nan` or status differs, and no lambda differs by more than 1.2e-10 relative. Before the
+rule on Newton's steps ("Where a test is ill-posed", item 5) the lambdas of the set `wide`
+differed by up to 1e-5, the tolerance of GEMMA's search, at values near `l_min` where the
+likelihood is nearly flat in lambda; those SNPs now go GEMMA's route. On public data, where
+such SNPs are many, the differences are larger than in the key: see
+[VALIDATION.md](VALIDATION.md#the-two-modes-on-public-data).
 
-Each change alone (`GEMMA_FAST_MODES_OFF`): `lmm_sums` without `lmm_logdet` gives the same
+Each change alone (`GEMMA_FAST_MODES_OFF`; measured before the rule on Newton's steps, on 107 cases): `lmm_sums` without `lmm_logdet` gives the same
 counts but for `logl_H1` (19,925 numbers differ, largest 9.2e-13) and `p_lrt` (15,169,
 largest 4.8e-10); `lmm_logdet` on top of it moves those two columns within the same bounds.
 `kin_sym` changes nothing in the key: every relationship matrix of the key, and the
@@ -278,10 +284,31 @@ only if all of this holds:
 4. **The ends of the range.** Every iterate of Newton's method is inside
    `l_min (1 + 1e-6)` to `l_max (1 - 1e-6)`: GEMMA's search gives `nan` when an iterate
    leaves the range.
-5. **Ties.** Where two candidates for the optimum are compared (the roots of two intervals,
+5. **The steps of Newton's method.** GEMMA's search ends when two iterates of Newton's
+   method are within 1e-5 (relative) of each other, and gives `nan` when they are not after
+   100 steps. The first derivative of the likelihood is a difference of sums divided by
+   lambda, so near its root it is known to about 1e-12 n / lambda (n the people analysed);
+   divided by the second derivative, that is what rounding moves a step by. It must be at
+   most a hundredth of the 1e-5 that ends the search, and no step may be within it of that
+   end. Where the likelihood is flat in lambda (a trait of which the relationship matrix
+   explains nothing, a root near `l_min`) it is not: the iterates wander by rounding, and
+   whether two of them happen to come within 1e-5 before the hundredth step is chance.
+   This check was added after the public campaign found such SNPs (below).
+6. **The sign inside an interval.** At every point Brent's method asks for inside an
+   interval, the first derivative is above 1e-10 times the sum of the absolute values of
+   its two terms (its rounding is near 1e-14 of that sum): the sign there chooses the half
+   of the interval in which the search goes on. Brent's method ends when its interval is
+   within a tenth of the root, and until then it can land on a root to the last digit, where
+   the sign is chance. With one root in the interval that changes nothing that is written;
+   with three it does. This check was added after the public campaign found such SNPs
+   (below): a derivative that crossed 0 at lambda 0.1023, 0.1060 and 0.3865, all inside one
+   interval of the grid, with likelihoods 1e-5 (relative) apart; GEMMA's search
+   took a rounded derivative at the first root for negative and ended there, the default
+   mode's took it for positive and went on to the third, which has the higher likelihood.
+7. **Ties.** Where two candidates for the optimum are compared (the roots of two intervals,
    a root and an end of the range, the two ends), their likelihoods differ by more than
    1e-11 relative, or their lambdas are within 1e-3 relative of each other.
-6. **Nothing carried, written or stopped.** The trial meets no place where GEMMA warns,
+8. **Nothing carried, written or stopped.** The trial meets no place where GEMMA warns,
    stops, or reads or changes what it carries from one SNP to the next: an error of GSL
    (asked of the state of GSL's handler), a search of Brent's that fails or runs out of
    steps, a correction that acts.
@@ -298,7 +325,7 @@ sums in an order the program fixes, so the rule decides alike on the plain path,
 number of threads, with the AVX2 and the portable kernels, in a run of its own and as a job
 of `gemma_fast batch` (`tests/fast.rs`, `tests/batch.rs`). The code is `well_posed` and
 `run` of `src/improved/lmm1.rs`; the thresholds are the constants `PIVOT_MIN`, `DEV1_MIN`,
-`EDGE_MIN`, `TIE_MIN` and `TIE_APART` there.
+`EDGE_MIN`, `BRENT_MIN`, `NEWTON_NOISE`, `NEWTON_CLEAR`, `TIE_MIN` and `TIE_APART` there.
 
 **The evidence.** The exact mode against the default mode with every correction off
 (`GEMMA_FAST_OFF=failed_fit,sqrt_negative,gsl_handler,bed_truncated,last_line,na_cr,lmm_multiple_20000`;
@@ -323,23 +350,63 @@ fresh ones, whose seeds it prints (`GEMMA_FAST_PARTING_COHORTS=N` runs N fresh o
 random cohort to the same, on the plain path and on four threads, also with Brent's search
 held to one step, where nearly every SNP alternates between the two routes.
 
-**The cost.** A SNP sent GEMMA's route costs what it costs in the exact mode.
-`GEMMA_FAST_TEST_ROUTES=1` (for measurements) counts them:
+**What the public campaign found.** The rule first had no items 5 and 6. On public data
+([VALIDATION.md](VALIDATION.md#what-the-campaign-found)) the modes then differed discretely,
+with the corrections off, in two cases.
+
+* `g22_lmm1_own` (449 people, 183,388 SNPs of chromosome 22, the relationship matrix of
+  those same SNPs, a trait of which that matrix explains nothing). In 4 rows GEMMA and the
+  exact mode write `nan` for `logl_H1`, `l_remle` and `p_wald`, because Newton's iterates
+  wander near a lambda of 3e-5 and do not come within 1e-5 of each other in 100 steps; the
+  default mode's iterates, with sums in another order, met the test by chance after 10
+  steps, and it wrote a fit. A search over synthetic cohorts of unrelated people (seeds
+  100 to 499 of `validation/key/make_data.py`, 100 people, 3,000 SNPs, 8 traits, `-lmm 1`
+  and `4`) found the same in one more SNP, which is now the key's case `lmm4_flat_n3` (set
+  `flat`). Item 5 is the check for it.
+* `gb_batch20` (449 people, 47,601 SNPs, 20 traits): 2 rows of one trait had another
+  optimum of lambda, as item 6 tells. The comparison of the campaign did not count a
+  lambda that is far off as discrete at first; it does now (two values more than 1e-3
+  apart). Searches over about 650 synthetic cohorts (40 to 200 people, unrelated and in
+  families) found no such row, so the key has no case of it.
+
+With both items the public campaign has no discrete difference in 25.7 million tests of a
+SNP, and neither have the key and the synthetic searches run again.
+
+**The cost.** A SNP sent GEMMA's route costs what it costs in the exact mode, and the trial
+before it is lost. `GEMMA_FAST_TEST_ROUTES=1` (for measurements) counts them:
 
 | Data | Tests of SNPs | By GEMMA's route | Why |
 |---|---:|---:|---|
-| the bundled key, every run of the tests of one trait | 71,338 | 20 | ties: a likelihood that is flat between `l_min` and a root near it (set `wide`) |
-| simulated cohort, 1,000 people, 20,000 SNPs (`make_bench_data.py`, seed 7), `-lmm 4` | 20,000 | 0 | |
-| simulated cohort, 3,000 people, 4,000 SNPs (seed 5), `-lmm 4` | 4,000 | 0 | |
+| the bundled key, every run of the tests of one trait | 71,378 | 4,233 | Brent's search 3,030, Newton's steps 1,203: nearly all in the set `wide` (60 people), 8% of its tests |
+| public campaign, 1,940 mice, 25 cases | 353,247 | 0 | |
+| public campaign, 449 people, 21 cases | 25,386,941 | 551,962 (2.2%) | the grid 230,548, Newton's steps 172,033, Brent's search 149,381 |
+| of those: the whole genome, `-lmm 4` with covariates (`gg_lmm4_c`) | 6,671,528 | 180 | |
+| of those: the whole genome, `-lmm 1` without covariates (`gg_lmm1`) | 6,671,528 | 31,320 (0.5%) | |
+| of those: a trait of the MHC on chromosome 6, `-lmm 1` (`g6_lmm1_n102`) | 786,418 | 117,543 (15%) | the grid 110,006 |
+| of those: chromosome 22 with the matrix of its own SNPs (`g22_lmm1_own`) | 183,388 | 23,231 (13%) | |
+| of those: chromosome 22, a trait without heritability, standardised matrix (`g22_lmm4_s_n50`) | 183,388 | 45,083 (25%) | Brent's search 34,190 |
+| simulated cohort, 1,000 people, 20,000 SNPs (`make_bench_data.py`, seed 7), `-lmm 4`, before items 5 and 6 | 20,000 | 0 | |
+| simulated cohort, 3,000 people, 4,000 SNPs (seed 5), `-lmm 4`, before items 5 and 6 | 4,000 | 0 | |
 
-`-lmm 4` on the cohort of 1,000 people, one thread, two runs each on one machine: 4.92 and
-4.61 CPU seconds before the rule, 4.95 and 4.53 with it (the search and the tests: 2.80 and
-2.58 s before, 2.84 and 2.56 s with it); the two tables are the same bytes. The checks of
-the rule are a few comparisons per lambda.
+Where the relationship matrix explains something of the trait (the mice, the simulated
+cohorts) no SNP or nearly none goes GEMMA's route. Where it explains nothing (many of the
+expression traits of the 449 people) the likelihood is flat in lambda for many SNPs, and
+those go GEMMA's route: the default mode then gains less over the exact mode, and in the
+worst case of the campaign (`g22_lmm4_s_n50`, a quarter of the SNPs) it needed 20.8 CPU
+seconds where the exact mode needed 19.5 and GEMMA 48.3
+([BENCHMARKS.md](BENCHMARKS.md#where-gemma-is-as-good-or-better)). It writes what GEMMA
+writes for those SNPs.
 
-The 20 SNPs of the key that now go GEMMA's route were those with the largest differences of
-lambda between the modes: the largest relative difference of `l_mle` in the key fell from
-1.0e-5 to 1.1e-6, of `l_remle` from 5.8e-6 to 3.3e-6 ("What was measured").
+Item 6 sends a SNP GEMMA's route whenever Brent's method lands on a root to the last
+digit, also where the interval holds that root alone and the outcome would have been the
+same; telling the two apart would need the roots, which is what the search is for. On the
+simulated cohorts of the benchmark the CPU time of the tests of one trait was the same
+with and without item 6 (eight cohorts, within 6% either way).
+
+`-lmm 4` on the simulated cohort of 1,000 people, one thread, two runs each on one machine,
+measured when the rule had its items 1 to 4, 7 and 8: 4.92 and 4.61 CPU seconds before the
+rule, 4.95 and 4.53 with it; the two tables are the same bytes. The checks of the rule are
+a few comparisons per lambda.
 
 **What it costs where the data are ill-posed throughout.** If the covariates themselves are
 collinear to within 1e-8 (a covariate with a spread of less than a ten-thousandth of its
@@ -347,17 +414,30 @@ mean beside the intercept, say), or the phenotype is fitted by the covariates to
 precision, every SNP fails the first check and the whole run goes GEMMA's route: GEMMA's
 outcome at the exact mode's speed.
 
-**What remains.** The rule is a set of margins, not a proof. The two routes take the same
-decisions as long as differences of a few last bits do not grow past the margins (1e-8 of a
-pivot, 1e-8 of a derivative, 1e-6 of the range, 1e-11 of a likelihood). Decisions inside
-Brent's and Newton's iterations (which point comes next, whether one more step is taken)
-are not guarded one by one: they end in the same root within the tolerance of the search,
-which is the difference of the last digits that the bounds allow. No run with a discrete
-difference was found after the rule (13,800 runs per mode above, the key, the simulated
-cohorts); none is known. The rule covers the tests of one trait, the only place where a
-speed-up of the default mode forms sums that a test of GEMMA branches on; `kin_sym` changes
-no discrete result by itself, but a relationship matrix that differs in a tenth digit is
-another input to whatever reads it.
+**What remains.** The rule is a set of margins, not a proof, and the public campaign showed
+it twice: two decisions that were not guarded (whether Newton's hundredth step is reached,
+which half of an interval Brent's method goes on in) parted the modes in 6 rows of 25
+million, and the second had been named here as one that could not. The two routes take the
+same decisions as long as differences of a few last bits do not grow past the margins
+(1e-8 of a pivot, 1e-8 of a derivative at the grid and 1e-10 inside an interval, 1e-6 of
+the range, 1e-11 of a likelihood, a hundredth of the tolerance of Newton's steps, where
+the estimate of what rounding moves a step by, 1e-12 n / lambda over the second
+derivative, is itself a margin: `NEWTON_NOISE`, `NEWTON_CLEAR`). What is still not
+guarded one by one: the size of a step of Brent's method (only its sign decisions are),
+and whether its interval has come within a tenth of the root, which ends it. No run with a
+discrete difference is known with the rule as it is: the public campaign, the key, the
+simulated cohorts of the benchmark, the synthetic searches; the 13,800 runs per mode of
+the random cohorts above were made before items 5 and 6, which only send more SNPs GEMMA's
+route. A campaign on other data could find a third decision. The rule covers the tests of
+one trait, the only place where a speed-up of the default mode forms sums that a test of
+GEMMA branches on. `kin_sym` changes no discrete result by itself, but a relationship
+matrix that differs in a tenth digit is another input to whatever reads it, and the
+multivariate model amplifies it: on the mice, three traits tested with the default mode's
+own matrix differ from the same run on the exact mode's matrix in 10,688 of 10,763 rows as
+printed, by up to 2e-3 relative in `p_wald` and 2e-2 in a `Vbeta` (the matrices differ in
+the last printed digit of 10 of 3.8 million elements, by at most 2.5e-12 of the largest). With the exact mode's
+matrix the default mode writes the exact mode's bytes there. Whether `kin_sym` is worth
+that is the maintainers' decision.
 
 ## What the changes do not do
 

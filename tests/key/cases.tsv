@@ -107,3 +107,6 @@ err_no_pheno_col	-bfile data/small -n 9 -gk 1
 err_unknown_option	-bfile data/small -gk 1 -nosuchoption
 err_loco_no_anno	-g data/small.geno.txt -p data/small.pheno.txt -gk 1 -loco 2
 err_loco_no_anno_plink	-bfile data/small -gk 1 -loco 2
+# a likelihood that is flat in lambda: Newton's search for it wanders by rounding (found in the public campaign)
+gk1_flat	-bfile data/flat -gk 1
+lmm4_flat_n3	-bfile data/flat -n 3 -k output/gk1_flat.cXX.txt -lmm 4 -snps data/flat.snps.txt
