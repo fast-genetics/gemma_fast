@@ -50,19 +50,76 @@ pub const M_LMM9: i32 = 9;
 /// statement that puts the handler back is then skipped, and since the next call saves the
 /// handler that is in place (none), GSL's errors are ignored for the rest of the run.
 static GSL_HANDLER_OFF: AtomicBool = AtomicBool::new(false);
+/// With the correction `gsl_handler` of the default mode the handler is put back at that
+/// `break`, and this remembers that GEMMA's would be off: an error of GSL that stops the run
+/// from here on is one that GEMMA ignores, and the run says so.
+static GSL_HANDLER_WOULD_BE_OFF: AtomicBool = AtomicBool::new(false);
 
-/// Whether GSL's errors are ignored from here on (see the note on `calc_lambda`).
-pub fn gsl_handler_is_off() -> bool { GSL_HANDLER_OFF.load(Ordering::Relaxed) }
+/// The steps Brent's method has in `CalcLambda`: 100. `GEMMA_FAST_TEST_BRENT_STEPS=N` (for
+/// the tests of the correction `gsl_handler` only) gives it `N`, so that a search runs out of
+/// steps: no input is known on which it does so within 100.
+pub(crate) fn brent_steps() -> u32 {
+    static N: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *N.get_or_init(|| std::env::var("GEMMA_FAST_TEST_BRENT_STEPS").ok().and_then(|v| v.parse().ok()).filter(|&n| n >= 1).unwrap_or(100))
+}
+
+/// The state of the handler: whether it is off, and whether GEMMA's would be (see above).
+pub type GslHandler = (bool, bool);
+
+/// The state of the handler, for a caller that keeps one per trait (`lmm_stream.rs`).
+pub fn gsl_handler_state() -> GslHandler { crate::par::check(); (GSL_HANDLER_OFF.load(Ordering::Relaxed), GSL_HANDLER_WOULD_BE_OFF.load(Ordering::Relaxed)) }
 /// For a caller that runs several analyses in one process: the state of a fresh program.
-pub fn gsl_handler_reset() { GSL_HANDLER_OFF.store(false, Ordering::Relaxed) }
+pub fn gsl_handler_reset() { gsl_handler_set((false, false)) }
+/// Not GEMMA's: sets the state of the handler (`lmm_stream.rs` keeps one per trait).
+pub(crate) fn gsl_handler_set(state: GslHandler) { GSL_HANDLER_OFF.store(state.0, Ordering::Relaxed); GSL_HANDLER_WOULD_BE_OFF.store(state.1, Ordering::Relaxed); }
+/// The `break` of `CalcLambda` after Brent's solver ran out of steps: GEMMA's handler stays
+/// off; with the correction `gsl_handler` it is put back, as the statement after the loop
+/// would have done.
+pub(crate) fn gsl_handler_set_off() {
+    crate::par::check();
+    if crate::changes::on("gsl_handler") { GSL_HANDLER_WOULD_BE_OFF.store(true, Ordering::Relaxed); } else { GSL_HANDLER_OFF.store(true, Ordering::Relaxed); }
+}
+/// Asked where GSL has reported an error: whether it is ignored (the handler is off). Where
+/// it is not, and GEMMA's handler would be off, the stop that follows is the correction's,
+/// and is noted.
+pub fn gsl_handler_is_off() -> bool {
+    crate::par::check();
+    if GSL_HANDLER_OFF.load(Ordering::Relaxed) { return true; }
+    if GSL_HANDLER_WOULD_BE_OFF.load(Ordering::Relaxed) { crate::changes::note("gsl_handler", 1); }
+    false
+}
+
+/// The correction `failed_fit` of the default mode, for `AnalyzePlink`. The search for the
+/// REML lambda of this SNP gave a likelihood that is not a number, so the Wald test did not
+/// run, and `st` still holds what the SNP before left: with `-lmm 1` its `beta`, `se` and
+/// `p_wald`, with `-lmm 4` its `p_wald` (`beta` and `se` are this SNP's, from the score
+/// test). What this SNP did not compute becomes `nan`. Returns what was there, where the
+/// correction is on.
+pub(crate) fn failed_fit_unset(a_mode: i32, st: &mut SumStat) -> Option<[f64; 3]> {
+    if !crate::changes::on("failed_fit") { return None; }
+    let before = [st.beta, st.se, st.p_wald];
+    if a_mode == M_LMM1 { st.beta = f64::NAN; st.se = f64::NAN; }
+    st.p_wald = f64::NAN;
+    Some(before)
+}
+
+/// After the tests of the SNP: the note of `failed_fit`, where it changed what is written.
+/// With `-lmm 1` that is `beta` and `se` (GEMMA writes `nan` for `p_wald` itself); with
+/// `-lmm 4` it is `p_wald`, unless the search for the ML lambda failed too, where GEMMA
+/// itself writes `nan`.
+pub(crate) fn failed_fit_note(a_mode: i32, before: Option<[f64; 3]>, st: &SumStat) {
+    let Some([beta, se, p_wald]) = before else { return };
+    let changed = if a_mode == M_LMM1 { !(beta.is_nan() && se.is_nan()) } else { !st.logl_h1.is_nan() && !p_wald.is_nan() };
+    if changed { crate::changes::note("failed_fit", 1); }
+}
 
 /// An error inside a distribution function reaches GEMMA's handler, unless the handler is
 /// off. The reason, file and line of GSL's own message are not reproduced: `what` names the
 /// call instead.
-fn gsl_error(what: &str, e: fast_gsl::v26::Errors) {
+pub(crate) fn gsl_error(what: &str, e: fast_gsl::v26::Errors) {
     if e.calls > 0 && !gsl_handler_is_off() {
         let code = e.first.map(|s| s.code()).unwrap_or(-1);
-        eprintln!("GSL ERROR: {what} errno {code}");
+        out::eline(&format!("GSL ERROR: {what} errno {code}"));
         debug::raise_sigint();
     }
 }
@@ -72,7 +129,7 @@ fn gsl_error(what: &str, e: fast_gsl::v26::Errors) {
 
 /// `safe_log` of mathfunc.cpp (its check is active only with `-check` or `-debug`).
 #[inline]
-fn safe_log(d: f64) -> f64 { d.glibc_ln() }
+pub(crate) fn safe_log(d: f64) -> f64 { d.glibc_ln() }
 
 /// `GetabIndex` of param.cpp: the place of the pair (a, b), counted from 1, in the upper
 /// triangle of an (n_cvt + 2) x (n_cvt + 2) matrix stored by rows.
@@ -149,7 +206,7 @@ pub struct SumStat {
 /// `v_temp = l * eval` (dscal), `Hi_eval = 1` (or `v_temp` when `e_mode` is not 0),
 /// `v_temp += 1`, `Hi_eval /= v_temp`: the opening of every function below. Returns
 /// (`Hi_eval`, `v_temp`).
-fn hi_eval(l: f64, eval: &[f64], e_mode: usize) -> (Vec<f64>, Vec<f64>) {
+pub(crate) fn hi_eval(l: f64, eval: &[f64], e_mode: usize) -> (Vec<f64>, Vec<f64>) {
     let mut v_temp = eval.to_vec();
     vector_scale(&mut v_temp, l);
     let mut hi = if e_mode == 0 { vec![1.0; eval.len()] } else { v_temp.clone() };
@@ -160,7 +217,7 @@ fn hi_eval(l: f64, eval: &[f64], e_mode: usize) -> (Vec<f64>, Vec<f64>) {
 
 /// `gsl_blas_ddot` of a vector and the column `j` of a matrix.
 #[inline]
-fn ddot_col(v: &[f64], m: &Mat, j: usize) -> f64 { blas::ddot(v.len(), v, 1, &m.data[j..], m.tda()) }
+pub(crate) fn ddot_col(v: &[f64], m: &Mat, j: usize) -> f64 { blas::ddot(v.len(), v, 1, &m.data[j..], m.tda()) }
 
 /// `CalcPab`.
 pub fn calc_pab(n_cvt: usize, e_mode: usize, hi_eval: &[f64], uab: &Mat, unused: &[f64], pab: &mut Mat) {
@@ -267,14 +324,14 @@ pub fn calc_pppab(n_cvt: usize, e_mode: usize, hihihi_eval: &[f64], uab: &Mat, u
 }
 
 #[inline]
-fn n_index_of(n_cvt: usize) -> usize { (n_cvt + 2 + 1) * (n_cvt + 2) / 2 }
+pub(crate) fn n_index_of(n_cvt: usize) -> usize { (n_cvt + 2 + 1) * (n_cvt + 2) / 2 }
 
 /// What the derivative functions share: `Hi_eval`, its square and cube, the two traces.
-struct Powers { hi: Vec<f64>, hihi: Vec<f64>, hihihi: Vec<f64>, trace_hi: f64, trace_hihi: f64 }
+pub(crate) struct Powers { pub(crate) hi: Vec<f64>, pub(crate) hihi: Vec<f64>, hihihi: Vec<f64>, pub(crate) trace_hi: f64, trace_hihi: f64 }
 
 /// The opening of `LogL_dev2`, `LogL_dev12`, `LogRL_dev2`, `LogRL_dev12` (with `cube`) and of
 /// `LogL_dev1`, `LogRL_dev1` (without: the cube and the second trace are then not computed).
-fn powers(l: f64, p: &FuncParam, cube: bool) -> Powers {
+pub(crate) fn powers(l: f64, p: &FuncParam, cube: bool) -> Powers {
     let ni_test = p.ni_test;
     let (hi, mut v_temp) = hi_eval(l, p.eval, p.e_mode);
     let mut hihi = hi.clone();
@@ -607,7 +664,8 @@ pub fn calc_lambda(func_name: u8, params: &FuncParam, l_min: f64, l_max: f64, n_
                 iter += 1;
                 status = s_f.iterate(dev1);
                 if status != Status::Success && status != Status::Continue {
-                    eprintln!("**** WARNING: Brent did not converge");
+                    crate::par::check();
+                    out::eline("**** WARNING: Brent did not converge");
                     break;
                 }
                 l = s_f.root();
@@ -615,11 +673,11 @@ pub fn calc_lambda(func_name: u8, params: &FuncParam, l_min: f64, l_max: f64, n_
                 lambda_h = s_f.x_upper();
                 status = test_interval(lambda_l, lambda_h, 0.0, 1e-1);
                 if status != Status::Success && status != Status::Continue { break; }
-                if !(status == Status::Continue && iter < MAX_ITER) { break; }
+                if !(status == Status::Continue && iter < brent_steps()) { break; }
             }
             if status == Status::Continue {
                 // the original breaks here, before gsl_set_error_handler(handler)
-                GSL_HANDLER_OFF.store(true, Ordering::Relaxed);
+                gsl_handler_set_off();
                 break;
             }
             let mut iter2 = 0u32;
@@ -849,7 +907,12 @@ impl Lmm {
         if !(utxlarge.size1 == u.size2 && xlarge.size1 == u.size1) {
             debug::fail_msg("Range error in dgemm");
         }
-        fast_dgemm(b'T', b'N', 1.0, utxlarge.size1, l, u.size1, &u.data, u.tda(), &xlarge.data, xlarge.tda(), 0.0, &mut utxlarge.data, utxlarge.size2);
+        // fast_dgemm of fastblas.cpp: its checks, then the product (in column blocks on the fast path)
+        let (m, n, k) = (utxlarge.size1, l, u.size1);
+        if m == 0 { enforce_fail("M>0", "src/fastblas.cpp", 193, "fast_cblas_dgemm"); }
+        if n == 0 { enforce_fail("N>0", "src/fastblas.cpp", 194, "fast_cblas_dgemm"); }
+        if k == 0 { enforce_fail("K>0", "src/fastblas.cpp", 195, "fast_cblas_dgemm"); }
+        crate::par::dgemm(b'T', b'N', m, n, k, 1.0, &u.data, u.tda(), &xlarge.data, xlarge.tda(), 0.0, &mut utxlarge.data, utxlarge.size2);
         self.time_utx += minutes(t0);
     }
 
@@ -863,6 +926,7 @@ impl Lmm {
     /// in which the number of SNPs tested is 0 or a multiple of 20,000.
     #[allow(clippy::too_many_arguments)]
     pub fn analyze(&mut self, fetch_snp: &mut dyn FnMut(usize) -> (String, Vec<f64>), u: &Mat, eval: &[f64], utw: &Mat, uty: &[f64], _w: &Mat, _y: &[f64], gwasnps: &BTreeSet<String>) {
+        if !crate::par::plain() { return crate::lmm_stream::single_generic(self, fetch_snp, u, eval, utw, uty, gwasnps); }
         let process_gwasnps = !gwasnps.is_empty();
         let n_cvt = self.n_cvt;
         let n_index = n_index_of(n_cvt);
@@ -883,8 +947,8 @@ impl Lmm {
         let num_snps = self.indicator_snp.len();
         if num_snps == 0 { enforce_fail("Zero SNPs to process - data corrupt?", "src/lmm.cpp", 1562, "Analyze"); }
         if num_snps < 50 {
-            eprintln!("{num_snps} SNPs");
-            eprintln!("**** WARNING: very few SNPs processed");
+            out::eline(&format!("{num_snps} SNPs"));
+            out::eline("**** WARNING: very few SNPs processed");
         }
         let progress_step = if num_snps / 50 > self.d_pace { num_snps / 50 } else { self.d_pace };
 
@@ -921,7 +985,9 @@ impl Lmm {
                 self.batch_compute(msize, u, eval, utw, uty, &mut xlarge, &mut utxlarge, &mut utx, &mut uab, &ab);
             }
         }
-        self.batch_compute(c % msize, u, eval, utw, uty, &mut xlarge, &mut utxlarge, &mut utx, &mut uab, &ab);
+        // (the correction `lmm_multiple_20000` of the default mode skips the block without a SNP)
+        if c % msize == 0 && crate::changes::on("lmm_multiple_20000") { crate::changes::note("lmm_multiple_20000", c as u64); }
+        else { self.batch_compute(c % msize, u, eval, utw, uty, &mut xlarge, &mut utxlarge, &mut utx, &mut uab, &ab); }
         progress_bar((num_snps - 1) as f64, (num_snps - 1) as f64);
         out::endl();
     }
@@ -931,32 +997,72 @@ impl Lmm {
     fn batch_compute(&mut self, l: usize, u: &Mat, eval: &[f64], utw: &Mat, uty: &[f64], xlarge: &mut Mat, utxlarge: &mut Mat, utx: &mut [f64], uab: &mut Mat, ab: &[f64]) {
         self.utx_batch(u, xlarge, utxlarge, l);
         for v in xlarge.data.iter_mut() { *v = 0.0; }
-        let (ni_test, n_cvt, a_mode) = (self.ni_test, self.n_cvt, self.a_mode);
+        let (ni_test, n_cvt) = (self.ni_test, self.n_cvt);
+        // the default mode's route (`improved::lmm1`); the fast path is `lmm_stream`
+        if l > 0 && crate::changes::on("lmm_sums") {
+            crate::improved::lmm1::tests(self, l, eval, utw, uty, utxlarge, None);
+            return;
+        }
         for i in 0..l {
             for (r, v) in utx.iter_mut().enumerate() { *v = utxlarge.get(r, i); }
             calc_uab_x(utw, uty, utx, uab);
             let t0 = std::time::Instant::now();
             let param1 = FuncParam { calc_null: false, ni_test, n_cvt, eval, uab, ab, e_mode: 0 };
-            let (mut lambda_mle, mut lambda_remle, mut beta, mut se, mut p_wald) = (0.0, 0.0, 0.0, 0.0, 0.0);
-            let (mut p_lrt, mut p_score) = (0.0, 0.0);
-            let mut logl_h1 = 0.0;
-            // 3 is before 1
-            if a_mode == M_LMM3 || a_mode == M_LMM4 || a_mode == M_LMM9 {
-                (beta, se, p_score) = self.calc_rl_score(self.l_mle_null, &param1);
-            }
-            if a_mode == M_LMM1 || a_mode == M_LMM4 {
-                (lambda_remle, logl_h1) = calc_lambda(b'R', &param1, self.l_min, self.l_max, self.n_region);
-                (beta, se, p_wald) = self.calc_rl_wald(lambda_remle, &param1);
-            }
-            if a_mode == M_LMM2 || a_mode == M_LMM4 || a_mode == M_LMM9 {
-                (lambda_mle, logl_h1) = calc_lambda(b'L', &param1, self.l_min, self.l_max, self.n_region);
-                let (p, e) = cdf::chisq_q_e(2.0 * (logl_h1 - self.logl_mle_h0), 1.0);
-                gsl_error("gsl_cdf_chisq_Q in Analyze", e);
-                p_lrt = p;
-            }
+            let st = self.bimbam_snp(&param1);
             self.time_opt += minutes(t0);
-            self.sum_stat.push(SumStat { beta, se, lambda_remle, lambda_mle, p_wald, p_lrt, p_score, logl_h1 });
+            self.sum_stat.push(st);
         }
+    }
+
+    /// The tests of one SNP in `LMM::Analyze` (BIMBAM input): every result starts at 0.
+    pub(crate) fn bimbam_snp(&self, param1: &FuncParam) -> SumStat {
+        let a_mode = self.a_mode;
+        let (mut lambda_mle, mut lambda_remle, mut beta, mut se, mut p_wald) = (0.0, 0.0, 0.0, 0.0, 0.0);
+        let (mut p_lrt, mut p_score) = (0.0, 0.0);
+        let mut logl_h1 = 0.0;
+        // 3 is before 1
+        if a_mode == M_LMM3 || a_mode == M_LMM4 || a_mode == M_LMM9 {
+            (beta, se, p_score) = self.calc_rl_score(self.l_mle_null, param1);
+        }
+        if a_mode == M_LMM1 || a_mode == M_LMM4 {
+            (lambda_remle, logl_h1) = calc_lambda(b'R', param1, self.l_min, self.l_max, self.n_region);
+            (beta, se, p_wald) = self.calc_rl_wald(lambda_remle, param1);
+        }
+        if a_mode == M_LMM2 || a_mode == M_LMM4 || a_mode == M_LMM9 {
+            (lambda_mle, logl_h1) = calc_lambda(b'L', param1, self.l_min, self.l_max, self.n_region);
+            let (p, e) = cdf::chisq_q_e(2.0 * (logl_h1 - self.logl_mle_h0), 1.0);
+            gsl_error("gsl_cdf_chisq_Q in Analyze", e);
+            p_lrt = p;
+        }
+        SumStat { beta, se, lambda_remle, lambda_mle, p_wald, p_lrt, p_score, logl_h1 }
+    }
+
+    /// The tests of one SNP in `LMM::AnalyzePlink`. `st` holds the eight results as the SNP
+    /// before left them (the original declares them before its loop): what the mode does
+    /// not compute, and what a failed fit does not set, stays.
+    pub(crate) fn plink_snp(&self, param1: &FuncParam, st: &mut SumStat) {
+        let a_mode = self.a_mode;
+        let mut unset = None;
+        // 3 is before 1, for beta
+        if a_mode == M_LMM3 || a_mode == M_LMM4 || a_mode == M_LMM9 {
+            (st.beta, st.se, st.p_score) = self.calc_rl_score(self.l_mle_null, param1);
+        }
+        if a_mode == M_LMM1 || a_mode == M_LMM4 {
+            (st.lambda_remle, st.logl_h1) = calc_lambda(b'R', param1, self.l_min, self.l_max, self.n_region);
+            if !st.logl_h1.is_nan() { (st.beta, st.se, st.p_wald) = self.calc_rl_wald(st.lambda_remle, param1); }
+            else { unset = failed_fit_unset(a_mode, st); }
+        }
+        if a_mode == M_LMM2 || a_mode == M_LMM4 || a_mode == M_LMM9 {
+            (st.lambda_mle, st.logl_h1) = calc_lambda(b'L', param1, self.l_min, self.l_max, self.n_region);
+            let (p, e) = cdf::chisq_q_e(2.0 * (st.logl_h1 - self.logl_mle_h0), 1.0);
+            gsl_error("gsl_cdf_chisq_Q in AnalyzePlink", e);
+            st.p_lrt = p;
+        }
+        if st.logl_h1.is_nan() {
+            st.p_lrt = st.logl_h1;
+            st.p_wald = st.p_lrt;
+        }
+        failed_fit_note(a_mode, unset, st);
     }
 
     /// `LMM::AnalyzeBimbam`: the tests for the SNPs of the BIMBAM mean genotype file
@@ -964,8 +1070,7 @@ impl Lmm {
     #[allow(clippy::too_many_arguments)]
     pub fn analyze_bimbam(&mut self, u: &Mat, eval: &[f64], utw: &Mat, uty: &[f64], w: &Mat, y: &[f64], gwasnps: &BTreeSet<String>) {
         // an `igzstream`: a file that is not there reads as an empty one
-        let buf = crate::io::open_igzstream(&self.file_geno);
-        let mut r: &[u8] = &buf;
+        let mut r = crate::io::open_igz_reader(&self.file_geno);
         self.analyze_bimbam_from(&mut r, u, eval, utw, uty, w, y, gwasnps)
     }
 
@@ -974,33 +1079,7 @@ impl Lmm {
     /// missing genotype, everything else is read with `atof`.
     #[allow(clippy::too_many_arguments)]
     pub fn analyze_bimbam_from(&mut self, infile: &mut dyn BufRead, u: &Mat, eval: &[f64], utw: &Mat, uty: &[f64], w: &Mat, y: &[f64], gwasnps: &BTreeSet<String>) {
-        let mut prev_line = 0usize;
-        let ni_total = self.ni_total;
-        let file_geno = self.file_geno.clone();
-        let mut line: Vec<u8> = Vec::new();
-        let mut fetch_snp = |num: usize| -> (String, Vec<f64>) {
-            while prev_line <= num {
-                // also read SNPs that were skipped
-                safe_getline(infile, &mut line);
-                prev_line += 1;
-            }
-            const DELIMS: &[u8] = b" , \t";
-            // do_strtok_safe of debug.cpp, called inside the lambda of AnalyzeBimbam
-            let fail = |src_line: u32| -> ! {
-                debug::fail_at_msg("src/lmm.cpp", src_line, &format!("Parsing input file '{file_geno}' failed in function operator()"))
-            };
-            let mut tk = crate::text::Strtok::new(&line);
-            let tok = match tk.next(DELIMS) { Some(t) => t, None => fail(1677) };
-            let snp = String::from_utf8_lossy(tok).into_owned();
-            if tk.next(DELIMS).is_none() { fail(1681); }
-            if tk.next(DELIMS).is_none() { fail(1682); }
-            let mut gs = vec![f64::NAN; ni_total];
-            for g in gs.iter_mut() {
-                let tok = match tk.next(DELIMS) { Some(t) => t, None => fail(1687) };
-                if tok != b"NA" { *g = atof(tok); }
-            }
-            (snp, gs)
-        };
+        let mut fetch_snp = bimbam_fetcher(infile, self.file_geno.clone(), self.ni_total);
         self.analyze(&mut fetch_snp, u, eval, utw, uty, w, y, gwasnps)
     }
 
@@ -1016,20 +1095,20 @@ impl Lmm {
     /// the byte read last in place, and every read after it fails too.
     #[allow(clippy::too_many_arguments)]
     pub fn analyze_plink(&mut self, u: &Mat, eval: &[f64], utw: &Mat, uty: &[f64], _w: &Mat, _y: &[f64], _gwasnps: &BTreeSet<String>) {
+        if !crate::par::plain() { return crate::lmm_stream::single_plink(self, u, eval, utw, uty); }
         let file_bed = format!("{}.bed", self.file_bfile);
         let mut infile = match crate::io::BedStream::open(&file_bed) {
             Some(f) => f,
             None => enforce_fail("error reading genotype (.bed) file", "src/lmm.cpp", 1713, "AnalyzePlink"),
         };
 
-        let (mut lambda_mle, mut lambda_remle, mut beta, mut se, mut p_wald) = (0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64);
-        let (mut p_lrt, mut p_score) = (0.0f64, 0.0f64);
-        let mut logl_h1 = 0.0f64;
+        // lambda_mle, lambda_remle, beta, se, p_wald, p_lrt, p_score and logl_H1 of the
+        // original, declared before the loop over the SNPs: all 0 at first
+        let mut st = SumStat::default();
 
         let n_cvt = self.n_cvt;
         let ni_test = self.ni_test;
         let ni_total = self.ni_total;
-        let a_mode = self.a_mode;
         let n_index = n_index_of(n_cvt);
         let mut x = vec![0.0; u.size1];
         let mut utx = vec![0.0; u.size2];
@@ -1091,31 +1170,19 @@ impl Lmm {
                 let l = if c % msize == 0 { msize } else { c % msize };
                 self.utx_batch(u, &xlarge, &mut utxlarge, l);
                 for v in xlarge.data.iter_mut() { *v = 0.0; }
+                // the default mode's route (`improved::lmm1`); the fast path is `lmm_stream`
+                if crate::changes::on("lmm_sums") {
+                    crate::improved::lmm1::tests(self, l, eval, utw, uty, &utxlarge, Some(&mut st));
+                    continue;
+                }
                 for i in 0..l {
                     for (r, v) in utx.iter_mut().enumerate() { *v = utxlarge.get(r, i); }
                     calc_uab_x(utw, uty, &utx, &mut uab);
                     let t0 = std::time::Instant::now();
                     let param1 = FuncParam { calc_null: false, ni_test, n_cvt, eval, uab: &uab, ab: &ab, e_mode: 0 };
-                    // 3 is before 1, for beta
-                    if a_mode == M_LMM3 || a_mode == M_LMM4 || a_mode == M_LMM9 {
-                        (beta, se, p_score) = self.calc_rl_score(self.l_mle_null, &param1);
-                    }
-                    if a_mode == M_LMM1 || a_mode == M_LMM4 {
-                        (lambda_remle, logl_h1) = calc_lambda(b'R', &param1, self.l_min, self.l_max, self.n_region);
-                        if !logl_h1.is_nan() { (beta, se, p_wald) = self.calc_rl_wald(lambda_remle, &param1); }
-                    }
-                    if a_mode == M_LMM2 || a_mode == M_LMM4 || a_mode == M_LMM9 {
-                        (lambda_mle, logl_h1) = calc_lambda(b'L', &param1, self.l_min, self.l_max, self.n_region);
-                        let (p, e) = cdf::chisq_q_e(2.0 * (logl_h1 - self.logl_mle_h0), 1.0);
-                        gsl_error("gsl_cdf_chisq_Q in AnalyzePlink", e);
-                        p_lrt = p;
-                    }
+                    self.plink_snp(&param1, &mut st);
                     self.time_opt += minutes(t0);
-                    if logl_h1.is_nan() {
-                        p_lrt = logl_h1;
-                        p_wald = p_lrt;
-                    }
-                    self.sum_stat.push(SumStat { beta, se, lambda_remle, lambda_mle, p_wald, p_lrt, p_score, logl_h1 });
+                    self.sum_stat.push(st);
                 }
             }
         }
@@ -1138,35 +1205,8 @@ impl Lmm {
     pub fn write_assoc(&self, outfile: &mut dyn Write) -> std::io::Result<()> {
         let a_mode = self.a_mode;
         let mut s = String::new();
-        let common_header = |s: &mut String| {
-            if a_mode != M_LMM2 { s.push_str("beta\tse\t"); }
-            if a_mode != M_LMM3 && a_mode != M_LMM9 { s.push_str("logl_H1\t"); }
-            match a_mode {
-                M_LMM1 => s.push_str("l_remle\tp_wald\n"),
-                M_LMM2 | M_LMM9 => s.push_str("l_mle\tp_lrt\n"),
-                M_LMM3 => s.push_str("p_score\n"),
-                M_LMM4 => s.push_str("l_remle\tl_mle\tp_wald\tp_lrt\tp_score\n"),
-                _ => {}
-            }
-        };
-        let sumstats = |s: &mut String, st: &SumStat| {
-            let e = |x: f64| sci(x, 6);
-            if a_mode != M_LMM2 { s.push_str(&e(st.beta)); s.push('\t'); s.push_str(&e(st.se)); s.push('\t'); }
-            if a_mode != M_LMM3 && a_mode != M_LMM9 { s.push_str(&e(st.logl_h1)); s.push('\t'); }
-            match a_mode {
-                M_LMM1 => { s.push_str(&e(st.lambda_remle)); s.push('\t'); s.push_str(&e(st.p_wald)); s.push('\n'); }
-                M_LMM2 | M_LMM9 => { s.push_str(&e(st.lambda_mle)); s.push('\t'); s.push_str(&e(st.p_lrt)); s.push('\n'); }
-                M_LMM3 => { s.push_str(&e(st.p_score)); s.push('\n'); }
-                M_LMM4 => {
-                    for (k, v) in [st.lambda_remle, st.lambda_mle, st.p_wald, st.p_lrt, st.p_score].iter().enumerate() {
-                        if k > 0 { s.push('\t'); }
-                        s.push_str(&e(*v));
-                    }
-                    s.push('\n');
-                }
-                _ => {}
-            }
-        };
+        let common_header = |s: &mut String| assoc_common_header(a_mode, s);
+        let sumstats = |s: &mut String, st: &SumStat| assoc_sumstats(a_mode, s, st);
 
         if !self.file_gene.is_empty() {
             s.push_str("geneID\t");
@@ -1181,7 +1221,7 @@ impl Lmm {
             }
         } else {
             let process_gwasnps = !self.set_gwa_snps.is_empty();
-            s.push_str("chr\trs\tps\tn_miss\tallele1\tallele0\taf\t");
+            s.push_str(ASSOC_SNP_HEADER);
             common_header(&mut s);
             outfile.write_all(s.as_bytes())?;
             let mut t = 0usize;
@@ -1189,12 +1229,87 @@ impl Lmm {
                 if self.indicator_snp[i] == 0 { continue; }
                 if process_gwasnps && !self.set_gwa_snps.contains(&info.rs_number) { continue; }
                 s.clear();
-                s.push_str(&format!("{}\t{}\t{}\t{}\t{}\t{}\t{}\t", info.chr, info.rs_number, info.base_position, info.n_miss, info.a_minor, info.a_major, fixed(info.maf, 3)));
+                assoc_snp(&mut s, info);
                 sumstats(&mut s, &self.sum_stat[t]);
                 outfile.write_all(s.as_bytes())?;
                 t += 1;
             }
         }
         Ok(())
+    }
+}
+
+/// The columns of a SNP in the table of `WriteFiles`.
+pub(crate) const ASSOC_SNP_HEADER: &str = "chr\trs\tps\tn_miss\tallele1\tallele0\taf\t";
+
+/// The header of the results of a test in the table of `WriteFiles`, by mode.
+pub(crate) fn assoc_common_header(a_mode: i32, s: &mut String) {
+    if a_mode != M_LMM2 { s.push_str("beta\tse\t"); }
+    if a_mode != M_LMM3 && a_mode != M_LMM9 { s.push_str("logl_H1\t"); }
+    match a_mode {
+        M_LMM1 => s.push_str("l_remle\tp_wald\n"),
+        M_LMM2 | M_LMM9 => s.push_str("l_mle\tp_lrt\n"),
+        M_LMM3 => s.push_str("p_score\n"),
+        M_LMM4 => s.push_str("l_remle\tl_mle\tp_wald\tp_lrt\tp_score\n"),
+        _ => {}
+    }
+}
+
+/// The columns of a SNP in a row of the table of `WriteFiles`.
+pub(crate) fn assoc_snp(s: &mut String, info: &crate::types::SnpInfo) {
+    s.push_str(&format!("{}\t{}\t{}\t{}\t{}\t{}\t{}\t", info.chr, info.rs_number, info.base_position, info.n_miss, info.a_minor, info.a_major, fixed(info.maf, 3)));
+}
+
+/// The results of a test in a row of the table of `WriteFiles`, by mode.
+pub(crate) fn assoc_sumstats(a_mode: i32, s: &mut String, st: &SumStat) {
+    // 6 digits, as GEMMA (`GEMMA_FAST_TEST_DIGITS` for the validation of the modes)
+    let e = |x: f64| sci(x, crate::changes::assoc_digits());
+    if a_mode != M_LMM2 { s.push_str(&e(st.beta)); s.push('\t'); s.push_str(&e(st.se)); s.push('\t'); }
+    if a_mode != M_LMM3 && a_mode != M_LMM9 { s.push_str(&e(st.logl_h1)); s.push('\t'); }
+    match a_mode {
+        M_LMM1 => { s.push_str(&e(st.lambda_remle)); s.push('\t'); s.push_str(&e(st.p_wald)); s.push('\n'); }
+        M_LMM2 | M_LMM9 => { s.push_str(&e(st.lambda_mle)); s.push('\t'); s.push_str(&e(st.p_lrt)); s.push('\n'); }
+        M_LMM3 => { s.push_str(&e(st.p_score)); s.push('\n'); }
+        M_LMM4 => {
+            for (k, v) in [st.lambda_remle, st.lambda_mle, st.p_wald, st.p_lrt, st.p_score].iter().enumerate() {
+                if k > 0 { s.push('\t'); }
+                s.push_str(&e(*v));
+            }
+            s.push('\n');
+        }
+        _ => {}
+    }
+}
+
+/// The SNPs of a BIMBAM mean genotype file as `LMM::AnalyzeBimbam` hands them to `Analyze`:
+/// SNP `num` (counted from 0 among all lines of the file, the lines before it read and passed
+/// over) as its name and one genotype per individual, NaN for `NA`. A line is the SNP's name,
+/// two more fields and the genotypes, separated by spaces, commas or tabs; a genotype is read
+/// with `atof`.
+pub(crate) fn bimbam_fetcher<'a>(infile: &'a mut dyn BufRead, file_geno: String, ni_total: usize) -> impl FnMut(usize) -> (String, Vec<f64>) + 'a {
+    let mut prev_line = 0usize;
+    let mut line: Vec<u8> = Vec::new();
+    move |num: usize| -> (String, Vec<f64>) {
+        while prev_line <= num {
+            // also read SNPs that were skipped
+            safe_getline(infile, &mut line);
+            prev_line += 1;
+        }
+        const DELIMS: &[u8] = b" , \t";
+        // do_strtok_safe of debug.cpp, called inside the lambda of AnalyzeBimbam
+        let fail = |src_line: u32| -> ! {
+            debug::fail_at_msg("src/lmm.cpp", src_line, &format!("Parsing input file '{file_geno}' failed in function operator()"))
+        };
+        let mut tk = crate::text::Strtok::new(&line);
+        let tok = match tk.next(DELIMS) { Some(t) => t, None => fail(1677) };
+        let snp = String::from_utf8_lossy(tok).into_owned();
+        if tk.next(DELIMS).is_none() { fail(1681); }
+        if tk.next(DELIMS).is_none() { fail(1682); }
+        let mut gs = vec![f64::NAN; ni_total];
+        for g in gs.iter_mut() {
+            let tok = match tk.next(DELIMS) { Some(t) => t, None => fail(1687) };
+            if tok != b"NA" { *g = atof(tok); }
+        }
+        (snp, gs)
     }
 }

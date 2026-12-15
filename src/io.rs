@@ -38,6 +38,36 @@ pub fn open_igzstream(path: &str) -> Vec<u8> {
     bytes
 }
 
+/// [`open_igzstream`] as a stream, without the file in memory: the same bytes, read as they
+/// are needed. An error of the decompression (a damaged file) ends the stream where the
+/// bytes before it end, as [`open_igzstream`] ends its text there.
+pub fn open_igz_reader(path: &str) -> Box<dyn std::io::BufRead> {
+    use std::io::{BufReader, Read};
+    /// A reader whose first error is the end of its bytes.
+    struct EndAtError<R: Read>(R, bool);
+    impl<R: Read> Read for EndAtError<R> {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            if self.1 { return Ok(0); }
+            loop {
+                match self.0.read(buf) {
+                    Ok(k) => return Ok(k),
+                    Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+                    Err(_) => { self.1 = true; return Ok(0); }
+                }
+            }
+        }
+    }
+    let Ok(file) = std::fs::File::open(path) else { return Box::new(&[][..]) };
+    if file.metadata().map(|m| m.is_dir()).unwrap_or(true) { return Box::new(&[][..]); }
+    let mut r = BufReader::with_capacity(1 << 16, EndAtError(file, false));
+    let gz = matches!(std::io::BufRead::fill_buf(&mut r), Ok(b) if b.len() >= 2 && b[0] == 0x1f && b[1] == 0x8b);
+    if gz {
+        Box::new(BufReader::with_capacity(1 << 16, EndAtError(flate2::bufread::MultiGzDecoder::new(r), false)))
+    } else {
+        Box::new(r)
+    }
+}
+
 /// How a loop of the original takes lines from a stream.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Lines {
@@ -96,6 +126,76 @@ impl<'a> Iterator for LineReader<'a> {
     }
 }
 
+/// [`LineReader`] on a stream ([`open_igz_reader`]): the same lines, one held at a time.
+pub struct StreamLines { r: Box<dyn std::io::BufRead>, line: Vec<u8>, how: Lines }
+
+impl StreamLines {
+    pub fn new(r: Box<dyn std::io::BufRead>, how: Lines) -> Self { StreamLines { r, line: Vec::new(), how } }
+    /// The next line of the loop ([`LineReader`]'s `next`).
+    pub fn next_line(&mut self) -> Option<&[u8]> {
+        if self.how == Lines::Safe {
+            if self.r.fill_buf().map(|b| b.is_empty()).unwrap_or(true) { return None; }
+            return Some(self.safe_getline());
+        }
+        self.line.clear();
+        let k = self.r.read_until(b'\n', &mut self.line).unwrap_or(0);
+        if k == 0 { return None; }
+        if self.line.last() == Some(&b'\n') {
+            self.line.pop();
+            Some(&self.line)
+        } else if self.how == Lines::GetlineEof {
+            // the correction `last_line` of the default mode: the line is read
+            if crate::changes::on("last_line") { crate::changes::note("last_line", 1); Some(&self.line) } else { None }
+        } else {
+            Some(&self.line)
+        }
+    }
+    /// [`LineReader::safe_getline`]
+    pub fn safe_getline(&mut self) -> &[u8] {
+        self.line.clear();
+        loop {
+            let (end, used, cr) = {
+                let b = match self.r.fill_buf() { Ok(b) => b, Err(_) => &[][..] };
+                if b.is_empty() { break; }
+                match b.iter().position(|&c| c == b'\n' || c == b'\r') {
+                    Some(k) => { self.line.extend_from_slice(&b[..k]); (true, k + 1, b[k] == b'\r') }
+                    None => { self.line.extend_from_slice(b); (false, b.len(), false) }
+                }
+            };
+            self.r.consume(used);
+            if end {
+                if cr && matches!(self.r.fill_buf(), Ok(b) if !b.is_empty() && b[0] == b'\n') { self.r.consume(1); }
+                break;
+            }
+        }
+        &self.line
+    }
+}
+
+/// The correction `na_cr` of the default mode, for the loops that take lines with
+/// `std::getline`: a carriage return at the end of the line is not part of its last field.
+/// The line without it, and whether it had one.
+pub fn cr_off(line: &[u8]) -> (&[u8], bool) {
+    match line.split_last() {
+        Some((b'\r', rest)) if crate::changes::on("na_cr") => (rest, true),
+        _ => (line, false),
+    }
+}
+
+/// Whether the last field of `line` (fields as `strtok` cuts them at `delims`) is the last
+/// byte of the line too, so that a carriage return after it was part of the field.
+fn ends_in_field(line: &[u8], delims: &[u8]) -> bool { line.last().is_some_and(|c| !delims.contains(c)) }
+
+/// For the readers of numbers (a relationship matrix, eigenvalues, eigenvectors), where a
+/// carriage return after a number changes nothing (`atof` stops at it): the line without its
+/// carriage return, counted in `cr_lines` when the carriage return would have been a field of
+/// its own (the line is empty without it, or ends in a delimiter) and so one number more.
+fn cr_off_numbers<'a>(line: &'a [u8], delims: &[u8], cr_lines: &mut u64) -> &'a [u8] {
+    let (line, cr) = cr_off(line);
+    if cr && !ends_in_field(line, delims) { *cr_lines += 1; }
+    line
+}
+
 /// `strtok_safe2(..., infile)`: the token, or GEMMA's failure with the place of the call.
 fn safe2<'a>(t: Option<&'a [u8]>, infile: &str, function: &str, line: u32) -> &'a [u8] {
     match t {
@@ -112,17 +212,64 @@ fn need<'a>(t: Option<&'a [u8]>, msg: &str, line: u32, function: &str) -> &'a [u
 /// A `.bed` file as the original's `ifstream` gives it: `read(ch, 1)` leaves the byte as it
 /// was once the stream has failed (a file that is too short), and `seekg` does nothing on a
 /// failed stream.
-pub struct BedStream { data: Vec<u8>, pos: usize, fail: bool, pub ch: u8 }
+///
+/// Not the original's way of holding it: the file is read through a window of
+/// [`BED_WINDOW`] bytes at the place of the last read, not into memory as a whole. A read at
+/// or past the end of the file fails the stream, as before; so does a read the system
+/// refuses, where the original's stream fails too.
+pub struct BedStream { file: std::fs::File, len: usize, window: Vec<u8>, wstart: usize, pos: usize, fail: bool, pub ch: u8 }
+
+/// The bytes of a `.bed` file that [`BedStream`] holds at a time.
+pub const BED_WINDOW: usize = 1 << 20;
 
 impl BedStream {
+    /// `None` where the stream would test false (as [`open_ifstream`]: also a directory).
     pub fn open(path: &str) -> Option<BedStream> {
-        open_ifstream(path).map(|data| BedStream { data, pos: 0, fail: false, ch: 0 })
+        if path.is_empty() { return None; }
+        let file = std::fs::File::open(path).ok()?;
+        let meta = file.metadata().ok()?;
+        if meta.is_dir() { return None; }
+        Some(BedStream { file, len: meta.len() as usize, window: Vec::new(), wstart: 0, pos: 0, fail: false, ch: 0 })
+    }
+    /// The window from `pos` on; `false` where the system refuses the read.
+    #[cold]
+    fn fill(&mut self, pos: usize) -> bool {
+        use std::io::{Read, Seek, SeekFrom};
+        let want = BED_WINDOW.min(self.len - pos);
+        self.window.resize(want, 0);
+        self.wstart = pos;
+        if self.file.seek(SeekFrom::Start(pos as u64)).is_err() { self.window.clear(); return false; }
+        let mut got = 0;
+        while got < want {
+            match self.file.read(&mut self.window[got..]) {
+                Ok(0) => break,
+                Ok(k) => got += k,
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+                Err(_) => break,
+            }
+        }
+        // a file that became shorter: what is there
+        self.window.truncate(got);
+        got > 0
     }
     /// `infile.read(ch, 1); b = ch[0];`
     #[inline]
     pub fn read(&mut self) -> u8 {
         if !self.fail {
-            if self.pos < self.data.len() { self.ch = self.data[self.pos]; self.pos += 1; } else { self.fail = true; }
+            if self.pos >= self.len {
+                self.fail = true;
+            } else {
+                let off = self.pos.wrapping_sub(self.wstart);
+                if off < self.window.len() {
+                    self.ch = self.window[off];
+                    self.pos += 1;
+                } else if self.fill(self.pos) {
+                    self.ch = self.window[0];
+                    self.pos += 1;
+                } else {
+                    self.fail = true;
+                }
+            }
         }
         self.ch
     }
@@ -137,11 +284,16 @@ impl BedStream {
 pub fn read_file_snps(file_snps: &str, set_snps: &mut BTreeSet<String>) -> bool {
     set_snps.clear();
     let buf = open_igzstream(file_snps);
+    let mut cr_lines = 0u64;
     for line in LineReader::new(&buf, Lines::Getline) {
+        let (line, cr) = cr_off(line);
+        // the name is the first field: the carriage return was part of it when it is the only one
+        if cr && ends_in_field(line, SCT) && Tok::new(line).next(SCT).is_some_and(|f| f.len() == line.len()) { cr_lines += 1; }
         let mut t = Tok::new(line);
         let rs = need(t.next(SCT), "Problem reading SNP file", 167, "ReadFile_snps");
         set_snps.insert(text(rs));
     }
+    if cr_lines > 0 { crate::changes::note("na_cr", cr_lines); }
     true
 }
 
@@ -261,7 +413,11 @@ pub fn read_file_bim(file_bim: &str, snp_info: &mut Vec<SnpInfo>) -> bool {
         out::line(&format!("error opening .bim file: {file_bim}"));
         return false;
     };
+    let mut cr_lines = 0u64;
     for line in LineReader::new(&buf, Lines::Getline) {
+        let (line, cr) = cr_off(line);
+        // the second allele is the sixth field: the carriage return was part of it when it is the last
+        if cr && ends_in_field(line, ST) && { let mut t = Tok::new(line); (0..6).all(|_| t.next(ST).is_some()) && t.next(ST).is_none() } { cr_lines += 1; }
         let mut t = Tok::new(line);
         let chr = text(safe2(t.next(ST), file_bim, F, 532));
         let rs = text(safe2(t.next(ST), file_bim, F, 534));
@@ -271,6 +427,7 @@ pub fn read_file_bim(file_bim: &str, snp_info: &mut Vec<SnpInfo>) -> bool {
         let major = text(safe2(t.next(ST), file_bim, F, 542));
         snp_info.push(SnpInfo { chr, rs_number: rs, c_m: cm, base_position: b_pos, a_minor: minor, a_major: major, n_miss: 0, missingness: -9.0, maf: -9.0, n_idv: 0, n_nb: 0, file_position: 0 });
     }
+    if cr_lines > 0 { crate::changes::note("na_cr", cr_lines); }
     true
 }
 
@@ -354,7 +511,7 @@ pub fn read_file_geno(file_geno: &str, set_snps: &BTreeSet<String>, w: &Mat, ind
     const F: &str = "ReadFile_geno";
     indicator_snp.clear();
     snp_info.clear();
-    let buf = open_igzstream(file_geno);
+    let mut lines = StreamLines::new(open_igz_reader(file_geno), Lines::GetlineEof);
     let mut genotype = vec![0.0f64; w.size1];
     let mut genotype_miss = vec![0.0f64; w.size1];
     let mut filter = CvtFilter::new(w);
@@ -362,7 +519,9 @@ pub fn read_file_geno(file_geno: &str, set_snps: &BTreeSet<String>, w: &Mat, ind
     let ni_test: i32 = indicator_idv.iter().sum();
     *ns_test = 0;
     let mut file_pos = 0usize;
-    for line in LineReader::new(&buf, Lines::GetlineEof) {
+    let mut cr_lines = 0u64;
+    while let Some(line) = lines.next_line() {
+        let (line, cr) = cr_off(line);
         let mut t = Tok::new(line);
         let rs = text(safe2(t.next(SCT), file_geno, F, 697));
         let minor = text(safe2(t.next(SCT), file_geno, F, 699));
@@ -386,10 +545,12 @@ pub fn read_file_geno(file_geno: &str, set_snps: &BTreeSet<String>, w: &Mat, ind
         let (mut n_0, mut n_1, mut n_2) = (0usize, 0usize, 0usize);
         let mut c_idv = 0usize;
         for v in genotype_miss.iter_mut() { *v = 0.0; }
-        for &ind in indicator_idv.iter().take(ni_total) {
+        for (i, &ind) in indicator_idv.iter().enumerate().take(ni_total) {
             let tok = safe2(t.next(SCT), file_geno, F, 744);
             if ind == 0 { continue; }
             if tok == b"NA" {
+                // `NA` and the carriage return were the last field of the line: GEMMA reads the genotype 0
+                if cr && i + 1 == ni_total && line.ends_with(b"NA") { cr_lines += 1; }
                 gsl_vector_set(&mut genotype_miss, c_idv, 1.0);
                 n_miss += 1;
                 c_idv += 1;
@@ -423,11 +584,42 @@ pub fn read_file_geno(file_geno: &str, set_snps: &BTreeSet<String>, w: &Mat, ind
         indicator_snp.push(1);
         *ns_test += 1;
     }
+    if cr_lines > 0 { crate::changes::note("na_cr", cr_lines); }
     true
 }
 
 /// The number of bytes of a SNP in a `.bed` file.
 pub fn bed_n_bit(ni_total: usize) -> usize { if ni_total % 4 == 0 { ni_total / 4 } else { ni_total / 4 + 1 } }
+
+/// The correction `bed_truncated` of the default mode. GEMMA reads a `.bed` file a byte at
+/// a time and never tests the stream or the three bytes at its start: after the end of a
+/// file that is too short every genotype is decoded from the byte read last. Here a file
+/// that is there and does not start with the bytes of a SNP-major PLINK file, or whose size
+/// is not 3 + SNPs x ceil(people / 4), stops the run before any analysis (status 2). A file
+/// that is too long is refused as well, as PLINK refuses it: it holds more SNPs or more
+/// people than the `.bim` and `.fam` files name, so they are not of this file. A file that
+/// cannot be opened is left to GEMMA's own message.
+pub fn check_bed(file_bed: &str, ni_total: usize, ns_total: usize) {
+    if !crate::changes::on("bed_truncated") { return; }
+    use std::io::Read;
+    let Ok(mut f) = std::fs::File::open(file_bed) else { return };
+    let Ok(meta) = f.metadata() else { return };
+    if !meta.is_file() { return; }
+    let found = meta.len();
+    let mut magic = [0u8; 3];
+    let n = { let mut got = 0; while got < 3 { match f.read(&mut magic[got..]) { Ok(0) | Err(_) => break, Ok(k) => got += k } } got };
+    let back = "GEMMA reads such a file without a word (-exact or GEMMA_FAST_OFF=bed_truncated does the same)";
+    if n < 3 || magic != [0x6c, 0x1b, 0x01] {
+        let hex: Vec<String> = magic[..n].iter().map(|b| format!("{b:02x}")).collect();
+        crate::debug::stop(&format!("bed_truncated: {file_bed} does not start with the three bytes 6c 1b 01 of a PLINK .bed file with the SNPs in rows: it starts with {} and has {found} bytes. {back}",
+            if n == 0 { "nothing".to_string() } else { hex.join(" ") }));
+    }
+    let n_bit = bed_n_bit(ni_total) as u64;
+    let expected = 3 + ns_total as u64 * n_bit;
+    if found != expected {
+        crate::debug::stop(&format!("bed_truncated: {file_bed} has {found} bytes; 3 + {ns_total} SNPs x {n_bit} bytes ({ni_total} people) = {expected} bytes are expected. {back}"));
+    }
+}
 
 /// `ReadFile_bed` (the first of that name): the first pass over a PLINK `.bed` file, which
 /// completes `snpInfo` and decides which SNPs are analysed.
@@ -517,7 +709,9 @@ pub fn read_file_kin(file_kin: &str, indicator_idv: &[i32], map_id2num: &BTreeMa
     for v in g.data.iter_mut() { *v = 0.0; }
     if k_mode == 1 {
         let (mut i_test, mut i_total) = (0usize, 0usize);
+        let mut cr_lines = 0u64;
         for line in LineReader::new(&buf, Lines::Getline) {
+            let line = cr_off_numbers(line, SCT, &mut cr_lines);
             if i_total == ni_total { fail_msg("number of rows in the kinship file is larger than the number of phenotypes"); }
             if indicator_idv[i_total] == 0 { i_total += 1; continue; }
             let (mut j_total, mut j_test) = (0usize, 0usize);
@@ -537,6 +731,7 @@ pub fn read_file_kin(file_kin: &str, indicator_idv: &[i32], map_id2num: &BTreeMa
             i_test += 1;
         }
         if i_total != ni_total { fail_msg("number of rows in the kinship file does not match the number of individuals."); }
+        if cr_lines > 0 { crate::changes::note("na_cr", cr_lines); }
     } else {
         let mut map_id2id: BTreeMap<usize, usize> = BTreeMap::new();
         let mut c = 0usize;
@@ -544,6 +739,7 @@ pub fn read_file_kin(file_kin: &str, indicator_idv: &[i32], map_id2num: &BTreeMa
             if ind == 1 { map_id2id.insert(i, c); c += 1; }
         }
         for line in LineReader::new(&buf, Lines::Getline) {
+            let line = cr_off(line).0;
             let mut t = Tok::new(line);
             let id1 = text(safe2(t.next(SCT), file_kin, F, 1243));
             let id2 = text(safe2(t.next(SCT), file_kin, F, 1245));
@@ -555,7 +751,7 @@ pub fn read_file_kin(file_kin: &str, indicator_idv: &[i32], map_id2num: &BTreeMa
             let (n_id1, n_id2) = (map_id2id[&n1], map_id2id[&n2]);
             let cov_d = gsl_matrix_get(g, n_id1, n_id2);
             if cov_d != 0.0 && cov_d != d {
-                eprintln!("error! redundant and unequal terms in the kinship file, for id1 = {id1} and id2 = {id2}");
+                out::eline(&format!("error! redundant and unequal terms in the kinship file, for id1 = {id1} and id2 = {id2}"));
                 fail_msg("");
             } else {
                 gsl_matrix_set(g, n_id1, n_id2, d);
@@ -572,7 +768,9 @@ pub fn read_file_eigen_u(file_ku: &str, error: &mut bool, u: &mut Mat) {
     let (n_row, n_col) = (u.size1, u.size2);
     for v in u.data.iter_mut() { *v = 0.0; }
     let mut i_row = 0usize;
+    let mut cr_lines = 0u64;
     for line in LineReader::new(&buf, Lines::Getline) {
+        let line = cr_off_numbers(line, SCT, &mut cr_lines);
         if i_row == n_row {
             out::line("error! number of rows in the U file is larger than expected.");
             *error = true;
@@ -589,6 +787,7 @@ pub fn read_file_eigen_u(file_ku: &str, error: &mut bool, u: &mut Mat) {
         }
         i_row += 1;
     }
+    if cr_lines > 0 { crate::changes::note("na_cr", cr_lines); }
 }
 
 /// `ReadFile_eigenD`: the eigenvalues, one per line.
@@ -597,7 +796,9 @@ pub fn read_file_eigen_d(file_kd: &str, error: &mut bool, eval: &mut [f64]) {
     let n_row = eval.len();
     for v in eval.iter_mut() { *v = 0.0; }
     let mut i_row = 0usize;
+    let mut cr_lines = 0u64;
     for line in LineReader::new(&buf, Lines::Getline) {
+        let line = cr_off_numbers(line, SCT, &mut cr_lines);
         if i_row == n_row {
             out::line("error! number of rows in the D file is larger than expected.");
             *error = true;
@@ -611,6 +812,7 @@ pub fn read_file_eigen_d(file_kd: &str, error: &mut bool, eval: &mut [f64]) {
         gsl_vector_set(eval, i_row, d);
         i_row += 1;
     }
+    if cr_lines > 0 { crate::changes::note("na_cr", cr_lines); }
 }
 
 /// `ProgressBar(str, p, total, ratio)` with `ratio` left at its default of -1. It leaves

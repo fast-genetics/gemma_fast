@@ -162,6 +162,61 @@ impl Default for Param {
     fn default() -> Self { Param::new() }
 }
 
+/// How [`Param::read_files_with`] makes its pass over the genotype file. Not GEMMA's: for
+/// `gemma_fast batch`, where the traits whose individuals and covariates are the same share
+/// it. The pass depends on nothing else that differs between them (the file, the SNP list
+/// and the filters are the same options for all).
+pub enum GenoPass {
+    /// The pass, as in a run of GEMMA.
+    Read,
+    /// No pass: what it would be given (the individuals and the covariates' bits) is kept,
+    /// and it is taken to have succeeded. For finding the traits that share it.
+    Skip { seen: Option<(Vec<i32>, Vec<u64>)> },
+    /// The pass once, kept with what it was given; for the same input again its result.
+    Shared { kept: Option<SharedPass> },
+}
+
+/// A pass over the genotype file, kept by [`GenoPass::Shared`].
+pub struct SharedPass {
+    pub idv: Vec<i32>,
+    pub w: Vec<u64>,
+    pub ok: bool,
+    pub indicator_snp: Vec<i32>,
+    pub snp_info: Vec<SnpInfo>,
+    pub ns_test: usize,
+    /// What the corrections of the default mode did in the pass (`changes::note`): every
+    /// trait that takes the pass from here has them in its log, as its own run has.
+    pub notes: crate::changes::Notes,
+}
+
+impl GenoPass {
+    fn run(&mut self, w: &Mat, p: &mut Param, real: impl FnOnce(&mut Param, &Mat) -> bool) -> bool {
+        let wbits = || w.data.iter().map(|x| x.to_bits()).chain([w.size1 as u64, w.size2 as u64]).collect::<Vec<u64>>();
+        match self {
+            GenoPass::Read => real(p, w),
+            GenoPass::Skip { seen } => { *seen = Some((p.indicator_idv.clone(), wbits())); true }
+            GenoPass::Shared { kept } => {
+                let wb = wbits();
+                if let Some(k) = kept {
+                    if k.idv == p.indicator_idv && k.w == wb {
+                        p.indicator_snp = k.indicator_snp.clone();
+                        p.ns_test = k.ns_test;
+                        crate::changes::note_all(&k.notes);
+                        // the list of SNPs stays with the pass; the trait keeps the `.bim`'s
+                        return k.ok;
+                    }
+                }
+                let outer = crate::changes::notes_swap(Vec::new());
+                let ok = real(p, w);
+                let notes = crate::changes::notes_swap(outer);
+                crate::changes::note_all(&notes);
+                *kept = Some(SharedPass { idv: p.indicator_idv.clone(), w: wb, ok, indicator_snp: p.indicator_snp.clone(), snp_info: std::mem::take(&mut p.snpInfo), ns_test: p.ns_test, notes });
+                ok
+            }
+        }
+    }
+}
+
 /// `LOCO_set_Snps`: from the annotation, the SNPs off the chromosome `loco` (for the
 /// relationship matrix) and those on it (for the tests).
 fn loco_set_snps(ksnps: &mut BTreeSet<String>, gwasnps: &mut BTreeSet<String>, mapchr: &BTreeMap<String, String>, loco: &str) {
@@ -216,7 +271,11 @@ impl Param {
 
     /// `PARAM::ReadFiles`: the SNP list, covariates, weights, then the genotype files with
     /// their phenotypes; it leaves `ns_total`, `ns_test`, `ni_test`.
-    pub fn read_files(&mut self) {
+    pub fn read_files(&mut self) { self.read_files_with(&mut GenoPass::Read) }
+
+    /// [`Param::read_files`] with the pass over the genotype file (`ReadFile_bed`,
+    /// `ReadFile_geno`) done as `pass` says (`gemma_fast batch`, not GEMMA's).
+    pub fn read_files_with(&mut self, pass: &mut GenoPass) {
         // Read SNP set.
         if !self.file_snps.is_empty() {
             if !io::read_file_snps(&self.file_snps, &mut self.setSnps) { self.error = true; }
@@ -255,8 +314,11 @@ impl Param {
             let mut w1 = Mat::zeros(self.ni_test, self.n_cvt);
             self.copy_cvt(&mut w1);
             let file_str = format!("{}.bed", self.file_bfile);
-            if !io::read_file_bed(&file_str, &self.setSnps, &w1, &self.indicator_idv, &mut self.indicator_snp, &mut self.snpInfo,
-                                  self.maf_level, self.miss_level, self.hwe_level, self.r2_level, &mut self.ns_test) { self.error = true; }
+            // not GEMMA's: the correction `bed_truncated` of the default mode
+            if !self.error { io::check_bed(&file_str, self.indicator_idv.len(), self.snpInfo.len()); }
+            let ok = pass.run(&w1, self, |p, w| io::read_file_bed(&file_str, &p.setSnps, w, &p.indicator_idv, &mut p.indicator_snp, &mut p.snpInfo,
+                                  p.maf_level, p.miss_level, p.hwe_level, p.r2_level, &mut p.ns_test));
+            if !ok { self.error = true; }
             self.ns_total = self.indicator_snp.len();
         }
 
@@ -269,9 +331,11 @@ impl Param {
             self.process_cvt_phen();
             let mut w2 = Mat::zeros(self.ni_test, self.n_cvt);
             self.copy_cvt(&mut w2);
-            if !io::read_file_geno(&self.file_geno, &self.setSnps, &w2, &self.indicator_idv, &mut self.indicator_snp,
-                                   self.maf_level, self.miss_level, self.hwe_level, self.r2_level,
-                                   &self.mapRS2chr, &self.mapRS2bp, &self.mapRS2cM, &mut self.snpInfo, &mut self.ns_test) {
+            let file_geno = self.file_geno.clone();
+            let ok = pass.run(&w2, self, |p, w| io::read_file_geno(&file_geno, &p.setSnps, w, &p.indicator_idv, &mut p.indicator_snp,
+                                   p.maf_level, p.miss_level, p.hwe_level, p.r2_level,
+                                   &p.mapRS2chr, &p.mapRS2bp, &p.mapRS2cM, &mut p.snpInfo, &mut p.ns_test));
+            if !ok {
                 self.error = true;
                 return;
             }

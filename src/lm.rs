@@ -36,7 +36,8 @@ pub enum LmError {
 /// `line` is that line (it goes to standard error for the stops met here).
 ///
 pub fn gemma_stop(line: &str) -> ! {
-    eprintln!("{line}");
+    crate::par::check();
+    crate::out::eline(line);
     crate::debug::raise_sigint()
 }
 
@@ -214,7 +215,7 @@ impl Lm {
     /// the bits 00, 1 for 01 read as bit 0 then bit 1 of a pair, 0 for 11, missing for
     /// 10), missing ones replaced by the mean of the others, then the statistics.
     pub fn analyze_plink_bed(&mut self, bed: &[u8], w: &Mat, y: &[f64]) -> Result<(), LmError> {
-        let Basics { wtwi, wty, ypwy, df } = basics(w, y);
+        let b = basics(w, y);
         let mut x = vec![0.0f64; w.size1];
         let mut wtx = vec![0.0f64; w.size2];
         let mut infile = BedStream::new(bed);
@@ -225,61 +226,90 @@ impl Lm {
         // The three magic numbers.
         for _ in 0..3 { infile.read(); }
 
+        // The fast path: the SNPs on several threads, each from a stream of its own, when no
+        // read can fail (a failed read is carried by the stream to every later SNP, which
+        // the plain path follows). A SNP that would end the program is left to the loop
+        // below, which meets it in its turn, after the progress bars before it.
+        let whole = n_bit >= 0 && (n_bit as usize).checked_mul(self.snp_info.len()).and_then(|v| v.checked_add(3)).is_some_and(|v| v <= bed.len());
+        let mut fast: Option<Vec<Option<(SumStat, f64)>>> = if !crate::par::plain() && whole {
+            let this: &Lm = self;
+            let b = &b;
+            Some(crate::par::map(this.snp_info.len(), || (vec![0.0f64; w.size1], vec![0.0f64; w.size2]), |s, t| {
+                if this.indicator_snp[t] == 0 { return None; }
+                crate::par::speculate(|| {
+                    let mut stream = BedStream::new(bed);
+                    this.plink_snp(&mut stream, t, n_bit, w, y, b, &mut s.0, &mut s.1)
+                })
+            }))
+        } else { None };
+
         for t in 0..self.snp_info.len() {
             if t % self.d_pace == 0 || t == self.snp_info.len() - 1 {
                 progress_bar(t as f64, (self.snp_info.len() - 1) as f64);
             }
             if self.indicator_snp[t] == 0 { continue; }
 
-            infile.seekg(t.wrapping_mul(n_bit as usize).wrapping_add(3));
-
-            let mut x_mean = 0.0f64;
-            let mut n_miss: i32 = 0;
-            let mut ci_total: i32 = 0;
-            let mut ci_test: i32 = 0;
-            for i in 0..n_bit {
-                let b = infile.read();
-                for j in 0..4usize {
-                    if i == n_bit - 1 && ci_total == self.ni_total as i32 { break; }
-                    if self.indicator_idv[ci_total as usize] == 0 { ci_total += 1; continue; }
-
-                    if (b >> (2 * j)) & 1 == 0 {
-                        if (b >> (2 * j + 1)) & 1 == 0 {
-                            x[ci_test as usize] = 2.0;
-                            x_mean += 2.0;
-                        } else {
-                            x[ci_test as usize] = 1.0;
-                            x_mean += 1.0;
-                        }
-                    } else if (b >> (2 * j + 1)) & 1 == 1 {
-                        x[ci_test as usize] = 0.0;
-                    } else {
-                        x[ci_test as usize] = -9.0;
-                        n_miss += 1;
-                    }
-
-                    ci_total += 1;
-                    ci_test += 1;
-                }
-            }
-
-            // `ni_test - n_miss` is computed in `size_t`.
-            x_mean /= self.ni_test.wrapping_sub(n_miss as usize) as f64;
-
-            for xi in x.iter_mut().take(self.ni_test) {
-                if *xi == -9.0 { *xi = x_mean; }
-            }
-
-            blas::dgemv(b'T', w.size1, w.size2, 1.0, &w.data, w.tda(), &x, 1, 0.0, &mut wtx, 1);
-            let (xpwy, xpwx) = calc_vpv_xy(&wtwi, &wty, &wtx, y, &x);
-            let time_start = std::time::Instant::now();
-            let r = lm_calc_p((self.a_mode - 50) as usize, ypwy, xpwy, xpwx, df, w.size1);
-            self.time_opt += time_start.elapsed().as_secs_f64() / 60.0;
-
-            self.sum_stat.push(SumStat { beta: r.beta, se: r.se, lambda_remle: 0.0, lambda_mle: 0.0, p_wald: r.p_wald, p_lrt: r.p_lrt, p_score: r.p_score, logl_h1: -0.0 });
+            let (st, minutes) = match fast.as_mut().and_then(|f| f[t].take()) {
+                Some(r) => r,
+                None => self.plink_snp(&mut infile, t, n_bit, w, y, &b, &mut x, &mut wtx),
+            };
+            self.time_opt += minutes;
+            self.sum_stat.push(st);
         }
         out::endl();
         Ok(())
+    }
+
+    /// One SNP of [`Lm::analyze_plink_bed`]: its genotypes from the stream and its statistics,
+    /// with the minutes the original counts as time of the tests.
+    #[allow(clippy::too_many_arguments)]
+    fn plink_snp(&self, infile: &mut BedStream, t: usize, n_bit: i32, w: &Mat, y: &[f64], b: &Basics, x: &mut [f64], wtx: &mut [f64]) -> (SumStat, f64) {
+        infile.seekg(t.wrapping_mul(n_bit as usize).wrapping_add(3));
+
+        let mut x_mean = 0.0f64;
+        let mut n_miss: i32 = 0;
+        let mut ci_total: i32 = 0;
+        let mut ci_test: i32 = 0;
+        for i in 0..n_bit {
+            let b = infile.read();
+            for j in 0..4usize {
+                if i == n_bit - 1 && ci_total == self.ni_total as i32 { break; }
+                if self.indicator_idv[ci_total as usize] == 0 { ci_total += 1; continue; }
+
+                if (b >> (2 * j)) & 1 == 0 {
+                    if (b >> (2 * j + 1)) & 1 == 0 {
+                        x[ci_test as usize] = 2.0;
+                        x_mean += 2.0;
+                    } else {
+                        x[ci_test as usize] = 1.0;
+                        x_mean += 1.0;
+                    }
+                } else if (b >> (2 * j + 1)) & 1 == 1 {
+                    x[ci_test as usize] = 0.0;
+                } else {
+                    x[ci_test as usize] = -9.0;
+                    n_miss += 1;
+                }
+
+                ci_total += 1;
+                ci_test += 1;
+            }
+        }
+
+        // `ni_test - n_miss` is computed in `size_t`.
+        x_mean /= self.ni_test.wrapping_sub(n_miss as usize) as f64;
+
+        for xi in x.iter_mut().take(self.ni_test) {
+            if *xi == -9.0 { *xi = x_mean; }
+        }
+
+        blas::dgemv(b'T', w.size1, w.size2, 1.0, &w.data, w.tda(), x, 1, 0.0, wtx, 1);
+        let (xpwy, xpwx) = calc_vpv_xy(&b.wtwi, &b.wty, wtx, y, x);
+        let time_start = std::time::Instant::now();
+        let r = lm_calc_p((self.a_mode - 50) as usize, b.ypwy, xpwy, xpwx, b.df, w.size1);
+        let minutes = time_start.elapsed().as_secs_f64() / 60.0;
+
+        (SumStat { beta: r.beta, se: r.se, lambda_remle: 0.0, lambda_mle: 0.0, p_wald: r.p_wald, p_lrt: r.p_lrt, p_score: r.p_score, logl_h1: -0.0 }, minutes)
     }
 
     /// `LM::AnalyzeBimbam(W, y)`: opens `file_geno`.
@@ -297,75 +327,102 @@ impl Lm {
     /// is a missing genotype, replaced by the mean of the others; any other field goes
     /// through `atof`.
     pub fn analyze_bimbam_text(&mut self, geno_text: &[u8], w: &Mat, y: &[f64]) -> Result<(), LmError> {
-        let Basics { wtwi, wty, ypwy, df } = basics(w, y);
+        let b = basics(w, y);
         let mut x = vec![0.0f64; w.size1];
         let mut x_miss = vec![0.0f64; w.size1];
         let mut wtx = vec![0.0f64; w.size2];
 
-        const DELIMS: &[u8] = b" , \t";
         // std::getline and the state of the stream: after the end of the text the line
         // keeps what the call that met the end left in it (nothing).
         let mut pos = 0usize;
         let mut stream_ok = true;
         let mut line: &[u8] = &[];
-
-        for t in 0..self.indicator_snp.len() {
+        let mut lines: Vec<&[u8]> = Vec::with_capacity(self.indicator_snp.len());
+        for _ in 0..self.indicator_snp.len() {
             if stream_ok {
                 match geno_text[pos..].iter().position(|&c| c == b'\n') {
                     Some(n) => { line = &geno_text[pos..pos + n]; pos += n + 1; }
                     None => { line = &geno_text[pos..]; pos = geno_text.len(); stream_ok = false; }
                 }
             }
+            // the correction `na_cr` of the default mode (counted by the first pass, `read_file_geno`)
+            lines.push(crate::io::cr_off(line).0);
+        }
+
+        // The fast path (not GEMMA's): the SNPs on several threads, speculatively; a SNP
+        // that would end the program is left to the loop below, which meets it in its turn.
+        let mut fast: Option<Vec<Option<(SumStat, f64)>>> = if !crate::par::plain() {
+            let this: &Lm = self;
+            let (b, lines) = (&b, &lines);
+            Some(crate::par::map(lines.len(), || (vec![0.0f64; w.size1], vec![0.0f64; w.size1], vec![0.0f64; w.size2]), |s, t| {
+                if this.indicator_snp[t] == 0 { return None; }
+                crate::par::speculate(|| this.bimbam_snp(lines[t], w, y, b, &mut s.0, &mut s.1, &mut s.2))
+            }))
+        } else { None };
+
+        for (t, line) in lines.iter().enumerate() {
             if t % self.d_pace == 0 || t == self.ns_total.wrapping_sub(1) {
                 progress_bar(t as f64, self.ns_total.wrapping_sub(1) as f64);
             }
             if self.indicator_snp[t] == 0 { continue; }
-
-            let mut tok = Strtok::new(line);
-            // strtok_safe: the lines of lm.cpp (v0.98.5) that hold the four calls.
-            let missing = |src_line: u32| -> ! {
-                gemma_stop(&format!("**** FAILED: Parsing input file failed in function AnalyzeBimbam in src/lm.cpp at line {src_line}"))
+            let (st, minutes) = match fast.as_mut().and_then(|f| f[t].take()) {
+                Some(r) => r,
+                None => self.bimbam_snp(line, w, y, &b, &mut x, &mut x_miss, &mut wtx),
             };
-            if tok.next(DELIMS).is_none() { missing(430) }
-            if tok.next(DELIMS).is_none() { missing(431) }
-            if tok.next(DELIMS).is_none() { missing(432) }
-
-            let mut x_mean = 0.0f64;
-            let mut c_phen: i32 = 0;
-            let mut n_miss: i32 = 0;
-            for v in x_miss.iter_mut() { *v = 0.0; }
-            for i in 0..self.ni_total {
-                let Some(ch_ptr) = tok.next(DELIMS) else { missing(439) };
-                if self.indicator_idv[i] == 0 { continue; }
-
-                if ch_ptr == b"NA" {
-                    x_miss[c_phen as usize] = 0.0;
-                    n_miss += 1;
-                } else {
-                    let geno = atof(ch_ptr);
-                    x[c_phen as usize] = geno;
-                    x_miss[c_phen as usize] = 1.0;
-                    x_mean += geno;
-                }
-                c_phen += 1;
-            }
-
-            x_mean /= self.ni_test.wrapping_sub(n_miss as usize) as f64;
-
-            for i in 0..self.ni_test {
-                if x_miss[i] == 0.0 { x[i] = x_mean; }
-            }
-
-            blas::dgemv(b'T', w.size1, w.size2, 1.0, &w.data, w.tda(), &x, 1, 0.0, &mut wtx, 1);
-            let (xpwy, xpwx) = calc_vpv_xy(&wtwi, &wty, &wtx, y, &x);
-            let time_start = std::time::Instant::now();
-            let r = lm_calc_p((self.a_mode - 50) as usize, ypwy, xpwy, xpwx, df, w.size1);
-            self.time_opt += time_start.elapsed().as_secs_f64() / 60.0;
-
-            self.sum_stat.push(SumStat { beta: r.beta, se: r.se, lambda_remle: 0.0, lambda_mle: 0.0, p_wald: r.p_wald, p_lrt: r.p_lrt, p_score: r.p_score, logl_h1: -0.0 });
+            self.time_opt += minutes;
+            self.sum_stat.push(st);
         }
         out::endl();
         Ok(())
+    }
+
+    /// One SNP of [`Lm::analyze_bimbam_text`], from its line: its statistics, with the minutes
+    /// the original counts as time of the tests.
+    #[allow(clippy::too_many_arguments)]
+    fn bimbam_snp(&self, line: &[u8], w: &Mat, y: &[f64], b: &Basics, x: &mut [f64], x_miss: &mut [f64], wtx: &mut [f64]) -> (SumStat, f64) {
+        const DELIMS: &[u8] = b" , \t";
+        let mut tok = Strtok::new(line);
+        // strtok_safe: the lines of lm.cpp (v0.98.5) that hold the four calls.
+        let missing = |src_line: u32| -> ! {
+            gemma_stop(&format!("**** FAILED: Parsing input file failed in function AnalyzeBimbam in src/lm.cpp at line {src_line}"))
+        };
+        if tok.next(DELIMS).is_none() { missing(430) }
+        if tok.next(DELIMS).is_none() { missing(431) }
+        if tok.next(DELIMS).is_none() { missing(432) }
+
+        let mut x_mean = 0.0f64;
+        let mut c_phen: i32 = 0;
+        let mut n_miss: i32 = 0;
+        for v in x_miss.iter_mut() { *v = 0.0; }
+        for i in 0..self.ni_total {
+            let Some(ch_ptr) = tok.next(DELIMS) else { missing(439) };
+            if self.indicator_idv[i] == 0 { continue; }
+
+            if ch_ptr == b"NA" {
+                x_miss[c_phen as usize] = 0.0;
+                n_miss += 1;
+            } else {
+                let geno = atof(ch_ptr);
+                x[c_phen as usize] = geno;
+                x_miss[c_phen as usize] = 1.0;
+                x_mean += geno;
+            }
+            c_phen += 1;
+        }
+
+        x_mean /= self.ni_test.wrapping_sub(n_miss as usize) as f64;
+
+        for i in 0..self.ni_test {
+            if x_miss[i] == 0.0 { x[i] = x_mean; }
+        }
+
+        blas::dgemv(b'T', w.size1, w.size2, 1.0, &w.data, w.tda(), x, 1, 0.0, wtx, 1);
+        let (xpwy, xpwx) = calc_vpv_xy(&b.wtwi, &b.wty, wtx, y, x);
+        let time_start = std::time::Instant::now();
+        let r = lm_calc_p((self.a_mode - 50) as usize, b.ypwy, xpwy, xpwx, b.df, w.size1);
+        let minutes = time_start.elapsed().as_secs_f64() / 60.0;
+
+        (SumStat { beta: r.beta, se: r.se, lambda_remle: 0.0, lambda_mle: 0.0, p_wald: r.p_wald, p_lrt: r.p_lrt, p_score: r.p_score, logl_h1: -0.0 }, minutes)
     }
 
     /// The bytes `LM::WriteFiles` writes to `path_out/file_out.assoc.txt`.

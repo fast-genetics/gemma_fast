@@ -22,8 +22,14 @@ struct Cout { buf: Vec<u8>, floatfield: FloatField, precision: usize, silenced: 
 
 static COUT: Mutex<Cout> = Mutex::new(Cout { buf: Vec::new(), floatfield: FloatField::General, precision: 6, silenced: false });
 
+/// Not GEMMA's: in `gemma_fast batch` what a job writes to standard output and standard error
+/// is kept here instead (see [`capture`]).
+struct Captured { on: bool, stdout: Vec<u8>, stderr: Vec<u8> }
+static CAPTURED: Mutex<Captured> = Mutex::new(Captured { on: false, stdout: Vec::new(), stderr: Vec::new() });
+
 /// `cout << text`
 pub fn put(s: &str) {
+    crate::par::check();
     let mut c = COUT.lock().unwrap();
     if c.silenced { return; }
     c.buf.extend_from_slice(s.as_bytes());
@@ -31,6 +37,10 @@ pub fn put(s: &str) {
 }
 
 fn write_out(c: &mut Cout) {
+    {
+        let mut k = CAPTURED.lock().unwrap();
+        if k.on { k.stdout.extend_from_slice(&c.buf); c.buf.clear(); return; }
+    }
     let o = std::io::stdout();
     let mut o = o.lock();
     let _ = o.write_all(&c.buf);
@@ -39,7 +49,7 @@ fn write_out(c: &mut Cout) {
 }
 
 /// `cout << flush`
-pub fn flush() { let mut c = COUT.lock().unwrap(); write_out(&mut c); }
+pub fn flush() { crate::par::check(); let mut c = COUT.lock().unwrap(); write_out(&mut c); }
 
 /// `cout << endl`
 pub fn endl() { put("\n"); flush(); }
@@ -52,6 +62,7 @@ pub fn num(x: f64) { let s = fmt_f64(x); put(&s); }
 
 /// What `cout << x` writes for a double in the stream's present format.
 pub fn fmt_f64(x: f64) -> String {
+    crate::par::check();
     let (ff, p) = { let c = COUT.lock().unwrap(); (c.floatfield, c.precision) };
     match ff {
         FloatField::General => fmt::general(x, p),
@@ -61,17 +72,66 @@ pub fn fmt_f64(x: f64) -> String {
 }
 
 /// `cout << fixed`
-pub fn set_fixed() { COUT.lock().unwrap().floatfield = FloatField::Fixed; }
+pub fn set_fixed() { crate::par::check(); COUT.lock().unwrap().floatfield = FloatField::Fixed; }
 /// `cout << scientific`
-pub fn set_scientific() { COUT.lock().unwrap().floatfield = FloatField::Scientific; }
+pub fn set_scientific() { crate::par::check(); COUT.lock().unwrap().floatfield = FloatField::Scientific; }
 /// `cout << setprecision(p)`, `cout.precision(p)`
-pub fn set_precision(p: usize) { COUT.lock().unwrap().precision = p; }
+pub fn set_precision(p: usize) { crate::par::check(); COUT.lock().unwrap().precision = p; }
 /// The stream's format: float field and precision.
 pub fn format() -> (FloatField, usize) { let c = COUT.lock().unwrap(); (c.floatfield, c.precision) }
 
 /// What the stream holds and has not written is dropped: the process is about to die as one
 /// killed by a signal does.
-pub fn discard() { COUT.lock().unwrap().buf.clear(); }
+pub fn discard() { crate::par::check(); COUT.lock().unwrap().buf.clear(); }
 
 /// `-silence`: main.cpp gives `cout` a buffer that is never written.
-pub fn silence() { let mut c = COUT.lock().unwrap(); write_out(&mut c); c.silenced = true; }
+pub fn silence() { crate::par::check(); let mut c = COUT.lock().unwrap(); write_out(&mut c); c.silenced = true; }
+
+/// A line on standard error (`cerr << text << endl`, `fprintf(stderr, ...)`): on the stream,
+/// or kept while [`capture`] is on.
+pub fn eline(s: &str) {
+    crate::par::check();
+    let mut k = CAPTURED.lock().unwrap();
+    if k.on { k.stderr.extend_from_slice(s.as_bytes()); k.stderr.push(b'\n'); return; }
+    drop(k);
+    eprintln!("{s}");
+}
+
+/// Text on standard error without a line end (`cerr << text`), or kept while [`capture`] is on.
+pub fn eput(s: &str) {
+    crate::par::check();
+    let mut k = CAPTURED.lock().unwrap();
+    if k.on { k.stderr.extend_from_slice(s.as_bytes()); return; }
+    drop(k);
+    eprint!("{s}");
+}
+
+/// Not GEMMA's (for `gemma_fast batch`): from here on what is written to standard output and
+/// standard error is kept, not shown, until [`capture_take`]; `false` ends that.
+pub fn capture(on: bool) {
+    let mut k = CAPTURED.lock().unwrap();
+    k.on = on;
+    k.stdout.clear();
+    k.stderr.clear();
+}
+
+/// Whether [`capture`] is on.
+pub fn capturing() -> bool { CAPTURED.lock().unwrap().on }
+
+/// What was kept since the last call (standard output, standard error); the stream's own
+/// buffer is written into it first.
+pub fn capture_take() -> (Vec<u8>, Vec<u8>) {
+    { let mut c = COUT.lock().unwrap(); write_out(&mut c); }
+    let mut k = CAPTURED.lock().unwrap();
+    (std::mem::take(&mut k.stdout), std::mem::take(&mut k.stderr))
+}
+
+/// Not GEMMA's (for `gemma_fast batch`): the stream as a fresh program has it, empty, in its
+/// first format, not silenced.
+pub fn reset() {
+    let mut c = COUT.lock().unwrap();
+    c.buf.clear();
+    c.floatfield = FloatField::General;
+    c.precision = 6;
+    c.silenced = false;
+}

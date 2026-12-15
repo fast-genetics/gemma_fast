@@ -1463,6 +1463,10 @@ fn mph_nr(func_name: u8, max_iter: usize, max_prec: f64, eval: &[f64], x: &Mat, 
             if !((flag_pd == 0 || logl_new < logl_old || logl_new - logl_old > 10.0) && step_iter < 10 && t != 0) { break; }
         }
 
+        // With a first V_g or V_e that is not positive definite, CalcDev below reads Hi_all,
+        // xHi_all and Hiy_all as an earlier call left them: for a SNP, as the SNP before did.
+        if t == 0 && flag_pd == 0 { crate::par::check(); }
+
         if t != 0 {
             if logl_new < logl_old || flag_pd == 0 {
                 v_g.data.copy_from_slice(&vg_save.data);
@@ -1900,7 +1904,7 @@ fn calc_lambda_r(eval: &[f64], utw: &Mat, uty: &[f64], l_min: f64, l_max: f64, n
                 iter += 1;
                 status = s_f.iterate(|x| p.log_rl_dev1(x));
                 if status != Status::Success && status != Status::Continue {
-                    eprintln!("**** WARNING: Brent did not converge");
+                    crate::out::eline("**** WARNING: Brent did not converge");
                     break;
                 }
                 l = s_f.root();
@@ -2063,6 +2067,7 @@ pub struct Mvlmm {
 }
 
 /// What `AnalyzePlink` and `AnalyzeBimbam` keep between the null model and the SNPs.
+#[derive(Clone)]
 struct Work {
     n_size: usize, d_size: usize, c_size: usize, #[allow(dead_code)] dc_size: usize,
     u_hat: Mat, e_hat: Mat, omega_u: Mat, omega_e: Mat,
@@ -2072,6 +2077,11 @@ struct Work {
     beta: Vec<f64>, vbeta: Mat, v_g_null: Mat, v_e_null: Mat, b_null: Mat,
     logl_h0: f64, p_wald: f64, p_lrt: f64, p_score: f64,
     crt_a: f64, crt_b: f64, crt_c: f64,
+    /// Not the original's (the fast path of `batch`): the column of `U' X` of the last SNP
+    /// that ran `MphNR` in a speculative computation, whose work arrays (`Hi_all`,
+    /// `xHi_all`, `Hiy_all`, the Hessian, the correction factors) this struct therefore
+    /// does not hold yet. `None`: it holds what the original holds.
+    last_nr: Option<Vec<f64>>,
 }
 
 impl Mvlmm {
@@ -2095,6 +2105,7 @@ impl Mvlmm {
             beta: vec![0.0; d_size], vbeta: Mat::zeros(d_size, d_size),
             v_g_null: Mat::zeros(d_size, d_size), v_e_null: Mat::zeros(d_size, d_size), b_null: Mat::zeros(d_size, c_size + 1),
             logl_h0: 0.0, p_wald: 0.0, p_lrt: 0.0, p_score: 0.0, crt_a: 0.0, crt_b: 0.0, crt_c: 0.0,
+            last_nr: None,
         };
         w.x.data[..c_size * n_size].copy_from_slice(&w.x_sub.data);
         let mut se_b_null = Mat::zeros(d_size, c_size);
@@ -2177,76 +2188,122 @@ impl Mvlmm {
     /// The end of a batch in `AnalyzePlink` and `AnalyzeBimbam`: `UtXlarge = U' Xlarge` for
     /// the first `l` columns, `Xlarge` set to zero, then the tests of each SNP.
     fn batch(&mut self, w: &mut Work, u: &Mat, eval: &[f64], xlarge: &mut Mat, utxlarge: &mut Mat, l: usize) {
-        let (n_size, d_size, c_size) = (w.n_size, w.d_size, w.c_size);
+        let n_size = w.n_size;
         let n = u.size1;
-        blas::dgemm(b'T', b'N', n, l, n, 1.0, &u.data, u.size2, &xlarge.data, xlarge.size2, 0.0, &mut utxlarge.data, utxlarge.size2);
+        // in column blocks on the fast path (par.rs)
+        crate::par::dgemm(b'T', b'N', n, l, n, 1.0, &u.data, u.size2, &xlarge.data, xlarge.size2, 0.0, &mut utxlarge.data, utxlarge.size2);
         for v in xlarge.data.iter_mut() { *v = 0.0; }
 
-        let (a_mode, p_nr, crt) = (self.a_mode, self.p_nr, self.crt);
+        let tda = utxlarge.size2;
         let mut x_row = vec![0.0; n_size];
-        for i in 0..l {
-            for k in 0..n_size { x_row[k] = utxlarge.data[k * utxlarge.size2 + i]; }
-            w.x.row_mut(c_size).copy_from_slice(&x_row);
-
-            w.v_g.data.copy_from_slice(&w.v_g_null.data);
-            w.v_e.data.copy_from_slice(&w.v_e_null.data);
-            w.b.data.copy_from_slice(&w.b_null.data);
-
-            // 3 is before 1.
-            if a_mode == 3 || a_mode == 4 {
-                w.p_score = mph_calc_p(eval, &x_row, &w.x_sub, &w.y, &w.v_g_null, &w.v_e_null, &mut w.ult_vehi_y, &mut w.beta, &mut w.vbeta);
-                if w.p_score < p_nr && crt == 1 {
-                    mph_nr(b'R', 1, self.nr_prec * 10.0, eval, &w.x, &w.y, &mut w.hi_all, &mut w.xhi_all, &mut w.hiy_all,
-                           &mut w.v_g, &mut w.v_e, &mut w.hessian, &mut w.crt_a, &mut w.crt_b, &mut w.crt_c);
-                    w.p_score = pcrt(3, d_size, w.p_score, w.crt_a, w.crt_b, w.crt_c);
-                }
-            }
-
-            if a_mode == 2 || a_mode == 4 {
-                let mut logl_h1 = mph_em(b'L', self.em_iter / 10, self.em_prec * 10.0, eval, &w.x, &w.y, &mut w.u_hat, &mut w.e_hat,
-                                         &mut w.omega_u, &mut w.omega_e, &mut w.ult_vehi_y, &mut w.ult_vehi_bx, &mut w.ult_vehi_u, &mut w.ult_vehi_e,
-                                         &mut w.v_g, &mut w.v_e, &mut w.b);
-                mph_calc_p(eval, &x_row, &w.x_sub, &w.y, &w.v_g, &w.v_e, &mut w.ult_vehi_y, &mut w.beta, &mut w.vbeta);
-                w.p_lrt = cdf::chisq_q(2.0 * (logl_h1 - w.logl_h0), d_size as f64);
-
-                if w.p_lrt < p_nr {
-                    logl_h1 = mph_nr(b'L', self.nr_iter / 10, self.nr_prec * 10.0, eval, &w.x, &w.y, &mut w.hi_all, &mut w.xhi_all, &mut w.hiy_all,
-                                     &mut w.v_g, &mut w.v_e, &mut w.hessian, &mut w.crt_a, &mut w.crt_b, &mut w.crt_c);
-                    mph_calc_p(eval, &x_row, &w.x_sub, &w.y, &w.v_g, &w.v_e, &mut w.ult_vehi_y, &mut w.beta, &mut w.vbeta);
-                    w.p_lrt = cdf::chisq_q(2.0 * (logl_h1 - w.logl_h0), d_size as f64);
-                    if crt == 1 {
-                        w.p_lrt = pcrt(2, d_size, w.p_lrt, w.crt_a, w.crt_b, w.crt_c);
+        // The fast path, unless a step of the SNP loop would run with no iteration at all
+        // (`-emi` or `-nri` below 10): then MphNR leaves the correction factors and the
+        // Hessian of an earlier SNP in place, and every SNP depends on the ones before.
+        if !crate::par::plain() && self.em_iter / 10 > 0 && self.nr_iter / 10 > 0 {
+            let results: Vec<Option<(MphSumStat, bool)>> = {
+                let (this, base): (&Mvlmm, &Work) = (self, w);
+                crate::par::map(l, || (base.clone(), vec![0.0; n_size]), |(mine, x_row), i| {
+                    for k in 0..n_size { x_row[k] = utxlarge.data[k * tda + i]; }
+                    crate::par::speculate(|| this.snp_tests(mine, eval, x_row))
+                })
+            };
+            for (i, r) in results.into_iter().enumerate() {
+                match r {
+                    Some((st, nr)) => {
+                        // the work arrays of MphNR are now as this SNP leaves them
+                        if nr { w.last_nr = Some((0..n_size).map(|k| utxlarge.data[k * tda + i]).collect()); }
+                        self.sum_stat.push(st);
+                    }
+                    None => {
+                        // The plain path for this SNP, from the state the original has here:
+                        // the work arrays as the last SNP that ran MphNR left them. That SNP
+                        // read none of them before writing it (or it would not have a
+                        // speculative result), so computing it again leaves them so.
+                        if let Some(x) = w.last_nr.take() { let _ = self.snp_tests(w, eval, &x); }
+                        for k in 0..n_size { x_row[k] = utxlarge.data[k * tda + i]; }
+                        let (st, _) = self.snp_tests(w, eval, &x_row);
+                        self.sum_stat.push(st);
                     }
                 }
             }
-
-            if a_mode == 1 || a_mode == 4 {
-                mph_em(b'R', self.em_iter / 10, self.em_prec * 10.0, eval, &w.x, &w.y, &mut w.u_hat, &mut w.e_hat,
-                       &mut w.omega_u, &mut w.omega_e, &mut w.ult_vehi_y, &mut w.ult_vehi_bx, &mut w.ult_vehi_u, &mut w.ult_vehi_e,
-                       &mut w.v_g, &mut w.v_e, &mut w.b);
-                w.p_wald = mph_calc_p(eval, &x_row, &w.x_sub, &w.y, &w.v_g, &w.v_e, &mut w.ult_vehi_y, &mut w.beta, &mut w.vbeta);
-
-                if w.p_wald < p_nr {
-                    mph_nr(b'R', self.nr_iter / 10, self.nr_prec * 10.0, eval, &w.x, &w.y, &mut w.hi_all, &mut w.xhi_all, &mut w.hiy_all,
-                           &mut w.v_g, &mut w.v_e, &mut w.hessian, &mut w.crt_a, &mut w.crt_b, &mut w.crt_c);
-                    w.p_wald = mph_calc_p(eval, &x_row, &w.x_sub, &w.y, &w.v_g, &w.v_e, &mut w.ult_vehi_y, &mut w.beta, &mut w.vbeta);
-                    if crt == 1 {
-                        w.p_wald = pcrt(1, d_size, w.p_wald, w.crt_a, w.crt_b, w.crt_c);
-                    }
-                }
-            }
-
-            let v_beta = w.beta.clone();
-            let (mut v_vg, mut v_ve, mut v_vbeta) = (Vec::new(), Vec::new(), Vec::new());
-            for i in 0..d_size {
-                for j in i..d_size {
-                    v_vg.push(w.v_g.get(i, j));
-                    v_ve.push(w.v_e.get(i, j));
-                    v_vbeta.push(w.vbeta.get(i, j));
-                }
-            }
-            self.sum_stat.push(MphSumStat { v_beta, p_wald: w.p_wald, p_lrt: w.p_lrt, p_score: w.p_score, v_Vg: v_vg, v_Ve: v_ve, v_Vbeta: v_vbeta });
+            return;
         }
+        for i in 0..l {
+            for k in 0..n_size { x_row[k] = utxlarge.data[k * tda + i]; }
+            let (st, _) = self.snp_tests(w, eval, &x_row);
+            self.sum_stat.push(st);
+        }
+    }
+
+    /// The tests of one SNP in `AnalyzePlink` and `AnalyzeBimbam`: `x_row` is its column of
+    /// `U' X`. The second value says whether `MphNR` ran.
+    fn snp_tests(&self, w: &mut Work, eval: &[f64], x_row: &[f64]) -> (MphSumStat, bool) {
+        let (d_size, c_size) = (w.d_size, w.c_size);
+        let (a_mode, p_nr, crt) = (self.a_mode, self.p_nr, self.crt);
+        let mut nr = false;
+        w.x.row_mut(c_size).copy_from_slice(x_row);
+
+        w.v_g.data.copy_from_slice(&w.v_g_null.data);
+        w.v_e.data.copy_from_slice(&w.v_e_null.data);
+        w.b.data.copy_from_slice(&w.b_null.data);
+
+        // 3 is before 1.
+        if a_mode == 3 || a_mode == 4 {
+            w.p_score = mph_calc_p(eval, x_row, &w.x_sub, &w.y, &w.v_g_null, &w.v_e_null, &mut w.ult_vehi_y, &mut w.beta, &mut w.vbeta);
+            if w.p_score < p_nr && crt == 1 {
+                nr = true;
+                mph_nr(b'R', 1, self.nr_prec * 10.0, eval, &w.x, &w.y, &mut w.hi_all, &mut w.xhi_all, &mut w.hiy_all,
+                       &mut w.v_g, &mut w.v_e, &mut w.hessian, &mut w.crt_a, &mut w.crt_b, &mut w.crt_c);
+                w.p_score = pcrt(3, d_size, w.p_score, w.crt_a, w.crt_b, w.crt_c);
+            }
+        }
+
+        if a_mode == 2 || a_mode == 4 {
+            let mut logl_h1 = mph_em(b'L', self.em_iter / 10, self.em_prec * 10.0, eval, &w.x, &w.y, &mut w.u_hat, &mut w.e_hat,
+                                     &mut w.omega_u, &mut w.omega_e, &mut w.ult_vehi_y, &mut w.ult_vehi_bx, &mut w.ult_vehi_u, &mut w.ult_vehi_e,
+                                     &mut w.v_g, &mut w.v_e, &mut w.b);
+            mph_calc_p(eval, x_row, &w.x_sub, &w.y, &w.v_g, &w.v_e, &mut w.ult_vehi_y, &mut w.beta, &mut w.vbeta);
+            w.p_lrt = cdf::chisq_q(2.0 * (logl_h1 - w.logl_h0), d_size as f64);
+
+            if w.p_lrt < p_nr {
+                nr = true;
+                logl_h1 = mph_nr(b'L', self.nr_iter / 10, self.nr_prec * 10.0, eval, &w.x, &w.y, &mut w.hi_all, &mut w.xhi_all, &mut w.hiy_all,
+                                 &mut w.v_g, &mut w.v_e, &mut w.hessian, &mut w.crt_a, &mut w.crt_b, &mut w.crt_c);
+                mph_calc_p(eval, x_row, &w.x_sub, &w.y, &w.v_g, &w.v_e, &mut w.ult_vehi_y, &mut w.beta, &mut w.vbeta);
+                w.p_lrt = cdf::chisq_q(2.0 * (logl_h1 - w.logl_h0), d_size as f64);
+                if crt == 1 {
+                    w.p_lrt = pcrt(2, d_size, w.p_lrt, w.crt_a, w.crt_b, w.crt_c);
+                }
+            }
+        }
+
+        if a_mode == 1 || a_mode == 4 {
+            mph_em(b'R', self.em_iter / 10, self.em_prec * 10.0, eval, &w.x, &w.y, &mut w.u_hat, &mut w.e_hat,
+                   &mut w.omega_u, &mut w.omega_e, &mut w.ult_vehi_y, &mut w.ult_vehi_bx, &mut w.ult_vehi_u, &mut w.ult_vehi_e,
+                   &mut w.v_g, &mut w.v_e, &mut w.b);
+            w.p_wald = mph_calc_p(eval, x_row, &w.x_sub, &w.y, &w.v_g, &w.v_e, &mut w.ult_vehi_y, &mut w.beta, &mut w.vbeta);
+
+            if w.p_wald < p_nr {
+                nr = true;
+                mph_nr(b'R', self.nr_iter / 10, self.nr_prec * 10.0, eval, &w.x, &w.y, &mut w.hi_all, &mut w.xhi_all, &mut w.hiy_all,
+                       &mut w.v_g, &mut w.v_e, &mut w.hessian, &mut w.crt_a, &mut w.crt_b, &mut w.crt_c);
+                w.p_wald = mph_calc_p(eval, x_row, &w.x_sub, &w.y, &w.v_g, &w.v_e, &mut w.ult_vehi_y, &mut w.beta, &mut w.vbeta);
+                if crt == 1 {
+                    w.p_wald = pcrt(1, d_size, w.p_wald, w.crt_a, w.crt_b, w.crt_c);
+                }
+            }
+        }
+
+        let v_beta = w.beta.clone();
+        let (mut v_vg, mut v_ve, mut v_vbeta) = (Vec::new(), Vec::new(), Vec::new());
+        for i in 0..d_size {
+            for j in i..d_size {
+                v_vg.push(w.v_g.get(i, j));
+                v_ve.push(w.v_e.get(i, j));
+                v_vbeta.push(w.vbeta.get(i, j));
+            }
+        }
+        (MphSumStat { v_beta, p_wald: w.p_wald, p_lrt: w.p_lrt, p_score: w.p_score, v_Vg: v_vg, v_Ve: v_ve, v_Vbeta: v_vbeta }, nr)
     }
 
     /// `MVLMM::AnalyzePlink`. `u` and `eval` are the eigenvectors and eigenvalues of the
@@ -2442,14 +2499,14 @@ impl Mvlmm {
             s.clear();
             s.push_str(&format!("{}\t{}\t{}\t{}\t{}\t{}\t{}\t", info.chr, info.rs_number, info.base_position, info.n_miss,
                                 info.a_minor, info.a_major, fixed(info.maf, 3)));
-            for k in 0..n_ph { s.push_str(&sci(st.v_beta[k], 6)); s.push('\t'); }
+            for k in 0..n_ph { s.push_str(&sci(st.v_beta[k], crate::changes::assoc_digits())); s.push('\t'); }
             let mut c = 0;
-            for a in 0..n_ph { for _ in a..n_ph { s.push_str(&sci(st.v_Vbeta[c], 6)); s.push('\t'); c += 1; } }
+            for a in 0..n_ph { for _ in a..n_ph { s.push_str(&sci(st.v_Vbeta[c], crate::changes::assoc_digits())); s.push('\t'); c += 1; } }
             match self.a_mode {
-                1 => { s.push_str(&sci(st.p_wald, 6)); s.push('\n'); }
-                2 => { s.push_str(&sci(st.p_lrt, 6)); s.push('\n'); }
-                3 => { s.push_str(&sci(st.p_score, 6)); s.push('\n'); }
-                4 => { s.push_str(&format!("{}\t{}\t{}\n", sci(st.p_wald, 6), sci(st.p_lrt, 6), sci(st.p_score, 6))); }
+                1 => { s.push_str(&sci(st.p_wald, crate::changes::assoc_digits())); s.push('\n'); }
+                2 => { s.push_str(&sci(st.p_lrt, crate::changes::assoc_digits())); s.push('\n'); }
+                3 => { s.push_str(&sci(st.p_score, crate::changes::assoc_digits())); s.push('\n'); }
+                4 => { s.push_str(&format!("{}\t{}\t{}\n", sci(st.p_wald, crate::changes::assoc_digits()), sci(st.p_lrt, crate::changes::assoc_digits()), sci(st.p_score, crate::changes::assoc_digits()))); }
                 _ => {}
             }
             let _ = out.write_all(s.as_bytes());

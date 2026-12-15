@@ -31,36 +31,72 @@ pub fn is_strict_mode() -> bool { false }
 /// `is_legacy_mode`: `-legacy` is refused, so never.
 pub fn is_legacy_mode() -> bool { false }
 
+/// Not GEMMA's: how a run ends where the process would end. In `gemma_fast batch` a job that
+/// ends must not end the others, so there the places below unwind with a [`Stop`] (caught by
+/// the batch) instead of ending the process; see [`set_trap`].
+static TRAP: AtomicBool = AtomicBool::new(false);
+
+/// The end of one run inside `gemma_fast batch`: the exit status the run alone has.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Stop { pub status: i32 }
+
+/// `true`: the places that end the process unwind with a [`Stop`] instead (batch only).
+pub fn set_trap(on: bool) { TRAP.store(on, Relaxed) }
+/// Whether a stop unwinds with [`Stop`] (see [`set_trap`]).
+pub fn trapping() -> bool { TRAP.load(Relaxed) }
+
+fn end(status: i32) -> ! {
+    if TRAP.load(Relaxed) { std::panic::resume_unwind(Box::new(Stop { status })); }
+    // not GEMMA's: where a correction of the default mode is why the run ends here, it says so
+    // (what the others did was to be written with results that are now not written)
+    crate::changes::stop_notes_to_stderr();
+    std::process::exit(status);
+}
+
 /// `std::raise(SIGINT)`: the end of the process with the status a shell gives for it, 130.
 pub fn raise_sigint() -> ! {
+    crate::par::check();
     out::discard();
-    std::process::exit(130);
+    end(130);
 }
 
 /// Where the original reads through a null pointer after a check it did not stop at: the
 /// status a shell gives for SIGSEGV, 139, and what standard output had not flushed is lost.
 pub fn segfault() -> ! {
+    crate::par::check();
     out::discard();
-    std::process::exit(139);
+    end(139);
 }
 
 /// Where the original goes on into behaviour the language does not define (it reads or
 /// writes outside an array after a failed check that did not stop it): no result to follow.
 pub fn undefined(what: &str) -> ! {
+    crate::par::check();
     out::flush();
-    eprintln!("gemma_fast: {what}: GEMMA goes on outside its arrays here, and has no defined result");
-    std::process::exit(2);
+    out::eline(&format!("gemma_fast: {what}: GEMMA goes on outside its arrays here, and has no defined result"));
+    end(2);
 }
 
 /// What this port does not hold: a message and the status 2.
 pub fn not_ported(what: &str) -> ! {
+    crate::par::check();
     out::flush();
-    eprintln!("gemma_fast: {what}");
-    std::process::exit(2);
+    out::eline(&format!("gemma_fast: {what}"));
+    end(2);
+}
+
+/// A stop of this program's own, where the default mode does not go on as GEMMA does (the
+/// correction named at the start of `what`): the message and the status 2.
+pub fn stop(what: &str) -> ! {
+    crate::par::check();
+    out::flush();
+    out::eline(&format!("gemma_fast: {what}"));
+    end(2);
 }
 
 /// `__enforce_fail`: the line on standard output, then SIGINT.
 pub fn enforce_fail(assertion: &str, file: &str, line: u32, function: &str) -> ! {
+    crate::par::check();
     out::put(&format!("ERROR: Enforce failed for {assertion} in {file} at line {line} in {function}"));
     out::endl();
     raise_sigint();
@@ -74,25 +110,28 @@ pub fn enforce_msg(cond: bool, msg: &str, file: &str, line: u32, function: &str)
 
 /// `fail_msg`
 pub fn fail_msg(msg: &str) -> ! {
-    eprintln!("**** FAILED: {msg}");
+    crate::par::check();
+    out::eline(&format!("**** FAILED: {msg}"));
     raise_sigint();
 }
 
 /// `fail_at_msg`
 pub fn fail_at_msg(file: &str, line: u32, msg: &str) -> ! {
-    eprintln!("**** FAILED: {msg} in {file} at line {line}");
+    crate::par::check();
+    out::eline(&format!("**** FAILED: {msg} in {file} at line {line}"));
     raise_sigint();
 }
 
 /// `warning_msg` as the released binary has it (built with NDEBUG: no place is named).
-pub fn warning_msg(msg: &str) { eprintln!("**** WARNING: {msg}"); }
+pub fn warning_msg(msg: &str) { crate::par::check(); out::eline(&format!("**** WARNING: {msg}")); }
 
 /// `info_msg`
-pub fn info_msg(msg: &str) { if !is_quiet_mode() { eprintln!("**** INFO: {msg}."); } }
+pub fn info_msg(msg: &str) { crate::par::check(); if !is_quiet_mode() { out::eline(&format!("**** INFO: {msg}.")); } }
 
 /// `gemma_gsl_error_handler`: GSL calls it where it reports an error.
 pub fn gsl_error(reason: &str, file: &str, line: u32, gsl_errno: i32) -> ! {
-    eprintln!("GSL ERROR: {reason} in {file} at line {line} errno {gsl_errno}");
+    crate::par::check();
+    out::eline(&format!("GSL ERROR: {reason} in {file} at line {line} errno {gsl_errno}"));
     raise_sigint();
 }
 
