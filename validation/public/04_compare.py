@@ -536,7 +536,7 @@ def main():
     ot = [r for r in dv if r["kind"] in ("mvlmm", "lm")]
     say("   several traits and the linear model: %d cases, %d rows, %d rows differ as printed" % (len(ot), sum(r["rows"] for r in ot), sum(r["rows_differ"] for r in ot)))
     gk = [r for r in dv if r["kind"] == "gk"]
-    say("   relationship matrices (kin_sym): %d cases, %d elements, %d differ as printed (in %d cases), at most %.1e of the largest element" % (
+    say("   relationship matrices: %d cases, %d elements, %d differ as printed (in %d cases), at most %.1e of the largest element" % (
         len(gk), sum(r["elements"] for r in gk), sum(r["elements_differ"] for r in gk), sum(1 for r in gk if r["elements_differ"]), max([r["matrix_rel"] for r in gk] or [0])))
     eg = [r for r in dv if r["kind"] == "eigen"]
     say("   eigendecompositions (of the mode's own matrix): %d cases, %d numbers, %d differ as printed (in %d cases); eigenvalues by at most %.1e of the largest, elements of eigenvectors by at most %.1e" % (

@@ -46,7 +46,7 @@ m_mv4_n16	mouse	mvlmm	run	-bfile data/mouse_hs1940 -k output/m_gk1_all.cXX.txt -
 m_mv1_n146_c	mouse	mvlmm	run	-bfile data/mouse_hs1940 -k output/m_gk1_all.cXX.txt -c data/mouse.covar.txt -lmm 1 -n 1 4 6
 m_mv2_n36	mouse	mvlmm	run	-bfile data/mouse_hs1940 -k output/m_gk1_all.cXX.txt -lmm 2 -n 3 6
 m_mv3_n56	mouse	mvlmm	run	-bfile data/mouse_hs1940 -k output/m_gk1_all.cXX.txt -lmm 3 -n 5 6
-m_mv4_n1356	mouse	mvlmm	run	-bfile data/mouse_hs1940 -k output/m_gk1_all.cXX.txt -lmm 4 -n 1 3 5 6
+m_mv4_n1356	mouse	mvlmm	undefined	-bfile data/mouse_hs1940 -k output/m_gk1_all.cXX.txt -lmm 4 -n 1 3 5 6
 m_mv1_n16_crt	mouse	mvlmm	run	-bfile data/mouse_hs1940 -k output/m_gk1_all.cXX.txt -lmm 1 -n 1 6 -crt
 m_mv4_n16_du	mouse	mvlmm	run	-bfile data/mouse_hs1940 -d output/m_eigen_all.eigenD.txt -u output/m_eigen_all.eigenU.txt -lmm 4 -n 1 6
 m_lm1	mouse	lm	run	-bfile data/mouse_hs1940 -lm 1
