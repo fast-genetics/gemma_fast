@@ -7,9 +7,8 @@
 //! so that a difference below GEMMA's six digits is seen. The two runs must agree:
 //!
 //! * the exit status, standard output, standard error and every file other than
-//!   `.assoc.txt`, the relationship matrices and the log byte for byte; the log but for the
-//!   one line that names the mode; the relationship matrices to [`KIN_BOUND`] of their
-//!   largest element (in the matrix, "at 6 digits" counts the printed elements that differ);
+//!   `.assoc.txt` and the log byte for byte, the relationship matrices among them; the log
+//!   but for the one line that names the mode;
 //! * in `.assoc.txt` the header, the number of rows, every field that is not a number, which
 //!   numbers are `nan` or infinite, and every p-value on the same side of 5e-8 and of 0.05;
 //! * every number within the bound of its column ([`bound`]), relative to the larger of the
@@ -41,7 +40,7 @@ const MODE_LINE: &str = "## gemma_fast mode  = default";
 mod cohort;
 
 /// The changes of the default mode that are speed-ups, and those that are corrections.
-const SPEEDUPS: &str = "lmm_sums,lmm_logdet,kin_sym";
+const SPEEDUPS: &str = "lmm_sums,lmm_logdet";
 const CORRECTIONS: [&str; 7] = ["failed_fit", "sqrt_negative", "gsl_handler", "bed_truncated", "last_line", "na_cr", "lmm_multiple_20000"];
 
 /// The cases of the key in which a correction acts: the case, the correction, and the starts
@@ -49,13 +48,14 @@ const CORRECTIONS: [&str; 7] = ["failed_fit", "sqrt_negative", "gsl_handler", "b
 /// say so). `lmm4_tiny_n2`: the estimate of lambda of the null model is at the lower end of
 /// its range, where the second derivative of the likelihood is positive, so the variance of
 /// the estimate is negative; GEMMA prints the root of its absolute value as `se(pve)`, the
-/// default mode prints `nan`. `lmm4_flat_n3`: the same in the null model of a trait without
+/// default mode prints `nan`. `lmm4_flat_n3` (and the same with `-region 1`): the same in the null model of a trait without
 /// heritability (the case is in the key for another reason: the search for the ML lambda of
 /// one of its SNPs ends without a result in GEMMA, by rounding; the default mode must end so
 /// too, which it does by computing that SNP by GEMMA's own route).
 const CORRECTED: &[(&str, &str, &[&str])] = &[
     ("lmm4_tiny_n2", "sqrt_negative", &["## se(pve) in the null model =", "se(pve) ="]),
     ("lmm4_flat_n3", "sqrt_negative", &["## se(pve) in the null model =", "se(pve) ="]),
+    ("lmm4_flat_n3_region1", "sqrt_negative", &["## se(pve) in the null model =", "se(pve) ="]),
 ];
 
 /// The lines of standard error by which a run says that a correction acted: (name, line).
@@ -78,19 +78,39 @@ fn without_notes(text: &str, starts: &[&str]) -> String {
 }
 
 /// The largest relative difference allowed between the two modes, per column of
-/// `.assoc.txt`. The reasons are in docs/IMPROVED_MODE.md: lambda is the optimum of a search
-/// that stops at a relative step of 1e-5, and the sums it rests on differ in their last bits,
-/// so lambda can move within that tolerance; what is computed from lambda moves with it.
+/// `.assoc.txt`: the bounds that AGENTS.md and docs/IMPROVED_MODE.md state. Their reasons
+/// (docs/IMPROVED_MODE.md): the sums of the two routes differ in their last bits (near 1e-15
+/// of a sum), and a test is taken down this route only while no pivot of its projection is
+/// below 1e-8 of its diagonal element, so what is divided by a pivot agrees to about 1e-7 at
+/// worst; lambda is the root of a search that is taken down this route only while the rounding
+/// of its points moves the root by less than 1e-7 of it. `p_lrt` has a bound of its own
+/// ([`lrt_bound`]). Seen on 1,800 random command lines: lambda 7.5e-10, `beta` 4.4e-8 of its
+/// standard error, `se` 2.2e-8, `p_wald` 3.3e-8, `p_score` 4.3e-8, `logl_H1` 1.5e-9.
 fn bound(col: &str) -> f64 {
     match col {
-        "logl_H1" => 1e-9,
-        "l_remle" | "l_mle" => 1e-4,
-        "beta" => 1e-5,         // relative to se
-        "se" => 1e-5,
-        c if c.starts_with("p_") => 1e-4,
+        "logl_H1" => 1e-8,
+        "l_remle" | "l_mle" => 1e-7,
+        "beta" => 1e-6,         // relative to se
+        "se" => 1e-6,
+        c if c.starts_with("p_") => 1e-6,
         _ => 0.0,                 // af and the rest: computed the same way in both modes
     }
 }
+
+/// How far `p_lrt` may differ between the modes when twice the likelihood of the row differs
+/// by `ds`: (what follows from `ds`, what is allowed beside it). `p_lrt` is the upper tail of
+/// the chi-square distribution with one degree of freedom at 2 (logl_H1 - logl_H0), and the
+/// likelihood of the null model is the same number in both modes. The density of that
+/// distribution falls with its argument, so the tail over an interval of width `ds` is at most
+/// the tail from 0 to `ds`, which is below sqrt(2 ds / pi); and where the tail is at most a
+/// half (an argument above 0.455), the density is below the tail itself, so the difference is
+/// below `ds` times the larger of the two p-values (1.5 is taken for the 1). Beside it, the
+/// rounding of the tail function itself: [`P_LRT_BESIDE`] of the p-value.
+fn lrt_bound(p: f64, ds: f64) -> (f64, f64) {
+    let from_ds = if p <= 0.5 { 1.5 * ds * p } else { (2.0 * ds / std::f64::consts::PI).sqrt() };
+    (from_ds, P_LRT_BESIDE * p)
+}
+const P_LRT_BESIDE: f64 = 1e-12;
 
 /// The rule of validation/key/log_filter.py, and the line of the mode removed.
 fn filter_log(text: &str) -> (String, bool) {
@@ -167,6 +187,7 @@ fn compare_assoc(case: &str, ex: &str, im: &str, worst: &mut BTreeMap<String, Wo
     if el[0] != il[0] { return vec![format!("header {} against {}", il[0], el[0])]; }
     let head: Vec<&str> = el[0].split('\t').collect();
     let se_col = head.iter().position(|c| *c == "se");
+    let logl_col = head.iter().position(|c| *c == "logl_H1");
     for (r, (a, b)) in el.iter().zip(&il).enumerate().skip(1) {
         let (fa, fb): (Vec<&str>, Vec<&str>) = (a.split('\t').collect(), b.split('\t').collect());
         if fa.len() != fb.len() { problems.push(format!("row {r}: {} fields against {}", fb.len(), fa.len())); continue; }
@@ -191,44 +212,22 @@ fn compare_assoc(case: &str, ex: &str, im: &str, worst: &mut BTreeMap<String, Wo
                     // as GEMMA prints it: six digits after the point
                     if format!("{u:.6e}") != format!("{v:.6e}") { w.differ6 += 1; *six = true; }
                     if rel > w.rel { w.rel = rel; w.at = format!("{case} row {r}: {x} / {y}"); }
-                    if rel > bound(col) { problems.push(format!("row {r} {col}: {y} against {x}, relative difference {rel:.3e} above {:.0e}", bound(col))); }
+                    // p_lrt is the chi-square tail of twice the difference of two likelihoods: what the
+                    // likelihood of the row moves by, the tail turns into its own measure ([`lrt_bound`])
+                    let logl = if col == "p_lrt" { logl_col.and_then(|c| Some((num(fa[c])?, num(fb[c])?))) } else { None };
+                    if let Some((le, li)) = logl {
+                        let allowed = lrt_bound(u.max(v), 2.0 * (le - li).abs());
+                        let wl = worst.entry("p_lrt beyond its likelihood".to_string()).or_default();
+                        wl.n += 1;
+                        if d > allowed.0 { wl.differ += 1; if d / scale > wl.rel { wl.rel = d / scale; wl.at = format!("{case} row {r}: {x} / {y}"); } }
+                        if d > allowed.0 + allowed.1 { problems.push(format!("row {r} {col}: {y} against {x}, a difference of {d:.3e} where the likelihoods of the row allow {:.3e}", allowed.0 + allowed.1)); }
+                    } else if rel > bound(col) { problems.push(format!("row {r} {col}: {y} against {x}, relative difference {rel:.3e} above {:.0e}", bound(col))); }
                 }
                 _ => if x != y { problems.push(format!("row {r} {col}: '{y}' against '{x}'")); },
             }
         }
     }
     problems
-}
-
-/// The largest difference allowed in a relationship matrix (`kin_sym`), relative to the
-/// largest element of the matrix: the product of the last block of SNPs over fewer columns is
-/// split into other partial sums by the kernel, which can move the last of the ten printed
-/// digits of an element.
-const KIN_BOUND: f64 = 2e-9;
-
-/// Compares two relationship matrices as GEMMA writes them: the same shape, every element
-/// within [`KIN_BOUND`] of the largest one.
-fn compare_matrix(ex: &str, im: &str, worst: &mut BTreeMap<String, Worst>, case: &str) -> Option<String> {
-    if ex == im { return None; }
-    let parse = |t: &str| -> Vec<Vec<f64>> { t.lines().map(|l| l.split('\t').map(|v| v.parse::<f64>().unwrap_or(f64::NAN)).collect()).collect() };
-    let (a, b) = (parse(ex), parse(im));
-    if a.len() != b.len() || a.iter().zip(&b).any(|(x, y)| x.len() != y.len()) { return Some("another shape".into()); }
-    let scale = a.iter().flatten().fold(0.0f64, |m, v| m.max(v.abs()));
-    let w = worst.entry("(matrix)".to_string()).or_default();
-    let mut bad = None;
-    for (i, (x, y)) in a.iter().zip(&b).enumerate() {
-        for (j, (u, v)) in x.iter().zip(y).enumerate() {
-            w.n += 1;
-            if u.to_bits() == v.to_bits() { continue; }
-            if u.is_nan() || v.is_nan() { bad = Some(format!("element {i},{j}: {v} against {u}")); continue; }
-            w.differ += 1;
-            w.differ6 += 1;
-            let rel = (u - v).abs() / scale;
-            if rel > w.rel { w.rel = rel; w.at = format!("{case} element {i},{j}: {u} / {v}"); }
-            if rel > KIN_BOUND { bad = Some(format!("element {i},{j}: {v} against {u}, {rel:.3e} of the largest element")); }
-        }
-    }
-    bad
 }
 
 #[test]
@@ -274,8 +273,6 @@ fn the_default_mode_differs_from_the_exact_mode_only_within_the_bounds() {
             } else if f.ends_with(".assoc.txt") {
                 if x != y { differs = true; }
                 problems.extend(compare_assoc(name, &String::from_utf8_lossy(x), &String::from_utf8_lossy(y), &mut worst, &mut six).into_iter().map(|p| format!("{f}: {p}")));
-            } else if f.ends_with(".cXX.txt") || f.ends_with(".sXX.txt") {
-                if let Some(p) = compare_matrix(&String::from_utf8_lossy(x), &String::from_utf8_lossy(y), &mut worst, name) { problems.push(format!("{f}: {p}")); }
             } else if x != y {
                 problems.push(format!("{f}: differs"));
             }
@@ -956,4 +953,128 @@ fn the_modes_end_alike_where_a_test_is_ill_posed() {
               seeds.len(), ends.iter().sum::<usize>(), ends[0], ends[1], ends[2], ends[3], ends[4], with_nan, problems.len());
     for p in problems.iter().take(20) { eprintln!("    {p}"); }
     assert!(problems.is_empty(), "{} runs differ between the modes in more than last digits", problems.len());
+}
+
+// ---------------------------------------------------------------------------------------
+// Random sets of options: the speed-ups of the default mode against the exact mode.
+
+/// The cohorts of [`the_speed_ups_stay_within_the_bounds_under_random_options`]: the seed of
+/// each (its people and SNPs follow from it).
+const OPTION_COHORTS: [u64; 6] = [52301, 52302, 52303, 52304, 52305, 52306];
+
+/// `sets` random command lines on the cohort of `seed`, each run in the exact mode and in the
+/// default mode with the corrections off: the problems, and the largest differences.
+fn option_sets(seed: u64, sets: usize) -> (Vec<String>, BTreeMap<String, Worst>, usize) {
+    let w = scratch(&format!("options_{seed}"));
+    let (n, m) = (50 + (seed % 7) as usize * 35, 250 + (seed % 5) as usize * 90);
+    cohort::make_data(&w, seed, n, m);
+    assert_eq!(ran(&w, EXACT, "-bfile d -gk 1", "k").status, 0);
+    assert_eq!(ran(&w, EXACT, "-bfile d -gk 2", "k").status, 0);
+    let mut rng = cohort::Rng(seed ^ 0x5eed_0915);
+    let (mut problems, mut worst, mut tables) = (Vec::new(), BTreeMap::new(), 0usize);
+    for i in 0..sets {
+        let mut pick = |v: &[&str]| v[rng.below(v.len())].to_string();
+        let input = pick(&["-bfile d", "-bfile d", "-g d.geno.txt -p d.pheno.txt"]);
+        let kin = pick(&["-k output/k.cXX.txt", "-k output/k.cXX.txt", "-k output/k.sXX.txt"]);
+        let lmm = pick(&["1", "2", "3", "4", "4", "4"]);
+        let region = pick(&["", "", "-region 1", "-region 1", "-region 2", "-region 3", "-region 5", "-region 20", "-region 50", "-region 200"]);
+        let range = pick(&["", "", "", "-lmin 0.001 -lmax 1000", "-lmin 0.01 -lmax 100", "-lmin 1e-6 -lmax 1e6", "-lmin 0.2 -lmax 5", "-lmax 10", "-lmin 0.1"]);
+        let covar = pick(&["", "-c d.covar.txt"]);
+        let filter = pick(&["", "", "-maf 0.05", "-maf 0 -miss 1 -r2 1", "-miss 0.02", "-notsnp", "-hwe 0.01"]);
+        // every trait but the one without a value; the first six are whole
+        let trait_ = [1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 15, 20, 22, 23][rng.below(14)];
+        let args = [input.as_str(), kin.as_str(), "-n", &trait_.to_string(), "-lmm", lmm.as_str(), region.as_str(), range.as_str(), covar.as_str(), filter.as_str()]
+            .iter().filter(|a| !a.is_empty()).copied().collect::<Vec<_>>().join(" ");
+        let (ex, de) = (ran(&w, EXACT17, &args, "ex"), ran(&w, SPEEDUPS_ONLY, &args, "de"));
+        let mut bad = Vec::new();
+        if ex.status != de.status { bad.push(format!("status {} in the exact mode, {} in the default mode", ex.status, de.status)); }
+        if ex.stderr != de.stderr { bad.push("standard error differs".to_string()); }
+        if ex.stdout != de.stdout { bad.push("standard output differs".to_string()); }
+        if ex.has("assoc.txt") != de.has("assoc.txt") { bad.push("a table in one mode only".to_string()); }
+        else if ex.has("assoc.txt") {
+            tables += 1;
+            bad.extend(compare_assoc(&format!("seed {seed} set {i} ({args})"), &ex.assoc(), &de.assoc(), &mut worst, &mut false));
+        }
+        for f in ["ex.assoc.txt", "de.assoc.txt", "ex.log.txt", "de.log.txt"] { let _ = std::fs::remove_file(w.join("output").join(f)); }
+        if !bad.is_empty() { problems.push(format!("seed {seed} set {i}: gemma {args}: {}", bad[..bad.len().min(4)].join("; "))); }
+    }
+    let _ = std::fs::remove_dir_all(&w);
+    (problems, worst, tables)
+}
+
+/// The two speed-ups of the default mode (`lmm_sums`, `lmm_logdet`) under options drawn at
+/// random: 60 command lines on each of six cohorts (360 calls per mode; from PLINK and from
+/// BIMBAM files, either relationship matrix, every `-lmm`, `-region` from 1 to 200, ranges of
+/// lambda, covariates, the SNP filters, traits with and without missing values). Everything
+/// discrete must be the same in the two modes (the exit status, standard output and error,
+/// the rows, every `nan`, every p-value on its side of 5e-8 and of 0.05) and every number
+/// within the bound of its column ([`bound`], [`lrt_bound`]). The largest differences are
+/// printed. `GEMMA_FAST_OPTION_SETS=<n>` gives the command lines per cohort,
+/// `GEMMA_FAST_OPTION_SEED=<s>` six other cohorts (seeds s to s + 5).
+#[test]
+fn the_speed_ups_stay_within_the_bounds_under_random_options() {
+    let sets: usize = std::env::var("GEMMA_FAST_OPTION_SETS").ok().and_then(|v| v.parse().ok()).unwrap_or(60);
+    let seeds: Vec<u64> = match std::env::var("GEMMA_FAST_OPTION_SEED") {
+        Ok(v) => { let s: u64 = v.parse().expect("GEMMA_FAST_OPTION_SEED is a whole number"); (s..s + 6).collect() }
+        Err(_) => OPTION_COHORTS.to_vec(),
+    };
+    let parts: Vec<(Vec<String>, BTreeMap<String, Worst>, usize)> = std::thread::scope(|s| {
+        let hs: Vec<_> = seeds.iter().map(|&seed| s.spawn(move || option_sets(seed, sets))).collect();
+        hs.into_iter().map(|h| h.join().unwrap()).collect()
+    });
+    let (mut problems, mut worst, mut tables): (Vec<String>, BTreeMap<String, Worst>, usize) = (Vec::new(), BTreeMap::new(), 0);
+    for (p, w, t) in parts {
+        problems.extend(p);
+        tables += t;
+        for (c, x) in w {
+            let y = worst.entry(c).or_default();
+            y.n += x.n; y.differ += x.differ; y.differ6 += x.differ6;
+            if x.rel > y.rel { y.rel = x.rel; y.at = x.at; }
+        }
+    }
+    eprintln!("{} cohorts {seeds:?}, {} command lines per mode, {tables} with a table in both; {} with a difference beyond the bounds", seeds.len(), seeds.len() * sets, problems.len());
+    eprintln!("column      numbers  differ  at 6 digits  largest relative difference");
+    for (c, w) in &worst { eprintln!("{c:<10} {:>8} {:>7} {:>12}  {:.3e}  {}", w.n, w.differ, w.differ6, w.rel, w.at); }
+    for p in problems.iter().take(20) { eprintln!("    {p}"); }
+    assert!(tables * 2 > seeds.len() * sets, "fewer than half of the command lines gave a table");
+    assert!(problems.is_empty(), "{} command lines differ between the modes beyond the bounds", problems.len());
+}
+
+// ---------------------------------------------------------------------------------------
+// What GEMMA has no result for is refused, in both modes.
+
+/// `-pace 0`: GEMMA divides the number of the SNP by the display pace and dies of a division
+/// by zero (SIGFPE, status 136) wherever it counts SNPs: the relationship matrix, `-lm`,
+/// `-lmm` from a PLINK fileset or from fewer than 50 SNPs of a BIMBAM file, the multivariate
+/// tests. Both modes refuse those runs with status 2 and write no file. `-eigen` counts no
+/// SNP, and `-lmm` from 50 SNPs or more of a BIMBAM file takes the larger of the pace and a
+/// fiftieth of the SNPs: those run, as in GEMMA (the bundled key holds their bytes).
+#[test]
+fn pace_0_is_refused_wherever_gemma_divides_by_it() {
+    let w = scratch("pace0");
+    assert_eq!(ran(&w, EXACT, "-bfile data/small -gk 1", "k").status, 0);
+    assert_eq!(ran(&w, EXACT, "-g data/tiny.geno.txt -p data/tiny.pheno.txt -gk 1", "kt").status, 0);
+    let refused = [
+        "-bfile data/small -gk 1", "-bfile data/small -gk 2", "-g data/small.geno.txt -p data/small.pheno.txt -gk 1",
+        "-bfile data/small -lm 1", "-g data/small.geno.txt -p data/small.pheno.txt -lm 4",
+        "-bfile data/small -k output/k.cXX.txt -lmm 1", "-bfile data/small -k output/k.cXX.txt -lmm 4",
+        "-g data/tiny.geno.txt -p data/tiny.pheno.txt -k output/kt.cXX.txt -lmm 4",
+        "-bfile data/small -n 1 2 -k output/k.cXX.txt -lmm 1", "-g data/small.geno.txt -p data/small.pheno.txt -n 1 2 -k output/k.cXX.txt -lmm 4",
+    ];
+    for mode in [EXACT, DEFAULT, PLAIN, BACK] {
+        for args in refused {
+            let r = ran(&w, mode, &format!("{args} -pace 0"), "r");
+            assert_eq!(r.status, 2, "{args}: {}", r.stderr);
+            assert!(r.stderr.lines().last().unwrap_or("").starts_with("gemma_fast: -pace 0: "), "{args}: {}", r.stderr);
+            for ext in ["log.txt", "assoc.txt", "cXX.txt", "sXX.txt"] { assert!(!r.has(ext), "{args}: wrote r.{ext}"); }
+            // and a pace above 0 runs
+            let fine = ran(&w, mode, &format!("{args} -pace 1"), "f");
+            assert_eq!(fine.status, 0, "{args} -pace 1: {}", fine.stderr);
+        }
+        for args in ["-bfile data/small -k output/k.cXX.txt -eigen", "-g data/small.geno.txt -p data/small.pheno.txt -k output/k.cXX.txt -lmm 4"] {
+            let r = ran(&w, mode, &format!("{args} -pace 0"), "e");
+            assert_eq!(r.status, 0, "{args}: {}", r.stderr);
+        }
+    }
+    let _ = std::fs::remove_dir_all(&w);
 }
