@@ -16,13 +16,12 @@ name = "gemma_fast"
 path = "src/main.rs"
 
 # The shared library: OpenBLAS 0.3.9, LAPACK's dsyev and dsyevr, GSL 2.6 and glibc 2.31's
-# log1p and hypot, each with its answer key. Pinned by tag; until fast_core 0.24.0 (dsyev and
-# the faster kernels, fast-genetics/fast_core#33) is released, by the commit of that pull
-# request. Replace the rev by tag = "v0.24.0" when it is, and before a release of this tool.
+# log1p and hypot, each with its answer key. Pinned by tag (dsyev and the faster kernels are
+# in fast_core from 0.26.0 on).
 [dependencies]
-fast_openblas = { git = "https://github.com/fast-genetics/fast_core", rev = "07cba86c570cfa26b667b308cd120dd1910172be" }
-fast_gsl = { git = "https://github.com/fast-genetics/fast_core", rev = "07cba86c570cfa26b667b308cd120dd1910172be" }
-fast_libm = { git = "https://github.com/fast-genetics/fast_core", rev = "07cba86c570cfa26b667b308cd120dd1910172be" }
+fast_openblas = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.26.0" }
+fast_gsl = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.26.0" }
+fast_libm = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.26.0" }
 
 # igzstream of the original: gzip-compressed input files (the pure Rust backend).
 flate2 = "1"

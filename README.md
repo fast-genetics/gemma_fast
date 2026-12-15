@@ -47,8 +47,7 @@ The one-thread and four-thread columns are the default mode. With 2,000 people a
 SNPs: one trait 11.6 s on four threads against GEMMA's 153 s (25 s with `-exact`), two
 traits 14.8 s against 36 s, the relationship matrix 5.8 s against 12.6 s, the linear model
 1.1 s against 2.5 s. Where it is not faster: the tests of two traits on one thread need 1.04
-and 1.27 times GEMMA's CPU time. These numbers rest on the matrix kernels of fast_core 0.24.0,
-which is not released yet (`Cargo.toml` pins its pull request).
+and 1.27 times GEMMA's CPU time. These numbers rest on the matrix kernels of fast_core 0.26.0.
 
 ## Install
 
@@ -296,7 +295,7 @@ random cohort at every run of the tests.
 - **Less work per SNP** in the tests of one trait: what depends on the trial value of the
   variance ratio and not on the SNP is computed once for a block of SNPs, and what GEMMA
   computes twice for one SNP, once. No operation on numbers is altered.
-- **The matrix kernels of fast_core** (0.24.0, not yet released) compute many elements of a
+- **The matrix kernels of fast_core** (0.26.0) compute many elements of a
   product at once, as GEMMA's library does, with the bits of the one-at-a-time form.
 
 What is not done: the tests of several traits spend their time in products of small
@@ -312,7 +311,7 @@ GEMMA.
 - Tested on Linux x86-64 only.
 - Timed once, on simulated data, on one machine (above). There, the tests of several traits
   on one thread needed 1.04 to 1.27 times GEMMA's CPU time; everything else needed less.
-- Rests on fast_core 0.24.0, which is not released yet.
+- Rests on fast_core 0.26.0.
 - GEMMA uses several threads in its matrix products; gemma_fast gives the bytes of GEMMA on
   one thread, whatever its own number of threads, which GEMMA on several threads does not
   always give.

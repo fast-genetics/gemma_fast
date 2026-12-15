@@ -69,13 +69,13 @@ dependencies = [
 
 [[package]]
 name = "fast_base"
-version = "0.24.0"
-source = "git+https://github.com/fast-genetics/fast_core?rev=07cba86c570cfa26b667b308cd120dd1910172be#07cba86c570cfa26b667b308cd120dd1910172be"
+version = "0.26.0"
+source = "git+https://github.com/fast-genetics/fast_core?tag=v0.26.0#12cac7a5c3d13cdc80206bb5bc1507f44e0055bb"
 
 [[package]]
 name = "fast_gsl"
-version = "0.24.0"
-source = "git+https://github.com/fast-genetics/fast_core?rev=07cba86c570cfa26b667b308cd120dd1910172be#07cba86c570cfa26b667b308cd120dd1910172be"
+version = "0.26.0"
+source = "git+https://github.com/fast-genetics/fast_core?tag=v0.26.0#12cac7a5c3d13cdc80206bb5bc1507f44e0055bb"
 dependencies = [
  "fast_libm",
  "fast_openblas",
@@ -83,8 +83,8 @@ dependencies = [
 
 [[package]]
 name = "fast_libm"
-version = "0.24.0"
-source = "git+https://github.com/fast-genetics/fast_core?rev=07cba86c570cfa26b667b308cd120dd1910172be#07cba86c570cfa26b667b308cd120dd1910172be"
+version = "0.26.0"
+source = "git+https://github.com/fast-genetics/fast_core?tag=v0.26.0#12cac7a5c3d13cdc80206bb5bc1507f44e0055bb"
 dependencies = [
  "fast_base",
  "fast_mpfr",
@@ -92,8 +92,8 @@ dependencies = [
 
 [[package]]
 name = "fast_mpfr"
-version = "0.24.0"
-source = "git+https://github.com/fast-genetics/fast_core?rev=07cba86c570cfa26b667b308cd120dd1910172be#07cba86c570cfa26b667b308cd120dd1910172be"
+version = "0.26.0"
+source = "git+https://github.com/fast-genetics/fast_core?tag=v0.26.0#12cac7a5c3d13cdc80206bb5bc1507f44e0055bb"
 dependencies = [
  "num-bigint",
  "num-integer",
@@ -102,8 +102,8 @@ dependencies = [
 
 [[package]]
 name = "fast_openblas"
-version = "0.24.0"
-source = "git+https://github.com/fast-genetics/fast_core?rev=07cba86c570cfa26b667b308cd120dd1910172be#07cba86c570cfa26b667b308cd120dd1910172be"
+version = "0.26.0"
+source = "git+https://github.com/fast-genetics/fast_core?tag=v0.26.0#12cac7a5c3d13cdc80206bb5bc1507f44e0055bb"
 dependencies = [
  "fast_base",
  "fast_libm",

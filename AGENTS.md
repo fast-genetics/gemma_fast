@@ -18,7 +18,7 @@ third measurement on simulated data, one run each, with fast_core's new matrix k
 tests of one trait on 200,000 SNPs and 500 people took 7.3 s against 134 s (20 s with
 `-exact`), the relationship matrix 2.5 s against 4.7 s; on one thread it needs less CPU time
 than GEMMA in everything but the tests of two traits (1.04 to 1.27 times GEMMA's). Those
-kernels are in fast_core 0.24.0, not yet released (`Cargo.toml` pins its pull request).
+kernels are in fast_core 0.26.0, which `Cargo.toml` pins.
 Until the other steps are done, use GEMMA for results that are to be published. The
 proposal and the measurements of GEMMA's cost are in [fast-genetics/skills, issue 55](https://github.com/fast-genetics/skills/issues/55).
 
