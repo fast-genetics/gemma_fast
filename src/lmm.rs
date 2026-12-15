@@ -22,7 +22,7 @@
 //! The source followed is that of the tag v0.98.5 (the pinned binary), not of later commits.
 use crate::debug::{self, enforce_fail};
 use crate::fmt::{fixed, sci};
-use crate::io::progress_bar;
+use crate::io::{at_pace, progress_bar};
 use crate::mathfunc::safe_sqrt;
 use crate::out;
 use crate::text::atof;
@@ -962,7 +962,7 @@ impl Lmm {
         let progress_step = if num_snps / 50 > self.d_pace { num_snps / 50 } else { self.d_pace };
 
         for t in 0..num_snps {
-            if t % progress_step == 0 || t == num_snps - 1 { progress_bar(t as f64, (num_snps - 1) as f64); }
+            if at_pace(t, progress_step) || t == num_snps - 1 { progress_bar(t as f64, (num_snps - 1) as f64); }
             if self.indicator_snp[t] == 0 { continue; }
             let (snp, gs) = fetch_snp(t);
             if process_gwasnps && !gwasnps.contains(&snp) { continue; }
@@ -1138,7 +1138,7 @@ impl Lmm {
         let n_snp = self.snp_info.len();
         for t in 0..n_snp { if self.indicator_snp[t] == 0 { continue; } t_last += 1; }
         for t in 0..n_snp {
-            if t % self.d_pace == 0 || t == n_snp - 1 { progress_bar(t as f64, (n_snp - 1) as f64); }
+            if at_pace(t, self.d_pace) || t == n_snp - 1 { progress_bar(t as f64, (n_snp - 1) as f64); }
             if self.indicator_snp[t] == 0 { continue; }
 
             infile.seekg(t.wrapping_mul(n_bit as i64 as usize).wrapping_add(3));

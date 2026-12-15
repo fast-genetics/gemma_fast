@@ -15,7 +15,7 @@ use crate::cstr::Tok;
 use crate::debug::{enforce_fail, gsl_error};
 use crate::eigenlib::{lu_decomp, lu_invert};
 use crate::fmt::{fixed, sci};
-use crate::io::{progress_bar, BedStream, LineReader, Lines};
+use crate::io::{at_pace, progress_bar, BedStream, LineReader, Lines};
 use crate::mathfunc::safe_sqrt;
 use crate::out;
 use crate::text::atof;
@@ -1395,6 +1395,13 @@ fn mph_nr(func_name: u8, max_iter: usize, max_prec: f64, eval: &[f64], x: &Mat, 
     let v_size = d_size * (d_size + 1) / 2;
     let restricted = func_name == b'R' || func_name == b'r';
 
+    // Without a step (`-nri 0`) the original scales and, for the null model, prints the
+    // inverse of a Hessian it has allocated and never written. In the test of a SNP
+    // (`-nri` below 10) that matrix is the null model's and is not read again.
+    if max_iter == 0 && !IN_SNP_TESTS.load(std::sync::atomic::Ordering::Relaxed) {
+        crate::debug::unwritten("the multivariate null model without a Newton-Raphson step (-nri 0): the standard errors of V_g and V_e");
+    }
+
     let (mut logdet_h, mut logdet_q) = (0.0f64, 0.0f64);
     let (mut logl_old, mut logl_new) = (0.0f64, 0.0f64);
 
@@ -1469,15 +1476,17 @@ fn mph_nr(func_name: u8, max_iter: usize, max_prec: f64, eval: &[f64], x: &Mat, 
         // With a first V_g or V_e that is not positive definite, CalcDev below reads Hi_all,
         // xHi_all and Hiy_all as an earlier call left them: for a SNP, as the SNP before did.
         // It also reads Qi and QixHiy, which this call allocated and has not written: in the
-        // original they hold what the heap held. In the fit of the null model that led to
-        // the same stop as zeros in every case seen (the key's `err_mv4_tiny_singular`); in
-        // the test of a SNP it does not (the original went on with numbers that changed with
-        // the SNPs tested before), so there is no result to follow there.
+        // original they hold what the heap held. In the test of a SNP the original went on
+        // with numbers that changed with the SNPs tested before; in the fit of the null model
+        // it stopped as with zeros in some runs (`-lmm 4` on six people) and went on to a
+        // result that changed from run to run in others (`-lmin 0`, `-lmax nan`). There is
+        // no result to follow in either place.
         if t == 0 && flag_pd == 0 {
             crate::par::check();
             if IN_SNP_TESTS.load(std::sync::atomic::Ordering::Relaxed) {
                 crate::debug::unwritten("the multivariate test of a SNP whose first V_g or V_e is not positive definite (MphNR)");
             }
+            crate::debug::unwritten("the multivariate null model with a first V_g or V_e that is not positive definite (MphNR)");
         }
 
         if t != 0 {
@@ -2352,7 +2361,7 @@ impl Mvlmm {
 
         let n_snp = self.snp_info.len();
         for t in 0..n_snp {
-            if t % self.d_pace == 0 || t == n_snp - 1 {
+            if at_pace(t, self.d_pace) || t == n_snp - 1 {
                 progress_bar(t as f64, (n_snp - 1) as f64);
             }
             if self.indicator_snp[t] == 0 { continue; }
@@ -2434,7 +2443,7 @@ impl Mvlmm {
         for t in 0..self.indicator_snp.len() {
             // safeGetline: a line ends with "\n", "\r\n" or "\r"
             let line = infile.safe_getline();
-            if t % self.d_pace == 0 || t == self.ns_total.wrapping_sub(1) {
+            if at_pace(t, self.d_pace) || t == self.ns_total.wrapping_sub(1) {
                 progress_bar(t as f64, (self.ns_total as f64) - 1.0);
             }
             if self.indicator_snp[t] == 0 { continue; }

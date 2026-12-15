@@ -30,7 +30,7 @@
 //! stopped and left out of the rest; the reading and the product go on for the others. A
 //! stop in what the traits share (the reading of the file) stops every trait still running.
 use crate::debug::{enforce_fail, Stop};
-use crate::io::{progress_bar, BedStream};
+use crate::io::{at_pace, progress_bar, BedStream};
 use crate::lmm::{calc_uab, calc_uab_x, n_index_of, FuncParam, Lmm, SumStat, LMM_BATCH_SIZE, M_LMM1, M_LMM2, M_LMM3, M_LMM4, M_LMM9};
 use crate::lmm_fast::{Eval, Table};
 use crate::out;
@@ -147,7 +147,7 @@ pub(crate) fn plink(file_bfile: &str, n_snp: usize, s: &Shared, jobs: &mut [Job]
     let (mut c, mut t_last) = (0usize, 0usize);
     for t in 0..n_snp { if s.indicator_snp[t] == 0 { continue; } t_last += 1; }
     for t in 0..n_snp {
-        if t % s.d_pace == 0 || t == n_snp - 1 { progress_bar(t as f64, (n_snp - 1) as f64); }
+        if at_pace(t, s.d_pace) || t == n_snp - 1 { progress_bar(t as f64, (n_snp - 1) as f64); }
         if s.indicator_snp[t] == 0 { continue; }
         infile.seekg(t.wrapping_mul(n_bit as i64 as usize).wrapping_add(3));
         for _ in 0..n_bit { bytes.push(infile.read()); }
@@ -184,7 +184,7 @@ pub(crate) fn generic(fetch_snp: &mut dyn FnMut(usize) -> (String, Vec<f64>), gw
     }
     let progress_step = if num_snps / 50 > s.d_pace { num_snps / 50 } else { s.d_pace };
     for t in 0..num_snps {
-        if t % progress_step == 0 || t == num_snps - 1 { progress_bar(t as f64, (num_snps - 1) as f64); }
+        if at_pace(t, progress_step) || t == num_snps - 1 { progress_bar(t as f64, (num_snps - 1) as f64); }
         if s.indicator_snp[t] == 0 { continue; }
         let (snp, gs) = fetch_snp(t);
         if process_gwasnps && !gwasnps.contains(&snp) { continue; }

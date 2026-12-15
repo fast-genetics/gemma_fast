@@ -15,7 +15,7 @@
 //! `-check` the release traps on the first NaN, infinity or underflow of the LM analysis.
 
 use crate::fmt::{fixed, sci};
-use crate::io::progress_bar;
+use crate::io::{at_pace, progress_bar};
 use crate::out;
 use crate::text::{atof, Strtok};
 use crate::types::{Mat, SnpInfo};
@@ -244,7 +244,7 @@ impl Lm {
         } else { None };
 
         for t in 0..self.snp_info.len() {
-            if t % self.d_pace == 0 || t == self.snp_info.len() - 1 {
+            if at_pace(t, self.d_pace) || t == self.snp_info.len() - 1 {
                 progress_bar(t as f64, (self.snp_info.len() - 1) as f64);
             }
             if self.indicator_snp[t] == 0 { continue; }
@@ -361,7 +361,7 @@ impl Lm {
         } else { None };
 
         for (t, line) in lines.iter().enumerate() {
-            if t % self.d_pace == 0 || t == self.ns_total.wrapping_sub(1) {
+            if at_pace(t, self.d_pace) || t == self.ns_total.wrapping_sub(1) {
                 progress_bar(t as f64, self.ns_total.wrapping_sub(1) as f64);
             }
             if self.indicator_snp[t] == 0 { continue; }
