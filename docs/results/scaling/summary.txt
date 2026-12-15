@@ -1,0 +1,34 @@
+1. The exact mode against GEMMA 0.98.5
+   32 cases (32 runs of GEMMA; exit status of the cases: 32 with 0), 160 outputs compared, 160 identical
+
+2. The default mode against the exact mode
+   32 cases, 128 files and streams compared, 116 the same bytes; 0 discrete differences that no correction explains
+   tests of one trait (lmm_sums, lmm_logdet): 8 cases, 380000 rows, 62 rows differ as printed (in 7 cases)
+   several traits and the linear model: 16 cases, 456000 rows, 6 rows differ as printed
+   relationship matrices (kin_sym): 8 cases, 88250000 elements, 20 differ as printed (in 3 cases), at most 2.2e-12 of the largest element
+   eigendecompositions (of the mode's own matrix): 0 cases, 0 numbers, 0 differ as printed (in 0 cases); eigenvalues by at most 0.0e+00 of the largest, elements of eigenvectors by at most 0.0e+00
+   logs and standard output: largest relative difference of a number 0.0e+00 (0 numbers below 1e-12 in both modes that differ are not counted in it)
+   per column of the tables of results (numbers, differ as printed, largest relative difference):
+      af               836000          0   0.0e+00
+      beta             760000          5   1.3e-09
+      se               760000          0   0.0e+00
+      logl_H1          380000          0   0.0e+00
+      l_remle          380000          1   2.6e-07
+      l_mle            380000          0   0.0e+00
+      p_wald           836000          0   0.0e+00
+      p_lrt            836000         62   5.9e-07
+      p_score          836000          0   0.0e+00
+      beta_i           152000          1   2.8e-07
+      Vbeta_i          228000          0   0.0e+00
+   corrections that acted (runs, the count of their lines in the logs, fields and lines found changed by them, cases):
+      failed_fit             0        0        0   
+      sqrt_negative          0        0        0   
+      gsl_handler            0        0        0   
+      bed_truncated          0        0        0   
+      last_line              0        0        0   
+      na_cr                  0        0        0   
+      lmm_multiple_20000     0        0        0   
+
+3. Threads
+   default on four threads against one thread: 32 cases, 160 outputs, 160 identical
+   exact on four threads against one thread: 32 cases, 160 outputs, 160 identical

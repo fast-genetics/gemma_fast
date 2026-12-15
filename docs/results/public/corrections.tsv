@@ -1,0 +1,8 @@
+correction	runs	count_in_logs	fields_and_lines_changed	cases
+failed_fit	4	506	960	g22_lmm1_own,g6_lmm4_c,g6_lmm1_n102,g22_batch40
+sqrt_negative	15	42	55	g22_lmm1,g22_lmm2,g22_lmm3,g22_lmm4,g6_lmm1_n102,gt_lmm4,gg_lmm4_c,gg_lmm1,gb_lmm4,gb_lmm4_loco22,g22_mv1_n123_c,g6_mv2_mhc,gb_mv4_n1to4_snps22,g22_batch40,gb_batch20
+gsl_handler	0	0	0	-
+bed_truncated	0	0	0	-
+last_line	0	0	0	-
+na_cr	0	0	0	-
+lmm_multiple_20000	0	0	0	-
