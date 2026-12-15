@@ -128,7 +128,7 @@ fn filter_log(text: &str) -> String {
 fn run(work: &Path, env: &[(&str, &str)], name: &str, args: &str) -> BTreeMap<String, Vec<u8>> {
     let outdir = work.join("output");
     let before: Vec<String> = std::fs::read_dir(&outdir).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
-    let out = Command::new(bin()).current_dir(work).env_remove("GEMMA_FAST_PLAIN").env_remove("GEMMA_FAST_THREADS").env_remove("GEMMA_FAST_TEST_BAIL").env_remove("GEMMA_FAST_TEST_PIECE").env_remove("GEMMA_FAST_OFF").env_remove("GEMMA_FAST_TEST_DIGITS").env("GEMMA_FAST_EXACT", "1").envs(env.iter().copied())
+    let out = Command::new(bin()).current_dir(work).env_remove("GEMMA_FAST_PLAIN").env_remove("GEMMA_FAST_THREADS").env_remove("GEMMA_FAST_TEST_BAIL").env_remove("GEMMA_FAST_TEST_PIECE").env_remove("GEMMA_FAST_OFF").env_remove("GEMMA_FAST_TEST_DIGITS").env_remove("GEMMA_FAST_TEST_BRENT_STEPS").env("GEMMA_FAST_EXACT", "1").envs(env.iter().copied())
         .args(args.split_whitespace()).args(["-outdir", "output", "-o", name]).output().unwrap();
     let mut got = BTreeMap::new();
     got.insert("status".to_string(), format!("{:?}", out.status.code()).into_bytes());
@@ -160,18 +160,31 @@ const WAYS: [(&str, &[(&str, &str)]); 6] = [
 
 /// The cases: name, arguments, and 0 (the plain path must end with status 0) or -1 (it may
 /// also end with 130: the multivariate fit of a random cohort can stop on a singular matrix,
-/// and so can a test with the filters off).
+/// and so can a test with the filters off), or 2 (the correction `bed_truncated` stops the run
+/// with status 2 in the default mode; 0 in the exact mode). A case whose name ends in `_brent1`
+/// runs with Brent's search held to one step (`GEMMA_FAST_TEST_BRENT_STEPS`), which is how the
+/// corrections `gsl_handler` and `failed_fit` meet the threads and the pieces.
 fn compare(work: &Path, seed: u64, cases: &[(&str, &str, i32)], mode: Mode) {
     let mut problems = Vec::new();
-    let with = |env: &[(&'static str, &'static str)]| -> Vec<(&'static str, &'static str)> { let mut v = env.to_vec(); v.push(("GEMMA_FAST_EXACT", mode.exact())); v };
     for &(name, args, status) in cases {
+        let with = |env: &[(&'static str, &'static str)]| -> Vec<(&'static str, &'static str)> {
+            let mut v = env.to_vec();
+            v.push(("GEMMA_FAST_EXACT", mode.exact()));
+            if name.ends_with("_brent1") { v.push(("GEMMA_FAST_TEST_BRENT_STEPS", "1")); }
+            v
+        };
         let plain = run(work, &with(&[("GEMMA_FAST_PLAIN", "1")]), &format!("{name}_plain"), args);
         // The case does what it was written for: it ends as GEMMA ends (0, or 130 where a check
         // of GEMMA or an error of GSL stops it, which a random cohort can meet in the
         // multivariate model), never as a refused command line; a case marked 0 must end with 0.
         let code = String::from_utf8_lossy(&plain["status"]).into_owned();
+        if status == 2 && matches!(mode, Mode::Default) {
+            assert_eq!(code, "Some(2)", "seed {seed}: {name}");
+            assert!(String::from_utf8_lossy(&plain["stderr"]).starts_with("gemma_fast: bed_truncated: "), "seed {seed}: {name}");
+        } else {
         assert!(code == "Some(0)" || (status < 0 && code == "Some(130)"), "seed {seed}: {name}: gemma {args}: status {code}\n{}", String::from_utf8_lossy(&plain["stderr"]));
         if code == "Some(0)" && !args.contains("-gk") { assert!(plain.contains_key(".assoc.txt"), "seed {seed}: {name}: no table of results"); }
+        }
         for (way, env) in WAYS {
             let got = run(work, &with(env), &format!("{name}_{way}"), args);
             let files: std::collections::BTreeSet<&String> = plain.keys().chain(got.keys()).collect();
@@ -248,7 +261,10 @@ fn plain_and_fast(mode: Mode, shift: u64) {
         ("lm1", "-bfile d -lm 1", 0),
         ("lm4", "-bfile d -c d.covar.txt -lm 4 -n 3", 0),
         ("lm4_bimbam", "-g d.geno.txt -p d.pheno.txt -lm 4", 0),
-        ("lm4_short_bed", "-bfile d.short -lm 4", 0),
+        ("lm4_short_bed", "-bfile d.short -lm 4", 2),
+        ("lmm1_odd_covar_brent1", "-bfile d -k output/k.cXX.txt -c d.covar.txt -lmm 1 -maf 0 -miss 1 -r2 1 -notsnp", -1),
+        ("lmm4_odd_brent1", "-bfile d -k output/k.cXX.txt -lmm 4 -maf 0 -miss 1 -r2 1 -notsnp", -1),
+        ("lmm4_bimbam_brent1", "-g d.geno.txt -p d.pheno.txt -k output/kb.cXX.txt -lmm 4", -1),
     ], mode);
     let _ = std::fs::remove_dir_all(&work);
 }

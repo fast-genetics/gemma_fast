@@ -9,7 +9,15 @@ pub const EIGEN_MINVALUE: f64 = 1e-10;
 /// `safe_sqrt`. The first test of the original is `fabs(d < 0.001)`, the absolute value of
 /// a comparison, so every number below 0.001, the negative ones included, is replaced by
 /// its absolute value: the square root of a negative number is that of its absolute value.
+///
+/// The correction `sqrt_negative` of the default mode puts the bracket where it was meant,
+/// `fabs(d) < 0.001`: a number within 0.001 of zero has the root of its absolute value, and
+/// one at or below -0.001 gives `nan`, which the run notes.
 pub fn safe_sqrt(d: f64) -> f64 {
+    if d <= -0.001 && crate::changes::on("sqrt_negative") {
+        crate::changes::note("sqrt_negative", 1);
+        return f64::NAN;
+    }
     let mut d1 = d;
     if d < 0.001 { d1 = d.abs(); }
     if d1 < 0.0 { return f64::NAN; }

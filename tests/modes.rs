@@ -19,6 +19,15 @@
 //! `GEMMA_FAST_MODES_OFF=name[,name]` runs the default mode with those changes off, so that
 //! each change can be measured alone. Further tests: the
 //! switches (`-exact`, `GEMMA_FAST_OFF`, `gemma_fast changes`) and the vector kernels.
+//!
+//! The corrections of the default mode (`failed_fit`, `sqrt_negative`, `gsl_handler`,
+//! `bed_truncated`, `last_line`, `na_cr`, `lmm_multiple_20000`) change more than last digits
+//! where they act. A case of the key in which one acts is named in [`CORRECTED`] with the
+//! correction and with what may differ for it; every other case must be free of them. Each
+//! correction has a test of its own below, on input made in the test: the error in the exact
+//! mode, the corrected result in the default mode (by an independent route where there is
+//! one), the exact mode's behaviour with the correction switched off alone, and the line of
+//! the log exactly where the correction acted.
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -27,6 +36,42 @@ fn root() -> PathBuf { PathBuf::from(env!("CARGO_MANIFEST_DIR")) }
 fn bin() -> String { std::env::var("GEMMA_FAST_BIN").unwrap_or_else(|_| env!("CARGO_BIN_EXE_gemma_fast").to_string()) }
 
 const MODE_LINE: &str = "## gemma_fast mode  = default";
+
+#[path = "common/cohort.rs"]
+mod cohort;
+
+/// The changes of the default mode that are speed-ups, and those that are corrections.
+const SPEEDUPS: &str = "lmm_sums,lmm_logdet,kin_sym";
+const CORRECTIONS: [&str; 7] = ["failed_fit", "sqrt_negative", "gsl_handler", "bed_truncated", "last_line", "na_cr", "lmm_multiple_20000"];
+
+/// The cases of the key in which a correction acts: the case, the correction, and the starts
+/// of the lines of the log and of standard output that differ for it (beside the lines that
+/// say so). `lmm4_tiny_n2`: the estimate of lambda of the null model is at the lower end of
+/// its range, where the second derivative of the likelihood is positive, so the variance of
+/// the estimate is negative; GEMMA prints the root of its absolute value as `se(pve)`, the
+/// default mode prints `nan`.
+const CORRECTED: &[(&str, &str, &[&str])] = &[
+    ("lmm4_tiny_n2", "sqrt_negative", &["## se(pve) in the null model =", "se(pve) ="]),
+];
+
+/// The lines of standard error by which a run says that a correction acted: (name, line).
+fn notes_of(stderr: &str) -> Vec<(String, String)> {
+    stderr.lines().filter_map(|l| {
+        let rest = l.strip_prefix("gemma_fast: ")?;
+        let (name, _) = rest.split_once(": ")?;
+        CORRECTIONS.contains(&name).then(|| (name.to_string(), l.to_string()))
+    }).collect()
+}
+
+/// `text` without the lines by which a run says that a correction acted (`## gemma_fast NAME
+/// = ...` in the log, `gemma_fast: NAME: ...` on standard error) and without the lines that
+/// start with one of `starts`.
+fn without_notes(text: &str, starts: &[&str]) -> String {
+    text.split_inclusive('\n').filter(|l| {
+        !CORRECTIONS.iter().any(|c| l.starts_with(&format!("## gemma_fast {c} = ")) || l.starts_with(&format!("gemma_fast: {c}: ")))
+            && !starts.iter().any(|p| l.starts_with(p))
+    }).collect()
+}
 
 /// The largest relative difference allowed between the two modes, per column of
 /// `.assoc.txt`. The reasons are in docs/IMPROVED_MODE.md: lambda is the optimum of a search
@@ -191,9 +236,20 @@ fn the_default_mode_differs_from_the_exact_mode_only_within_the_bounds() {
     let default = run_key("default", &[("GEMMA_FAST_OFF", off.as_str())]);
     let mut worst: BTreeMap<String, Worst> = BTreeMap::new();
     let (mut bad, mut changed, mut changed6, mut shown) = (0usize, 0usize, 0usize, 0usize);
+    let mut acted: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for ((name, args, e), (_, _, d)) in exact.iter().zip(&default) {
         let mut problems = Vec::new();
         let (mut differs, mut six) = (false, false);
+        // the corrections that acted in this case, as its run says, and what the test allows
+        let said: Vec<String> = notes_of(&String::from_utf8_lossy(&d["stderr"])).into_iter().map(|n| n.0).collect();
+        let allowed: Vec<&(&str, &str, &[&str])> = CORRECTED.iter().filter(|c| c.0 == name && !off.split(',').any(|o| o.trim() == c.1)).collect();
+        for c in &said {
+            acted.entry(c.clone()).or_default().push(name.clone());
+            if !allowed.iter().any(|a| a.1 == c) { problems.push(format!("the correction {c} acted, and the case is not named for it in CORRECTED")); }
+        }
+        for a in &allowed { if !said.iter().any(|c| c == a.1) { problems.push(format!("the correction {} did not act, and the case is named for it in CORRECTED", a.1)); } }
+        if !notes_of(&String::from_utf8_lossy(&e["stderr"])).is_empty() { problems.push("the exact mode names a correction".to_string()); }
+        let starts: Vec<&str> = allowed.iter().flat_map(|a| a.2.iter().copied()).collect();
         for f in e.keys().chain(d.keys()).collect::<std::collections::BTreeSet<_>>() {
             let (x, y) = match (e.get(f), d.get(f)) {
                 (Some(x), Some(y)) => (x, y),
@@ -204,7 +260,13 @@ fn the_default_mode_differs_from_the_exact_mode_only_within_the_bounds() {
                 let ((lx, mx), (ly, my)) = (filter_log(&String::from_utf8_lossy(x)), filter_log(&String::from_utf8_lossy(y)));
                 if mx { problems.push(format!("{f}: the exact mode names the default mode")); }
                 if !my { problems.push(format!("{f}: the default mode does not say so")); }
-                if lx != ly { problems.push(format!("{f}: differs beyond the line of the mode")); }
+                // a correction that acted has its line in the log, as on standard error
+                for c in &said { if !ly.lines().any(|l| l.starts_with(&format!("## gemma_fast {c} = "))) { problems.push(format!("{f}: no line of the correction {c}")); } }
+                if lx.lines().any(|l| CORRECTIONS.iter().any(|c| l.starts_with(&format!("## gemma_fast {c} = ")))) { problems.push(format!("{f}: the exact mode names a correction")); }
+                if without_notes(&lx, &starts) != without_notes(&ly, &starts) { problems.push(format!("{f}: differs beyond the line of the mode{}", if starts.is_empty() { "" } else { " and the lines of its correction" })); }
+            } else if f == "stdout" || f == "stderr" {
+                let (tx, ty) = (String::from_utf8_lossy(x), String::from_utf8_lossy(y));
+                if without_notes(&tx, &starts) != without_notes(&ty, &starts) { problems.push(format!("{f}: differs")); }
             } else if f.ends_with(".assoc.txt") {
                 if x != y { differs = true; }
                 problems.extend(compare_assoc(name, &String::from_utf8_lossy(x), &String::from_utf8_lossy(y), &mut worst, &mut six).into_iter().map(|p| format!("{f}: {p}")));
@@ -222,6 +284,7 @@ fn the_default_mode_differs_from_the_exact_mode_only_within_the_bounds() {
         }
     }
     eprintln!("{} cases; {changed} with an .assoc.txt that differs at 17 digits, {changed6} at GEMMA's 6", exact.len());
+    for c in CORRECTIONS { let v = acted.get(c).cloned().unwrap_or_default(); eprintln!("correction {c}: acted in {} cases {}", v.len(), v.join(" ")); }
     eprintln!("column      numbers  differ  at 6 digits  largest relative difference");
     for (c, w) in &worst { eprintln!("{c:<10} {:>8} {:>7} {:>12}  {:.3e}  {}", w.n, w.differ, w.differ6, w.rel, w.at); }
     assert!(!exact.is_empty());
@@ -259,7 +322,8 @@ fn the_switches_of_the_two_modes() {
     };
     let ex_env = go("ex_env", &[digits[0], ("GEMMA_FAST_EXACT", "1")], &[]);
     let ex_arg = go("ex_arg", &digits, &["-exact"]);
-    let all_off = go("all_off", &[digits[0], ("GEMMA_FAST_OFF", "lmm_sums,lmm_logdet,kin_sym")], &[]);
+    let every = format!("{SPEEDUPS},{}", CORRECTIONS.join(","));
+    let all_off = go("all_off", &[digits[0], ("GEMMA_FAST_OFF", every.as_str())], &[]);
     let default = go("default", &digits, &[]);
     assert!(!ex_env.is_empty());
     assert_eq!(ex_env, ex_arg, "-exact and GEMMA_FAST_EXACT=1 give other numbers");
@@ -283,12 +347,511 @@ fn the_switches_of_the_two_modes() {
     let out = run_in(&w, &[], &["changes"]);
     assert_eq!(out.status.code(), Some(0));
     let text = String::from_utf8_lossy(&out.stdout);
-    for n in ["lmm_sums", "lmm_logdet", "kin_sym"] { assert!(text.lines().any(|l| l == n), "{n} is not listed"); }
+    for n in SPEEDUPS.split(',').chain(CORRECTIONS) { assert!(text.lines().any(|l| l == n), "{n} is not listed"); }
+    // a correction is marked as one, a speed-up is not
+    let what = |n: &str| text.lines().skip_while(|l| *l != n).nth(1).unwrap_or("").trim().to_string();
+    for n in CORRECTIONS { assert!(what(n).starts_with("correction. "), "{n} is not marked as a correction: {}", what(n)); }
+    for n in SPEEDUPS.split(',') { assert!(what(n).starts_with("speed-up. "), "{n} is not marked as a speed-up: {}", what(n)); }
     // the default mode gives the same bytes on the plain path, one thread and four
     let p = go("plain", &[digits[0], ("GEMMA_FAST_PLAIN", "1")], &[]);
     let t1 = go("t1", &[digits[0], ("GEMMA_FAST_THREADS", "1")], &[]);
     let t4 = go("t4", &[digits[0], ("GEMMA_FAST_THREADS", "4"), ("GEMMA_FAST_TEST_BAIL", "3")], &[]);
     assert_eq!(p, t1);
     assert_eq!(p, t4);
+    let _ = std::fs::remove_dir_all(&w);
+}
+
+// ---------------------------------------------------------------------------------------
+// The corrections of the default mode, each on input made here.
+
+const EXACT: &[(&str, &str)] = &[("GEMMA_FAST_EXACT", "1")];
+const DEFAULT: &[(&str, &str)] = &[];
+/// The default mode with the speed-ups off: the exact mode's numbers and the corrections.
+const ONLY: &[(&str, &str)] = &[("GEMMA_FAST_OFF", SPEEDUPS)];
+/// The default mode on the plain path, and on three threads with some results computed again.
+const PLAIN: &[(&str, &str)] = &[("GEMMA_FAST_PLAIN", "1")];
+const BACK: &[(&str, &str)] = &[("GEMMA_FAST_THREADS", "3"), ("GEMMA_FAST_TEST_BAIL", "2")];
+
+struct Ran { status: i32, stdout: String, stderr: String, name: String, dir: PathBuf }
+
+impl Ran {
+    fn file(&self, ext: &str) -> Vec<u8> { read(&self.dir, &format!("{}.{ext}", self.name)) }
+    fn has(&self, ext: &str) -> bool { self.dir.join("output").join(format!("{}.{ext}", self.name)).exists() }
+    fn assoc(&self) -> String { String::from_utf8(self.file("assoc.txt")).unwrap() }
+    /// The line of the correction `name` on standard error, if the run has one. The log has
+    /// the same sentence exactly when standard error has (and the run wrote a log).
+    fn note(&self, name: &str) -> Option<String> {
+        let line = notes_of(&self.stderr).into_iter().find(|n| n.0 == name).map(|n| n.1);
+        if self.has("log.txt") {
+            let log = String::from_utf8_lossy(&self.file("log.txt")).into_owned();
+            let in_log = log.lines().find(|l| l.starts_with(&format!("## gemma_fast {name} = "))).map(|l| l.split_once(" = ").unwrap().1.to_string());
+            assert_eq!(in_log, line.as_ref().map(|l| l.split_once(&format!("{name}: ")).unwrap().1.to_string()), "{}: the log and standard error do not say the same of {name}", self.name);
+        }
+        line
+    }
+    /// No correction other than those of `names` has a line.
+    fn only_notes(&self, names: &[&str]) {
+        for (n, l) in notes_of(&self.stderr) { assert!(names.contains(&n.as_str()), "{}: {l}", self.name); }
+    }
+}
+
+/// One run in `w` with the output under `w/output/<o>.*`.
+fn ran(w: &Path, env: &[(&str, &str)], args: &str, o: &str) -> Ran {
+    let out = Command::new(bin()).current_dir(w)
+        .env_remove("GEMMA_FAST_PLAIN").env_remove("GEMMA_FAST_TEST_BAIL").env_remove("GEMMA_FAST_OFF").env_remove("GEMMA_FAST_EXACT").env_remove("GEMMA_FAST_TEST_DIGITS")
+        .env_remove("GEMMA_FAST_THREADS").env_remove("GEMMA_FAST_TEST_BRENT_STEPS").env_remove("GEMMA_FAST_TEST_PIECE")
+        .envs(env.iter().copied()).args(args.split_whitespace()).args(["-o", o]).output().unwrap();
+    Ran { status: out.status.code().unwrap_or(-1), stdout: String::from_utf8_lossy(&out.stdout).into_owned(), stderr: String::from_utf8_lossy(&out.stderr).into_owned(), name: o.to_string(), dir: w.to_path_buf() }
+}
+
+/// The default mode with the speed-ups and the change `name` off.
+fn off(name: &str) -> String { format!("{SPEEDUPS},{name}") }
+
+fn is_nan(field: &str) -> bool { field.trim_start_matches('-') == "nan" }
+
+/// The fields of two tables of results that differ: (SNP, column, the first's, the second's).
+/// The tables must have the same rows.
+fn differing(a: &str, b: &str) -> Vec<(String, String, String, String)> {
+    let (la, lb): (Vec<&str>, Vec<&str>) = (a.lines().collect(), b.lines().collect());
+    assert_eq!(la.len(), lb.len(), "the tables have other numbers of rows");
+    assert_eq!(la[0], lb[0]);
+    let head: Vec<&str> = la[0].split('\t').collect();
+    let mut v = Vec::new();
+    for (x, y) in la.iter().zip(&lb).skip(1) {
+        let (fx, fy): (Vec<&str>, Vec<&str>) = (x.split('\t').collect(), y.split('\t').collect());
+        assert_eq!(fx.len(), fy.len());
+        for k in 0..fx.len() { if fx[k] != fy[k] { v.push((fx[1].to_string(), head[k].to_string(), fx[k].to_string(), fy[k].to_string())); } }
+    }
+    v
+}
+
+/// The field of the column `col` in the row of the SNP `rs`.
+fn field(assoc: &str, rs: &str, col: &str) -> String {
+    let k = assoc.lines().next().unwrap().split('\t').position(|c| c == col).unwrap_or_else(|| panic!("no column {col}"));
+    let row = assoc.lines().find(|l| l.split('\t').nth(1) == Some(rs)).unwrap_or_else(|| panic!("no row of {rs}"));
+    row.split('\t').nth(k).unwrap().to_string()
+}
+
+fn rows(assoc: &str) -> usize { assoc.lines().count().saturating_sub(1) }
+
+/// `failed_fit`. The cohort of `tests/batch.rs` with the seed 208564395: with the SNP filters
+/// off, the SNP rs351 is tested, which is a covariate; for the second trait its search for the
+/// REML lambda gives a likelihood that is not a number and its search for the ML lambda does
+/// not.
+#[test]
+fn failed_fit_what_a_snp_did_not_compute_is_nan() {
+    let w = scratch("failed_fit");
+    cohort::make_data(&w, 208564395, 83, 700);
+    assert_eq!(ran(&w, EXACT, "-bfile d -gk 1", "k").status, 0);
+    let odd = "-k output/k.cXX.txt -c d.covar.txt -maf 0 -miss 1 -r2 1 -notsnp -n 2";
+    let plink = format!("-bfile d {odd}");
+    let said = |r: &Ran| r.note("failed_fit");
+
+    // -lmm 4: GEMMA writes the p_wald of the SNP before; beta and se are the score test's
+    let ex = ran(&w, EXACT, &format!("{plink} -lmm 4"), "ex4");
+    assert_eq!(ex.status, 0);
+    let ea = ex.assoc();
+    assert!(!is_nan(&field(&ea, "rs351", "p_wald")) && field(&ea, "rs351", "p_wald") == field(&ea, "rs350", "p_wald"), "the exact mode does not carry p_wald");
+    assert!(!is_nan(&field(&ea, "rs351", "logl_H1")) && field(&ea, "rs351", "p_wald") != field(&ea, "rs352", "p_wald"));
+    assert!(said(&ex).is_none());
+    // the default mode with GEMMA's sums: the same table, but for that one field
+    let on = ran(&w, ONLY, &format!("{plink} -lmm 4"), "on4");
+    assert_eq!(on.status, 0);
+    assert_eq!(differing(&ea, &on.assoc()), vec![("rs351".to_string(), "p_wald".to_string(), field(&ea, "rs350", "p_wald"), "nan".to_string())]);
+    assert!(said(&on).unwrap().contains(": 1 SNP with"), "{}", on.stderr);
+    // the default mode as it is, on the fast path, the plain path, and with results computed again
+    let mut tables = Vec::new();
+    for (tag, env) in [("d4", DEFAULT), ("p4", PLAIN), ("b4", BACK)] {
+        let r = ran(&w, env, &format!("{plink} -lmm 4"), tag);
+        assert_eq!(r.status, 0);
+        let a = r.assoc();
+        assert!(is_nan(&field(&a, "rs351", "p_wald")) && !is_nan(&field(&a, "rs351", "p_lrt")) && !is_nan(&field(&a, "rs351", "logl_H1")), "{tag}");
+        assert_eq!(rows(&a), rows(&ea));
+        assert_eq!(a.lines().filter(|l| l.split('\t').any(is_nan)).count(), on.assoc().lines().filter(|l| l.split('\t').any(is_nan)).count(), "{tag}: other rows with nan");
+        assert!(said(&r).unwrap().contains(": 1 SNP with"), "{tag}: {}", r.stderr);
+        tables.push(a);
+    }
+    assert!(tables.iter().all(|t| *t == tables[0]), "the default mode's table depends on the path");
+    // switched off alone: GEMMA's row, and no line
+    let no = ran(&w, &[("GEMMA_FAST_OFF", off("failed_fit").as_str())], &format!("{plink} -lmm 4"), "off4");
+    assert_eq!(no.assoc(), ea);
+    assert!(said(&no).is_none());
+    let no = ran(&w, &[("GEMMA_FAST_OFF", "failed_fit")], &format!("{plink} -lmm 4"), "off4b");
+    assert!(field(&no.assoc(), "rs351", "p_wald") == field(&no.assoc(), "rs350", "p_wald") && said(&no).is_none());
+
+    // -lmm 1: GEMMA writes beta and se of the SNP before
+    let ex = ran(&w, EXACT, &format!("{plink} -lmm 1"), "ex1");
+    let ea = ex.assoc();
+    for c in ["beta", "se"] { assert!(!is_nan(&field(&ea, "rs351", c)) && field(&ea, "rs351", c) == field(&ea, "rs350", c), "the exact mode does not carry {c}"); }
+    assert!(is_nan(&field(&ea, "rs351", "p_wald")) && is_nan(&field(&ea, "rs351", "logl_H1")));
+    let on = ran(&w, ONLY, &format!("{plink} -lmm 1"), "on1");
+    assert_eq!(differing(&ea, &on.assoc()), vec![
+        ("rs351".to_string(), "beta".to_string(), field(&ea, "rs350", "beta"), "nan".to_string()),
+        ("rs351".to_string(), "se".to_string(), field(&ea, "rs350", "se"), "nan".to_string())]);
+    assert!(said(&on).is_some());
+    for (tag, env) in [("d1", DEFAULT), ("p1", PLAIN), ("b1", BACK)] {
+        let r = ran(&w, env, &format!("{plink} -lmm 1"), tag);
+        let a = r.assoc();
+        assert!(is_nan(&field(&a, "rs351", "beta")) && is_nan(&field(&a, "rs351", "se")) && !is_nan(&field(&a, "rs351", "l_remle")), "{tag}");
+        assert!(said(&r).unwrap().contains(": 1 SNP with"), "{tag}");
+    }
+    let no = ran(&w, &[("GEMMA_FAST_OFF", off("failed_fit").as_str())], &format!("{plink} -lmm 1"), "off1");
+    assert_eq!(no.assoc(), ea);
+    assert!(said(&no).is_none());
+
+    // -lmm 2 and 3 carry nothing, and neither does BIMBAM input (every SNP starts at 0 there,
+    // and the Wald test runs whatever the search gave): nothing to correct, and no line
+    for (tag, args) in [("l2", format!("{plink} -lmm 2")), ("l3", format!("{plink} -lmm 3")),
+                        ("g4", format!("-g d.geno.txt -p d.pheno.txt {odd} -lmm 4")), ("g1", format!("-g d.geno.txt -p d.pheno.txt {odd} -lmm 1"))] {
+        let (ex, on, de) = (ran(&w, EXACT, &args, &format!("{tag}_ex")), ran(&w, ONLY, &args, &format!("{tag}_on")), ran(&w, DEFAULT, &args, &format!("{tag}_de")));
+        assert_eq!(ex.status, 0, "{tag}");
+        assert_eq!(ex.assoc(), on.assoc(), "{tag}");
+        assert!(said(&on).is_none() && said(&de).is_none(), "{tag}");
+    }
+    // and no line where no search fails
+    let fine = ran(&w, DEFAULT, "-bfile d -k output/k.cXX.txt -lmm 4 -n 1", "fine");
+    assert_eq!(fine.status, 0);
+    assert!(said(&fine).is_none() && !fine.assoc().contains("nan"));
+    let _ = std::fs::remove_dir_all(&w);
+}
+
+/// `sqrt_negative`. The second trait of the set `tiny`: the estimate of lambda of the null
+/// model is at the lower end of its range, and the variance of the estimate (minus one over
+/// the second derivative of the likelihood there) is negative.
+#[test]
+fn sqrt_negative_the_root_of_a_negative_variance_is_nan() {
+    let w = scratch("sqrt_negative");
+    assert_eq!(ran(&w, EXACT, "-bfile data/tiny -gk 1", "k").status, 0);
+    let args = "-bfile data/tiny -n 2 -k output/k.cXX.txt -lmm 4";
+    let se_line = |r: &Ran| String::from_utf8_lossy(&r.file("log.txt")).lines().find(|l| l.starts_with("## se(pve) in the null model = ")).unwrap().rsplit(' ').next().unwrap().to_string();
+    let said = |r: &Ran| r.note("sqrt_negative");
+    let ex = ran(&w, EXACT, args, "ex");
+    assert_eq!(ex.status, 0);
+    let se: f64 = se_line(&ex).parse().unwrap();
+    assert!(se.is_finite() && se > 0.0, "the exact mode writes no standard error: {se}");
+    assert!(said(&ex).is_none());
+    for (tag, env) in [("on", ONLY), ("de", DEFAULT), ("pl", PLAIN)] {
+        let r = ran(&w, env, args, tag);
+        assert_eq!(r.status, 0);
+        assert_eq!(se_line(&r), "nan", "{tag}");
+        assert!(r.stdout.contains("se(pve) =nan"), "{tag}");
+        assert!(said(&r).unwrap().contains(": 1 square root of"), "{tag}: {}", r.stderr);
+        r.only_notes(&["sqrt_negative"]);
+        if tag == "on" {
+            // everything else is the exact mode's
+            assert_eq!(r.assoc(), ex.assoc());
+            let strip = |x: &Ran| without_notes(&filter_log(&String::from_utf8_lossy(&x.file("log.txt"))).0, &["## se(pve) in the null model =", "## Command Line Input"]);
+            assert_eq!(strip(&r), strip(&ex));
+        }
+    }
+    let no = ran(&w, &[("GEMMA_FAST_OFF", off("sqrt_negative").as_str())], args, "off");
+    assert_eq!(se_line(&no), se_line(&ex));
+    assert_eq!(no.assoc(), ex.assoc());
+    assert!(said(&no).is_none());
+    // the first trait has a positive variance: no line
+    let fine = ran(&w, DEFAULT, "-bfile data/tiny -k output/k.cXX.txt -lmm 4", "fine");
+    assert!(said(&fine).is_none() && se_line(&fine).parse::<f64>().unwrap().is_finite());
+    let _ = std::fs::remove_dir_all(&w);
+}
+
+/// `gsl_handler`. No input is known on which Brent's search runs out of its 100 steps, so the
+/// test gives it one step (`GEMMA_FAST_TEST_BRENT_STEPS`, a switch for this test only). The
+/// cohort of `tests/batch.rs` with the seed 1, trait 23, filters off: the test of the SNP that
+/// is a covariate ends in an error of GSL, which stops the run in both modes.
+#[test]
+fn gsl_handler_an_error_of_gsl_stops_the_run_after_brent_ran_out_of_steps() {
+    let w = scratch("gsl_handler");
+    cohort::make_data(&w, 1, 83, 700);
+    assert_eq!(ran(&w, EXACT, "-bfile d -gk 1", "k").status, 0);
+    let args = "-bfile d -k output/k.cXX.txt -c d.covar.txt -lmm 1 -maf 0 -miss 1 -r2 1 -notsnp -n 23";
+    let steps = ("GEMMA_FAST_TEST_BRENT_STEPS", "1");
+    let said = |r: &Ran| r.note("gsl_handler");
+    let stopped = |r: &Ran| r.status == 130 && r.stderr.contains("GSL ERROR: ") && !r.has("assoc.txt") && !r.has("log.txt");
+    // with Brent's 100 steps the error of GSL stops the run, in both modes, and no correction acts
+    let ex = ran(&w, EXACT, args, "ex");
+    assert!(stopped(&ex), "the cohort has no error of GSL: status {}", ex.status);
+    let de = ran(&w, DEFAULT, args, "de");
+    assert!(stopped(&de) && said(&de).is_none());
+    // Brent runs out of steps at an earlier SNP: GEMMA's handler stays off, the error of GSL is
+    // ignored, and the run goes on to its end
+    let ex1 = ran(&w, &[EXACT[0], steps], args, "ex1");
+    assert_eq!(ex1.status, 0, "{}", ex1.stderr);
+    assert!(ex1.has("assoc.txt") && !ex1.stderr.contains("GSL ERROR") && said(&ex1).is_none());
+    // the default mode puts the handler back: the run stops where it stops with 100 steps, and says why
+    for (tag, env) in [("on1", &[ONLY[0], steps][..]), ("de1", &[steps][..]), ("pl1", &[PLAIN[0], steps][..]), ("ba1", &[BACK[0], BACK[1], steps][..])] {
+        let r = ran(&w, env, args, tag);
+        assert!(stopped(&r), "{tag}: status {}: {}", r.status, r.stderr);
+        assert!(said(&r).is_some(), "{tag}: {}", r.stderr);
+        // a run that stops writes no results, and names no correction but the one that stopped it
+        r.only_notes(&["gsl_handler"]);
+        let gsl = |x: &Ran| x.stderr.lines().find(|l| l.contains("GSL ERROR: ")).unwrap().rsplit("GSL ERROR: ").next().unwrap().to_string();
+        if tag == "on1" { assert_eq!(gsl(&r), gsl(&ex), "another error than with 100 steps"); }
+    }
+    // switched off alone: GEMMA's behaviour
+    let no = ran(&w, &[("GEMMA_FAST_OFF", "gsl_handler"), steps], args, "off1");
+    assert_eq!(no.status, 0);
+    assert!(said(&no).is_none() && no.has("assoc.txt"));
+    // (a search that runs out of steps gives a likelihood that is not a number: `failed_fit` acts too)
+    let no = ran(&w, &[("GEMMA_FAST_OFF", format!("{},failed_fit", off("gsl_handler")).as_str()), steps], args, "off1b");
+    assert_eq!(no.status, 0);
+    assert_eq!(no.assoc(), ex1.assoc());
+    assert!(said(&no).is_none());
+    // no line where Brent ran out of steps and no error of GSL follows
+    let fine = ran(&w, &[steps], "-bfile d -k output/k.cXX.txt -lmm 1 -n 1", "fine");
+    assert_eq!(fine.status, 0);
+    assert!(said(&fine).is_none() && fine.assoc().contains("nan"), "Brent did not run out of steps");
+    // in a batch the stop is that job's alone
+    let b = ran(&w, &[steps], "batch -bfile d -k output/k.cXX.txt -c d.covar.txt -lmm 1 -maf 0 -miss 1 -r2 1 -notsnp --traits 1,23 -outdir output", "b");
+    assert_eq!(b.status, 1);
+    let table = String::from_utf8(b.file("jobs.tsv")).unwrap();
+    let job = |id: &str| -> Vec<String> { table.lines().find(|l| l.starts_with(&format!("{id}\t"))).unwrap().split('\t').map(str::to_string).collect() };
+    assert_eq!((job("b_1")[2].as_str(), job("b_1")[3].as_str()), ("ok", "0"), "{table}");
+    assert_eq!((job("b_23")[2].as_str(), job("b_23")[3].as_str()), ("error", "130"), "{table}");
+    assert!(job("b_23")[10].starts_with("GSL ERROR: "), "{table}");
+    let own = ran(&w, &[steps], "-bfile d -k output/k.cXX.txt -c d.covar.txt -lmm 1 -maf 0 -miss 1 -r2 1 -notsnp -n 1", "own_1");
+    assert_eq!(own.status, 0);
+    assert_eq!(read(&w, "b_1.assoc.txt"), own.file("assoc.txt"));
+    assert!(!w.join("output/b_23.assoc.txt").exists());
+    let _ = std::fs::remove_dir_all(&w);
+}
+
+/// `bed_truncated`. The set `tiny` (12 people, 40 SNPs: 3 + 40 x 3 = 123 bytes) with a `.bed`
+/// file cut to 100 bytes, with three bytes too many, and with other bytes at its start.
+#[test]
+fn bed_truncated_a_bed_file_of_the_wrong_size_stops_the_run() {
+    let w = scratch("bed_truncated");
+    assert_eq!(ran(&w, EXACT, "-bfile data/tiny -gk 1", "k").status, 0);
+    let bed = std::fs::read(w.join("data/tiny.bed")).unwrap();
+    assert_eq!(bed.len(), 123);
+    let set = |name: &str, bytes: &[u8]| {
+        std::fs::write(w.join(format!("{name}.bed")), bytes).unwrap();
+        for e in ["bim", "fam"] { std::fs::copy(w.join(format!("data/tiny.{e}")), w.join(format!("{name}.{e}"))).unwrap(); }
+    };
+    set("short", &bed[..100]);
+    set("long", &[&bed[..], b"abc"].concat());
+    set("magic", &[&[0x6cu8, 0x1b, 0x00][..], &bed[3..]].concat());
+    set("whole", &bed);
+    let analyses = [("gk", "-gk 1", "cXX.txt"), ("lmm", "-k output/k.cXX.txt -lmm 1", "assoc.txt"), ("lm", "-lm 1", "assoc.txt"), ("mv", "-k output/k.cXX.txt -lmm 1 -n 1 2", "assoc.txt"), ("eigen", "-k output/k.cXX.txt -eigen", "eigenD.txt")];
+    for (tag, analysis, ext) in analyses {
+        // GEMMA reads the cut file to its end and beyond without a word
+        let ex = ran(&w, EXACT, &format!("-bfile short {analysis}"), &format!("ex_{tag}"));
+        if tag != "mv" { assert_eq!(ex.status, 0, "{tag}: {}", ex.stderr); }
+        if tag == "gk" {
+            let log = String::from_utf8_lossy(&ex.file("log.txt")).into_owned();
+            let whole = ran(&w, EXACT, "-bfile whole -gk 1", "ex_whole");
+            assert!(log.contains("## number of total SNPs/var = 40") && ex.file(ext) != whole.file(ext), "the exact mode sees the cut");
+        }
+        for (name, found) in [("short", 100), ("long", 126)] {
+            let de = ran(&w, DEFAULT, &format!("-bfile {name} {analysis}"), &format!("de_{tag}_{name}"));
+            assert_eq!(de.status, 2, "{tag} {name}: {}", de.stderr);
+            let line = de.stderr.lines().last().unwrap();
+            assert!(line.starts_with(&format!("gemma_fast: bed_truncated: {name}.bed has {found} bytes; 3 + 40 SNPs x 3 bytes (12 people) = 123 bytes are expected.")), "{tag} {name}: {line}");
+            assert!(!de.has(ext) && !de.has("log.txt"), "{tag} {name}: a file was written");
+        }
+        let de = ran(&w, DEFAULT, &format!("-bfile magic {analysis}"), &format!("de_{tag}_magic"));
+        assert_eq!(de.status, 2);
+        assert!(de.stderr.lines().last().unwrap().starts_with("gemma_fast: bed_truncated: magic.bed does not start with the three bytes 6c 1b 01") && de.stderr.contains("it starts with 6c 1b 00"), "{}", de.stderr);
+        // switched off alone: what GEMMA makes of the file
+        let no = ran(&w, &[("GEMMA_FAST_OFF", off("bed_truncated").as_str())], &format!("-bfile short {analysis}"), &format!("off_{tag}"));
+        assert_eq!(no.status, ex.status, "{tag}");
+        assert_eq!(no.file(ext), ex.file(ext), "{tag}");
+        // a file of the right size: no stop, no line
+        let ok = ran(&w, DEFAULT, &format!("-bfile whole {analysis}"), &format!("ok_{tag}"));
+        if tag != "mv" { assert_eq!(ok.status, 0, "{tag}: {}", ok.stderr); }
+        assert!(!ok.stderr.contains("bed_truncated"), "{tag}");
+    }
+    // a batch: every job stops, with the message in the table
+    let b = ran(&w, DEFAULT, "batch -bfile short -k output/k.cXX.txt -lmm 1 --traits 1,2 -outdir output", "b");
+    assert_eq!(b.status, 1);
+    let table = String::from_utf8(b.file("jobs.tsv")).unwrap();
+    assert_eq!(table.lines().filter(|l| l.contains("\terror\t2\t") && l.contains("gemma_fast: bed_truncated: short.bed has 100 bytes")).count(), 2, "{table}");
+    // a file that is not there is GEMMA's own stop, in both modes
+    let none = ran(&w, DEFAULT, "-bfile data/absent -gk 1", "none");
+    assert_eq!(none.status, 1);
+    assert!(none.stdout.contains("error") && !none.stderr.contains("bed_truncated"));
+    let _ = std::fs::remove_dir_all(&w);
+}
+
+/// The analyses that read a BIMBAM genotype file, and the file each writes.
+const BIMBAM: [(&str, &str, &str); 4] = [
+    ("gk", "-gk 1", "cXX.txt"),
+    ("lmm", "-k output/k.cXX.txt -lmm 4", "assoc.txt"),
+    ("lm", "-lm 4", "assoc.txt"),
+    ("mv", "-k output/k.cXX.txt -lmm 1 -n 1 2", "assoc.txt"),
+];
+
+/// `last_line`. The genotype file of the set `small` with one more SNP at its end (a copy of
+/// one that is analysed, under the name `rsLAST`), with and without the newline of that line.
+#[test]
+fn last_line_a_last_line_without_its_newline_is_read() {
+    let w = scratch("last_line");
+    assert_eq!(ran(&w, EXACT, "-g data/small.geno.txt -p data/small.pheno.txt -gk 1", "k").status, 0);
+    let geno = std::fs::read_to_string(w.join("data/small.geno.txt")).unwrap();
+    assert!(geno.ends_with('\n'));
+    let first = ran(&w, EXACT, "-g data/small.geno.txt -p data/small.pheno.txt -lm 1", "first").assoc();
+    let rs = first.lines().nth(1).unwrap().split('\t').nth(1).unwrap().to_string();
+    let line = geno.lines().find(|l| l.split(',').next().map(str::trim) == Some(rs.as_str())).unwrap();
+    let more = format!("{geno}rsLAST{}\n", &line[rs.len()..]);
+    std::fs::write(w.join("ok.geno.txt"), &more).unwrap();
+    std::fs::write(w.join("cut.geno.txt"), &more[..more.len() - 1]).unwrap();
+    let said = |r: &Ran| r.note("last_line");
+    for (tag, analysis, ext) in BIMBAM {
+        let on = |file: &str| format!("-g {file}.geno.txt -p data/small.pheno.txt {analysis}");
+        // GEMMA: the SNP of the last line is in no analysis
+        let (ex_ok, ex_cut) = (ran(&w, EXACT, &on("ok"), &format!("{tag}_ex_ok")), ran(&w, EXACT, &on("cut"), &format!("{tag}_ex_cut")));
+        assert_eq!((ex_ok.status, ex_cut.status), (0, 0), "{tag}");
+        assert_ne!(ex_ok.file(ext), ex_cut.file(ext), "{tag}: the exact mode reads the last line");
+        if ext == "assoc.txt" {
+            assert!(ex_ok.assoc().contains("\trsLAST\t") && !ex_cut.assoc().contains("\trsLAST\t"), "{tag}");
+            assert_eq!(rows(&ex_cut.assoc()) + 1, rows(&ex_ok.assoc()), "{tag}");
+        }
+        assert!(said(&ex_cut).is_none());
+        // the default mode: the bytes of the run on the file that ends with a newline
+        for (way, env) in [("de", DEFAULT), ("pl", PLAIN)] {
+            let (ok, cut) = (ran(&w, env, &on("ok"), &format!("{tag}_{way}_ok")), ran(&w, env, &on("cut"), &format!("{tag}_{way}_cut")));
+            assert_eq!((ok.status, cut.status), (0, 0), "{tag} {way}");
+            assert!(!cut.file(ext).is_empty());
+            assert_eq!(ok.file(ext), cut.file(ext), "{tag} {way}: the result depends on the last newline");
+            assert!(said(&cut).is_some() && said(&ok).is_none(), "{tag} {way}");
+            cut.only_notes(&["last_line"]);
+            let counts = |r: &Ran| String::from_utf8_lossy(&r.file("log.txt")).lines().filter(|l| l.contains("SNPs/var")).map(str::to_string).collect::<Vec<_>>();
+            assert_eq!(counts(&ok), counts(&cut), "{tag} {way}");
+        }
+        // switched off alone: GEMMA's result
+        let no = ran(&w, &[("GEMMA_FAST_OFF", off("last_line").as_str())], &on("cut"), &format!("{tag}_off"));
+        assert_eq!(no.file(ext), ex_cut.file(ext), "{tag}");
+        assert!(said(&no).is_none());
+    }
+    let _ = std::fs::remove_dir_all(&w);
+}
+
+/// `na_cr`. The genotype file of the set `small` with `NA` as the last person's genotype of
+/// five more SNPs, with Unix and with Windows line ends; and the `.bim` file and a `-snps` file
+/// with Windows line ends.
+#[test]
+fn na_cr_a_carriage_return_is_not_part_of_the_last_field() {
+    let w = scratch("na_cr");
+    assert_eq!(ran(&w, EXACT, "-g data/small.geno.txt -p data/small.pheno.txt -gk 1", "k").status, 0);
+    let geno = std::fs::read_to_string(w.join("data/small.geno.txt")).unwrap();
+    let analysed: Vec<String> = ran(&w, EXACT, "-g data/small.geno.txt -p data/small.pheno.txt -lm 1", "first").assoc().lines().skip(1).map(|l| l.split('\t').nth(1).unwrap().to_string()).collect();
+    let chosen: Vec<&String> = analysed.iter().step_by(analysed.len() / 5).take(5).collect();
+    let mut unix = String::new();
+    for l in geno.lines() {
+        let name = l.split(',').next().unwrap().trim();
+        if chosen.iter().any(|c| *c == name) { unix.push_str(&l[..l.rfind(',').unwrap() + 1]); unix.push_str(" NA\n"); } else { unix.push_str(l); unix.push('\n'); }
+    }
+    // (the set has such lines of its own)
+    let na_last = unix.lines().filter(|l| l.ends_with("NA")).count();
+    assert!(na_last >= 5);
+    let crlf = |t: &str| t.replace('\n', "\r\n");
+    std::fs::write(w.join("unix.geno.txt"), &unix).unwrap();
+    std::fs::write(w.join("win.geno.txt"), crlf(&unix)).unwrap();
+    // (no line of this one ends in NA)
+    let clean: String = geno.lines().map(|l| if l.ends_with("NA") { format!("{} 1\n", &l[..l.rfind(',').unwrap() + 1]) } else { format!("{l}\n") }).collect();
+    std::fs::write(w.join("plain_win.geno.txt"), crlf(&clean)).unwrap();
+    let said = |r: &Ran| r.note("na_cr");
+    for (tag, analysis, ext) in BIMBAM {
+        let on = |file: &str| format!("-g {file}.geno.txt -p data/small.pheno.txt {analysis}");
+        // GEMMA: the pass that filters the SNPs (and the linear model) reads the genotype 0 for
+        // `NA` and a carriage return, so the two files give other results
+        let (ex_unix, ex_win) = (ran(&w, EXACT, &on("unix"), &format!("{tag}_ex_unix")), ran(&w, EXACT, &on("win"), &format!("{tag}_ex_win")));
+        assert_eq!((ex_unix.status, ex_win.status), (0, 0), "{tag}");
+        if tag == "lm" { assert_ne!(ex_unix.file(ext), ex_win.file(ext), "the exact mode's linear model takes NA and a carriage return as missing"); }
+        if tag == "lmm" || tag == "lm" { let col = if tag == "lm" { "n_mis" } else { "n_miss" }; assert_ne!(field(&ex_unix.assoc(), chosen[0], col), field(&ex_win.assoc(), chosen[0], col), "{tag}"); }
+        assert!(said(&ex_win).is_none());
+        // the default mode: the bytes of the run on the Unix file
+        for (way, env) in [("de", DEFAULT), ("pl", PLAIN)] {
+            let (a, b) = (ran(&w, env, &on("unix"), &format!("{tag}_{way}_unix")), ran(&w, env, &on("win"), &format!("{tag}_{way}_win")));
+            assert_eq!((a.status, b.status), (0, 0), "{tag} {way}");
+            assert!(!b.file(ext).is_empty());
+            assert_eq!(a.file(ext), b.file(ext), "{tag} {way}: the result depends on the line ends");
+            assert!(said(&a).is_none(), "{tag} {way}");
+            assert!(said(&b).unwrap().contains(&format!(": {na_last} lines of")), "{tag} {way}: {}", b.stderr);
+            b.only_notes(&["na_cr"]);
+        }
+        let no = ran(&w, &[("GEMMA_FAST_OFF", off("na_cr").as_str())], &on("win"), &format!("{tag}_off"));
+        assert_eq!(no.file(ext), ex_win.file(ext), "{tag}");
+        assert!(said(&no).is_none());
+        // Windows line ends and no NA at the end of a line: GEMMA reads the numbers as they are, and no line
+        let (ex, de) = (ran(&w, EXACT, &on("plain_win"), &format!("{tag}_ex_plain")), ran(&w, ONLY, &on("plain_win"), &format!("{tag}_on_plain")));
+        assert_eq!(ex.file(ext), de.file(ext), "{tag}");
+        assert!(said(&de).is_none(), "{tag}");
+    }
+    // a .bim file with Windows line ends: GEMMA's second allele ends in a carriage return
+    for e in ["bed", "fam"] { std::fs::copy(w.join(format!("data/small.{e}")), w.join(format!("win.{e}"))).unwrap(); }
+    std::fs::write(w.join("win.bim"), crlf(&std::fs::read_to_string(w.join("data/small.bim")).unwrap())).unwrap();
+    let (ex_unix, ex_win) = (ran(&w, EXACT, "-bfile data/small -lm 1", "bim_ex_unix"), ran(&w, EXACT, "-bfile win -lm 1", "bim_ex_win"));
+    assert!(ex_win.assoc().contains("\r\t") && !ex_unix.assoc().contains('\r'));
+    let (de_unix, de_win) = (ran(&w, DEFAULT, "-bfile data/small -lm 1", "bim_de_unix"), ran(&w, DEFAULT, "-bfile win -lm 1", "bim_de_win"));
+    assert_eq!(de_unix.assoc(), de_win.assoc());
+    assert_eq!(de_unix.assoc(), ex_unix.assoc());
+    assert!(said(&de_win).unwrap().contains(": 400 lines of") && said(&de_unix).is_none(), "{}", de_win.stderr);
+    assert_eq!(ran(&w, &[("GEMMA_FAST_OFF", off("na_cr").as_str())], "-bfile win -lm 1", "bim_off").assoc(), ex_win.assoc());
+    // a -snps file with Windows line ends: GEMMA's names end in a carriage return, and no SNP has such a name
+    let names: Vec<&str> = ex_unix.assoc().lines().skip(1).take(30).map(|l| l.split('\t').nth(1).unwrap()).collect::<Vec<_>>().into_iter().map(|s| Box::leak(s.to_string().into_boxed_str()) as &str).collect();
+    std::fs::write(w.join("unix.snps.txt"), names.join("\n") + "\n").unwrap();
+    std::fs::write(w.join("win.snps.txt"), names.join("\r\n") + "\r\n").unwrap();
+    let (ex_unix, ex_win) = (ran(&w, EXACT, "-bfile data/small -lm 1 -snps unix.snps.txt", "snps_ex_unix"), ran(&w, EXACT, "-bfile data/small -lm 1 -snps win.snps.txt", "snps_ex_win"));
+    assert_eq!((rows(&ex_unix.assoc()), rows(&ex_win.assoc())), (30, 0));
+    let (de_unix, de_win) = (ran(&w, DEFAULT, "-bfile data/small -lm 1 -snps unix.snps.txt", "snps_de_unix"), ran(&w, DEFAULT, "-bfile data/small -lm 1 -snps win.snps.txt", "snps_de_win"));
+    assert_eq!(de_unix.assoc(), de_win.assoc());
+    assert_eq!(rows(&de_win.assoc()), 30);
+    assert!(said(&de_win).unwrap().contains(": 30 lines of") && said(&de_unix).is_none());
+    let _ = std::fs::remove_dir_all(&w);
+}
+
+/// `lmm_multiple_20000`. The set `wide` (21,000 SNPs) with `-snps`: the first 20,001 SNPs that
+/// are analysed, the first 20,000 of them, and none.
+#[test]
+fn lmm_multiple_20000_the_empty_last_block_is_skipped() {
+    let w = scratch("multiple");
+    let files = "-g data/wide.geno.txt -p data/wide.pheno.txt";
+    assert_eq!(ran(&w, EXACT, &format!("{files} -gk 1"), "k").status, 0);
+    let all = ran(&w, EXACT, &format!("{files} -k output/k.cXX.txt -lmm 1"), "all").assoc();
+    let names: Vec<&str> = all.lines().skip(1).map(|l| l.split('\t').nth(1).unwrap()).collect();
+    assert!(names.len() > 20_001);
+    std::fs::write(w.join("s20001.txt"), names[..20_001].join("\n") + "\n").unwrap();
+    std::fs::write(w.join("s20000.txt"), names[..20_000].join("\n") + "\n").unwrap();
+    std::fs::write(w.join("s0.txt"), "no_such_snp\n").unwrap();
+    let said = |r: &Ran| r.note("lmm_multiple_20000");
+    let stopped = |r: &Ran| r.status == 130 && r.stdout.contains("ERROR: Enforce failed for N>0 in src/fastblas.cpp at line 194 in fast_cblas_dgemm") && !r.has("assoc.txt");
+    for lmm in ["1", "4"] {
+        let on = |snps: &str| format!("{files} -k output/k.cXX.txt -lmm {lmm} -snps {snps}.txt");
+        // GEMMA: 20,001 SNPs are analysed and written, 20,000 stop the run after the last SNP
+        let ex1 = ran(&w, EXACT, &on("s20001"), &format!("ex1_{lmm}"));
+        assert_eq!((ex1.status, rows(&ex1.assoc())), (0, 20_001));
+        let ex0 = ran(&w, EXACT, &on("s20000"), &format!("ex0_{lmm}"));
+        assert!(stopped(&ex0), "the exact mode does not stop: status {}", ex0.status);
+        assert!(said(&ex0).is_none());
+        // the default mode with GEMMA's sums: the rows of the run of 20,001 SNPs without its last
+        let on0 = ran(&w, ONLY, &on("s20000"), &format!("on0_{lmm}"));
+        assert_eq!(on0.status, 0, "{}", on0.stderr);
+        let want = ex1.assoc();
+        assert_eq!(on0.assoc(), want[..want.trim_end().rfind('\n').unwrap() + 1], "-lmm {lmm}");
+        assert!(said(&on0).unwrap().contains(": 20000 SNPs were analysed"), "{}", on0.stderr);
+        // the default mode as it is, on the fast and on the plain path
+        let de1 = ran(&w, DEFAULT, &on("s20001"), &format!("de1_{lmm}")).assoc();
+        for (way, env) in [("de", DEFAULT), ("pl", PLAIN)] {
+            let r = ran(&w, env, &on("s20000"), &format!("{way}0_{lmm}"));
+            assert_eq!(r.status, 0, "{way}");
+            assert_eq!(r.assoc(), de1[..de1.trim_end().rfind('\n').unwrap() + 1], "-lmm {lmm} {way}");
+            assert!(said(&r).is_some(), "{way}");
+            r.only_notes(&["lmm_multiple_20000"]);
+            assert!(said(&ran(&w, env, &on("s20001"), &format!("{way}1_{lmm}"))).is_none(), "{way}");
+        }
+        // switched off alone: GEMMA's stop
+        let no = ran(&w, &[("GEMMA_FAST_OFF", off("lmm_multiple_20000").as_str())], &on("s20000"), &format!("off0_{lmm}"));
+        assert!(stopped(&no) && said(&no).is_none());
+    }
+    // no SNP analysed: GEMMA stops in the same place; with a PLINK fileset it writes the header
+    // of the table and ends with status 0, and so does the default mode here
+    let none = format!("{files} -k output/k.cXX.txt -lmm 1 -snps s0.txt");
+    assert!(stopped(&ran(&w, EXACT, &none, "none_ex")));
+    let plink = ran(&w, EXACT, "-bfile data/wide -k output/k.cXX.txt -lmm 1 -snps s0.txt", "none_plink");
+    assert_eq!((plink.status, plink.assoc().lines().count()), (0, 1));
+    let de = ran(&w, DEFAULT, &none, "none_de");
+    assert_eq!(de.status, 0);
+    assert_eq!(de.assoc(), plink.assoc());
+    assert!(said(&de).unwrap().contains(": no SNP was analysed"));
     let _ = std::fs::remove_dir_all(&w);
 }

@@ -174,6 +174,8 @@ pub fn assign(argv: &[String], par: &mut Param) {
 /// What `main` does around `Assign`, `CheckParam`, `BatchRun` and `WriteLog`. The value is
 /// the exit status.
 pub fn run(argv: &[String]) -> i32 {
+    // not GEMMA's: the run starts without a note of a correction (src/changes.rs)
+    let _ = crate::changes::notes_take();
     let argc = argv.len();
     let b = |k: usize, j: usize| argv[k].as_bytes().get(j).copied();
     if argc <= 1 {
@@ -377,6 +379,7 @@ pub fn write_log(argv: &[String], par: &Param) {
     let _ = writeln!(s, "## OpenBlas         = the order of operations of OpenBLAS 0.3.9, Haswell kernels, one thread (fast_core)");
     // not GEMMA's: the mode, in the default mode only (the exact mode's log is GEMMA's)
     if let Some(line) = crate::changes::log_line() { let _ = writeln!(s, "{line}"); }
+    for (name, text) in crate::changes::note_lines() { let _ = writeln!(s, "## gemma_fast {name} = {text}"); }
     let _ = writeln!(s, "##");
     let _ = write!(s, "## Command Line Input = ");
     for a in argv { let _ = write!(s, "{a} "); }

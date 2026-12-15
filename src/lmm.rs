@@ -50,16 +50,68 @@ pub const M_LMM9: i32 = 9;
 /// statement that puts the handler back is then skipped, and since the next call saves the
 /// handler that is in place (none), GSL's errors are ignored for the rest of the run.
 static GSL_HANDLER_OFF: AtomicBool = AtomicBool::new(false);
+/// With the correction `gsl_handler` of the default mode the handler is put back at that
+/// `break`, and this remembers that GEMMA's would be off: an error of GSL that stops the run
+/// from here on is one that GEMMA ignores, and the run says so.
+static GSL_HANDLER_WOULD_BE_OFF: AtomicBool = AtomicBool::new(false);
 
-/// Whether GSL's errors are ignored from here on (see the note on `calc_lambda`).
-pub fn gsl_handler_is_off() -> bool { crate::par::check(); GSL_HANDLER_OFF.load(Ordering::Relaxed) }
+/// The steps Brent's method has in `CalcLambda`: 100. `GEMMA_FAST_TEST_BRENT_STEPS=N` (for
+/// the tests of the correction `gsl_handler` only) gives it `N`, so that a search runs out of
+/// steps: no input is known on which it does so within 100.
+pub(crate) fn brent_steps() -> u32 {
+    static N: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *N.get_or_init(|| std::env::var("GEMMA_FAST_TEST_BRENT_STEPS").ok().and_then(|v| v.parse().ok()).filter(|&n| n >= 1).unwrap_or(100))
+}
+
+/// The state of the handler: whether it is off, and whether GEMMA's would be (see above).
+pub type GslHandler = (bool, bool);
+
+/// The state of the handler, for a caller that keeps one per trait (`lmm_stream.rs`).
+pub fn gsl_handler_state() -> GslHandler { crate::par::check(); (GSL_HANDLER_OFF.load(Ordering::Relaxed), GSL_HANDLER_WOULD_BE_OFF.load(Ordering::Relaxed)) }
 /// For a caller that runs several analyses in one process: the state of a fresh program.
-pub fn gsl_handler_reset() { GSL_HANDLER_OFF.store(false, Ordering::Relaxed) }
+pub fn gsl_handler_reset() { gsl_handler_set((false, false)) }
 /// Not GEMMA's: sets the state of the handler (`lmm_stream.rs` keeps one per trait).
-pub(crate) fn gsl_handler_set(off: bool) { GSL_HANDLER_OFF.store(off, Ordering::Relaxed) }
-/// The `break` of `CalcLambda` after Brent's solver ran out of steps (for the default mode's
-/// copy of the search, `improved::lmm1`).
-pub(crate) fn gsl_handler_set_off() { crate::par::check(); GSL_HANDLER_OFF.store(true, Ordering::Relaxed) }
+pub(crate) fn gsl_handler_set(state: GslHandler) { GSL_HANDLER_OFF.store(state.0, Ordering::Relaxed); GSL_HANDLER_WOULD_BE_OFF.store(state.1, Ordering::Relaxed); }
+/// The `break` of `CalcLambda` after Brent's solver ran out of steps: GEMMA's handler stays
+/// off; with the correction `gsl_handler` it is put back, as the statement after the loop
+/// would have done.
+pub(crate) fn gsl_handler_set_off() {
+    crate::par::check();
+    if crate::changes::on("gsl_handler") { GSL_HANDLER_WOULD_BE_OFF.store(true, Ordering::Relaxed); } else { GSL_HANDLER_OFF.store(true, Ordering::Relaxed); }
+}
+/// Asked where GSL has reported an error: whether it is ignored (the handler is off). Where
+/// it is not, and GEMMA's handler would be off, the stop that follows is the correction's,
+/// and is noted.
+pub fn gsl_handler_is_off() -> bool {
+    crate::par::check();
+    if GSL_HANDLER_OFF.load(Ordering::Relaxed) { return true; }
+    if GSL_HANDLER_WOULD_BE_OFF.load(Ordering::Relaxed) { crate::changes::note("gsl_handler", 1); }
+    false
+}
+
+/// The correction `failed_fit` of the default mode, for `AnalyzePlink`. The search for the
+/// REML lambda of this SNP gave a likelihood that is not a number, so the Wald test did not
+/// run, and `st` still holds what the SNP before left: with `-lmm 1` its `beta`, `se` and
+/// `p_wald`, with `-lmm 4` its `p_wald` (`beta` and `se` are this SNP's, from the score
+/// test). What this SNP did not compute becomes `nan`. Returns what was there, where the
+/// correction is on.
+pub(crate) fn failed_fit_unset(a_mode: i32, st: &mut SumStat) -> Option<[f64; 3]> {
+    if !crate::changes::on("failed_fit") { return None; }
+    let before = [st.beta, st.se, st.p_wald];
+    if a_mode == M_LMM1 { st.beta = f64::NAN; st.se = f64::NAN; }
+    st.p_wald = f64::NAN;
+    Some(before)
+}
+
+/// After the tests of the SNP: the note of `failed_fit`, where it changed what is written.
+/// With `-lmm 1` that is `beta` and `se` (GEMMA writes `nan` for `p_wald` itself); with
+/// `-lmm 4` it is `p_wald`, unless the search for the ML lambda failed too, where GEMMA
+/// itself writes `nan`.
+pub(crate) fn failed_fit_note(a_mode: i32, before: Option<[f64; 3]>, st: &SumStat) {
+    let Some([beta, se, p_wald]) = before else { return };
+    let changed = if a_mode == M_LMM1 { !(beta.is_nan() && se.is_nan()) } else { !st.logl_h1.is_nan() && !p_wald.is_nan() };
+    if changed { crate::changes::note("failed_fit", 1); }
+}
 
 /// An error inside a distribution function reaches GEMMA's handler, unless the handler is
 /// off. The reason, file and line of GSL's own message are not reproduced: `what` names the
@@ -621,12 +673,11 @@ pub fn calc_lambda(func_name: u8, params: &FuncParam, l_min: f64, l_max: f64, n_
                 lambda_h = s_f.x_upper();
                 status = test_interval(lambda_l, lambda_h, 0.0, 1e-1);
                 if status != Status::Success && status != Status::Continue { break; }
-                if !(status == Status::Continue && iter < MAX_ITER) { break; }
+                if !(status == Status::Continue && iter < brent_steps()) { break; }
             }
             if status == Status::Continue {
                 // the original breaks here, before gsl_set_error_handler(handler)
-                crate::par::check();
-                GSL_HANDLER_OFF.store(true, Ordering::Relaxed);
+                gsl_handler_set_off();
                 break;
             }
             let mut iter2 = 0u32;
@@ -934,7 +985,9 @@ impl Lmm {
                 self.batch_compute(msize, u, eval, utw, uty, &mut xlarge, &mut utxlarge, &mut utx, &mut uab, &ab);
             }
         }
-        self.batch_compute(c % msize, u, eval, utw, uty, &mut xlarge, &mut utxlarge, &mut utx, &mut uab, &ab);
+        // (the correction `lmm_multiple_20000` of the default mode skips the block without a SNP)
+        if c % msize == 0 && crate::changes::on("lmm_multiple_20000") { crate::changes::note("lmm_multiple_20000", c as u64); }
+        else { self.batch_compute(c % msize, u, eval, utw, uty, &mut xlarge, &mut utxlarge, &mut utx, &mut uab, &ab); }
         progress_bar((num_snps - 1) as f64, (num_snps - 1) as f64);
         out::endl();
     }
@@ -989,6 +1042,7 @@ impl Lmm {
     /// not compute, and what a failed fit does not set, stays.
     pub(crate) fn plink_snp(&self, param1: &FuncParam, st: &mut SumStat) {
         let a_mode = self.a_mode;
+        let mut unset = None;
         // 3 is before 1, for beta
         if a_mode == M_LMM3 || a_mode == M_LMM4 || a_mode == M_LMM9 {
             (st.beta, st.se, st.p_score) = self.calc_rl_score(self.l_mle_null, param1);
@@ -996,6 +1050,7 @@ impl Lmm {
         if a_mode == M_LMM1 || a_mode == M_LMM4 {
             (st.lambda_remle, st.logl_h1) = calc_lambda(b'R', param1, self.l_min, self.l_max, self.n_region);
             if !st.logl_h1.is_nan() { (st.beta, st.se, st.p_wald) = self.calc_rl_wald(st.lambda_remle, param1); }
+            else { unset = failed_fit_unset(a_mode, st); }
         }
         if a_mode == M_LMM2 || a_mode == M_LMM4 || a_mode == M_LMM9 {
             (st.lambda_mle, st.logl_h1) = calc_lambda(b'L', param1, self.l_min, self.l_max, self.n_region);
@@ -1007,6 +1062,7 @@ impl Lmm {
             st.p_lrt = st.logl_h1;
             st.p_wald = st.p_lrt;
         }
+        failed_fit_note(a_mode, unset, st);
     }
 
     /// `LMM::AnalyzeBimbam`: the tests for the SNPs of the BIMBAM mean genotype file

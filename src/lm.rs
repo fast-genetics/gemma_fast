@@ -345,7 +345,8 @@ impl Lm {
                     None => { line = &geno_text[pos..]; pos = geno_text.len(); stream_ok = false; }
                 }
             }
-            lines.push(line);
+            // the correction `na_cr` of the default mode (counted by the first pass, `read_file_geno`)
+            lines.push(crate::io::cr_off(line).0);
         }
 
         // The fast path (not GEMMA's): the SNPs on several threads, speculatively; a SNP

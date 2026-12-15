@@ -144,7 +144,8 @@ impl StreamLines {
             self.line.pop();
             Some(&self.line)
         } else if self.how == Lines::GetlineEof {
-            None
+            // the correction `last_line` of the default mode: the line is read
+            if crate::changes::on("last_line") { crate::changes::note("last_line", 1); Some(&self.line) } else { None }
         } else {
             Some(&self.line)
         }
@@ -169,6 +170,30 @@ impl StreamLines {
         }
         &self.line
     }
+}
+
+/// The correction `na_cr` of the default mode, for the loops that take lines with
+/// `std::getline`: a carriage return at the end of the line is not part of its last field.
+/// The line without it, and whether it had one.
+pub fn cr_off(line: &[u8]) -> (&[u8], bool) {
+    match line.split_last() {
+        Some((b'\r', rest)) if crate::changes::on("na_cr") => (rest, true),
+        _ => (line, false),
+    }
+}
+
+/// Whether the last field of `line` (fields as `strtok` cuts them at `delims`) is the last
+/// byte of the line too, so that a carriage return after it was part of the field.
+fn ends_in_field(line: &[u8], delims: &[u8]) -> bool { line.last().is_some_and(|c| !delims.contains(c)) }
+
+/// For the readers of numbers (a relationship matrix, eigenvalues, eigenvectors), where a
+/// carriage return after a number changes nothing (`atof` stops at it): the line without its
+/// carriage return, counted in `cr_lines` when the carriage return would have been a field of
+/// its own (the line is empty without it, or ends in a delimiter) and so one number more.
+fn cr_off_numbers<'a>(line: &'a [u8], delims: &[u8], cr_lines: &mut u64) -> &'a [u8] {
+    let (line, cr) = cr_off(line);
+    if cr && !ends_in_field(line, delims) { *cr_lines += 1; }
+    line
 }
 
 /// `strtok_safe2(..., infile)`: the token, or GEMMA's failure with the place of the call.
@@ -259,11 +284,16 @@ impl BedStream {
 pub fn read_file_snps(file_snps: &str, set_snps: &mut BTreeSet<String>) -> bool {
     set_snps.clear();
     let buf = open_igzstream(file_snps);
+    let mut cr_lines = 0u64;
     for line in LineReader::new(&buf, Lines::Getline) {
+        let (line, cr) = cr_off(line);
+        // the name is the first field: the carriage return was part of it when it is the only one
+        if cr && ends_in_field(line, SCT) && Tok::new(line).next(SCT).is_some_and(|f| f.len() == line.len()) { cr_lines += 1; }
         let mut t = Tok::new(line);
         let rs = need(t.next(SCT), "Problem reading SNP file", 167, "ReadFile_snps");
         set_snps.insert(text(rs));
     }
+    if cr_lines > 0 { crate::changes::note("na_cr", cr_lines); }
     true
 }
 
@@ -383,7 +413,11 @@ pub fn read_file_bim(file_bim: &str, snp_info: &mut Vec<SnpInfo>) -> bool {
         out::line(&format!("error opening .bim file: {file_bim}"));
         return false;
     };
+    let mut cr_lines = 0u64;
     for line in LineReader::new(&buf, Lines::Getline) {
+        let (line, cr) = cr_off(line);
+        // the second allele is the sixth field: the carriage return was part of it when it is the last
+        if cr && ends_in_field(line, ST) && { let mut t = Tok::new(line); (0..6).all(|_| t.next(ST).is_some()) && t.next(ST).is_none() } { cr_lines += 1; }
         let mut t = Tok::new(line);
         let chr = text(safe2(t.next(ST), file_bim, F, 532));
         let rs = text(safe2(t.next(ST), file_bim, F, 534));
@@ -393,6 +427,7 @@ pub fn read_file_bim(file_bim: &str, snp_info: &mut Vec<SnpInfo>) -> bool {
         let major = text(safe2(t.next(ST), file_bim, F, 542));
         snp_info.push(SnpInfo { chr, rs_number: rs, c_m: cm, base_position: b_pos, a_minor: minor, a_major: major, n_miss: 0, missingness: -9.0, maf: -9.0, n_idv: 0, n_nb: 0, file_position: 0 });
     }
+    if cr_lines > 0 { crate::changes::note("na_cr", cr_lines); }
     true
 }
 
@@ -484,7 +519,9 @@ pub fn read_file_geno(file_geno: &str, set_snps: &BTreeSet<String>, w: &Mat, ind
     let ni_test: i32 = indicator_idv.iter().sum();
     *ns_test = 0;
     let mut file_pos = 0usize;
+    let mut cr_lines = 0u64;
     while let Some(line) = lines.next_line() {
+        let (line, cr) = cr_off(line);
         let mut t = Tok::new(line);
         let rs = text(safe2(t.next(SCT), file_geno, F, 697));
         let minor = text(safe2(t.next(SCT), file_geno, F, 699));
@@ -508,10 +545,12 @@ pub fn read_file_geno(file_geno: &str, set_snps: &BTreeSet<String>, w: &Mat, ind
         let (mut n_0, mut n_1, mut n_2) = (0usize, 0usize, 0usize);
         let mut c_idv = 0usize;
         for v in genotype_miss.iter_mut() { *v = 0.0; }
-        for &ind in indicator_idv.iter().take(ni_total) {
+        for (i, &ind) in indicator_idv.iter().enumerate().take(ni_total) {
             let tok = safe2(t.next(SCT), file_geno, F, 744);
             if ind == 0 { continue; }
             if tok == b"NA" {
+                // `NA` and the carriage return were the last field of the line: GEMMA reads the genotype 0
+                if cr && i + 1 == ni_total && line.ends_with(b"NA") { cr_lines += 1; }
                 gsl_vector_set(&mut genotype_miss, c_idv, 1.0);
                 n_miss += 1;
                 c_idv += 1;
@@ -545,11 +584,42 @@ pub fn read_file_geno(file_geno: &str, set_snps: &BTreeSet<String>, w: &Mat, ind
         indicator_snp.push(1);
         *ns_test += 1;
     }
+    if cr_lines > 0 { crate::changes::note("na_cr", cr_lines); }
     true
 }
 
 /// The number of bytes of a SNP in a `.bed` file.
 pub fn bed_n_bit(ni_total: usize) -> usize { if ni_total % 4 == 0 { ni_total / 4 } else { ni_total / 4 + 1 } }
+
+/// The correction `bed_truncated` of the default mode. GEMMA reads a `.bed` file a byte at
+/// a time and never tests the stream or the three bytes at its start: after the end of a
+/// file that is too short every genotype is decoded from the byte read last. Here a file
+/// that is there and does not start with the bytes of a SNP-major PLINK file, or whose size
+/// is not 3 + SNPs x ceil(people / 4), stops the run before any analysis (status 2). A file
+/// that is too long is refused as well, as PLINK refuses it: it holds more SNPs or more
+/// people than the `.bim` and `.fam` files name, so they are not of this file. A file that
+/// cannot be opened is left to GEMMA's own message.
+pub fn check_bed(file_bed: &str, ni_total: usize, ns_total: usize) {
+    if !crate::changes::on("bed_truncated") { return; }
+    use std::io::Read;
+    let Ok(mut f) = std::fs::File::open(file_bed) else { return };
+    let Ok(meta) = f.metadata() else { return };
+    if !meta.is_file() { return; }
+    let found = meta.len();
+    let mut magic = [0u8; 3];
+    let n = { let mut got = 0; while got < 3 { match f.read(&mut magic[got..]) { Ok(0) | Err(_) => break, Ok(k) => got += k } } got };
+    let back = "GEMMA reads such a file without a word (-exact or GEMMA_FAST_OFF=bed_truncated does the same)";
+    if n < 3 || magic != [0x6c, 0x1b, 0x01] {
+        let hex: Vec<String> = magic[..n].iter().map(|b| format!("{b:02x}")).collect();
+        crate::debug::stop(&format!("bed_truncated: {file_bed} does not start with the three bytes 6c 1b 01 of a PLINK .bed file with the SNPs in rows: it starts with {} and has {found} bytes. {back}",
+            if n == 0 { "nothing".to_string() } else { hex.join(" ") }));
+    }
+    let n_bit = bed_n_bit(ni_total) as u64;
+    let expected = 3 + ns_total as u64 * n_bit;
+    if found != expected {
+        crate::debug::stop(&format!("bed_truncated: {file_bed} has {found} bytes; 3 + {ns_total} SNPs x {n_bit} bytes ({ni_total} people) = {expected} bytes are expected. {back}"));
+    }
+}
 
 /// `ReadFile_bed` (the first of that name): the first pass over a PLINK `.bed` file, which
 /// completes `snpInfo` and decides which SNPs are analysed.
@@ -639,7 +709,9 @@ pub fn read_file_kin(file_kin: &str, indicator_idv: &[i32], map_id2num: &BTreeMa
     for v in g.data.iter_mut() { *v = 0.0; }
     if k_mode == 1 {
         let (mut i_test, mut i_total) = (0usize, 0usize);
+        let mut cr_lines = 0u64;
         for line in LineReader::new(&buf, Lines::Getline) {
+            let line = cr_off_numbers(line, SCT, &mut cr_lines);
             if i_total == ni_total { fail_msg("number of rows in the kinship file is larger than the number of phenotypes"); }
             if indicator_idv[i_total] == 0 { i_total += 1; continue; }
             let (mut j_total, mut j_test) = (0usize, 0usize);
@@ -659,6 +731,7 @@ pub fn read_file_kin(file_kin: &str, indicator_idv: &[i32], map_id2num: &BTreeMa
             i_test += 1;
         }
         if i_total != ni_total { fail_msg("number of rows in the kinship file does not match the number of individuals."); }
+        if cr_lines > 0 { crate::changes::note("na_cr", cr_lines); }
     } else {
         let mut map_id2id: BTreeMap<usize, usize> = BTreeMap::new();
         let mut c = 0usize;
@@ -666,6 +739,7 @@ pub fn read_file_kin(file_kin: &str, indicator_idv: &[i32], map_id2num: &BTreeMa
             if ind == 1 { map_id2id.insert(i, c); c += 1; }
         }
         for line in LineReader::new(&buf, Lines::Getline) {
+            let line = cr_off(line).0;
             let mut t = Tok::new(line);
             let id1 = text(safe2(t.next(SCT), file_kin, F, 1243));
             let id2 = text(safe2(t.next(SCT), file_kin, F, 1245));
@@ -694,7 +768,9 @@ pub fn read_file_eigen_u(file_ku: &str, error: &mut bool, u: &mut Mat) {
     let (n_row, n_col) = (u.size1, u.size2);
     for v in u.data.iter_mut() { *v = 0.0; }
     let mut i_row = 0usize;
+    let mut cr_lines = 0u64;
     for line in LineReader::new(&buf, Lines::Getline) {
+        let line = cr_off_numbers(line, SCT, &mut cr_lines);
         if i_row == n_row {
             out::line("error! number of rows in the U file is larger than expected.");
             *error = true;
@@ -711,6 +787,7 @@ pub fn read_file_eigen_u(file_ku: &str, error: &mut bool, u: &mut Mat) {
         }
         i_row += 1;
     }
+    if cr_lines > 0 { crate::changes::note("na_cr", cr_lines); }
 }
 
 /// `ReadFile_eigenD`: the eigenvalues, one per line.
@@ -719,7 +796,9 @@ pub fn read_file_eigen_d(file_kd: &str, error: &mut bool, eval: &mut [f64]) {
     let n_row = eval.len();
     for v in eval.iter_mut() { *v = 0.0; }
     let mut i_row = 0usize;
+    let mut cr_lines = 0u64;
     for line in LineReader::new(&buf, Lines::Getline) {
+        let line = cr_off_numbers(line, SCT, &mut cr_lines);
         if i_row == n_row {
             out::line("error! number of rows in the D file is larger than expected.");
             *error = true;
@@ -733,6 +812,7 @@ pub fn read_file_eigen_d(file_kd: &str, error: &mut bool, eval: &mut [f64]) {
         gsl_vector_set(eval, i_row, d);
         i_row += 1;
     }
+    if cr_lines > 0 { crate::changes::note("na_cr", cr_lines); }
 }
 
 /// `ProgressBar(str, p, total, ratio)` with `ratio` left at its default of -1. It leaves

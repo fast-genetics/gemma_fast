@@ -429,7 +429,7 @@ fn calc_lambda(func_name: u8, ev: &mut Eval, l_min: f64, l_max: f64, n_region: u
                 lambda_h = s_f.x_upper();
                 status = test_interval(lambda_l, lambda_h, 0.0, 1e-1);
                 if status != Status::Success && status != Status::Continue { break; }
-                if !(status == Status::Continue && iter < MAX_ITER) { break; }
+                if !(status == Status::Continue && iter < crate::lmm::brent_steps()) { break; }
             }
             if status == Status::Continue {
                 // GSL's error handler stays off from here on

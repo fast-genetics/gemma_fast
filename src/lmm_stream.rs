@@ -48,7 +48,9 @@ pub(crate) struct Job<'a> {
     /// The results of the SNP before (`AnalyzePlink` declares them before its loop).
     pub carry: SumStat,
     /// Whether GSL's errors are ignored from here on (`lmm::gsl_handler_is_off`), for this trait.
-    pub gsl_off: bool,
+    pub gsl_off: crate::lmm::GslHandler,
+    /// What the corrections of the default mode did in its tests (`changes::note`).
+    pub notes: crate::changes::Notes,
     /// Where its run stopped, in `gemma_fast batch`.
     pub stop: Option<Stop>,
     /// The results of its SNPs since the caller last took them.
@@ -58,8 +60,8 @@ pub(crate) struct Job<'a> {
 }
 
 impl<'a> Job<'a> {
-    pub(crate) fn new(lmm: &'a Lmm, uty: &'a [f64], gsl_off: bool) -> Job<'a> {
-        Job { lmm, uty, carry: SumStat::default(), gsl_off, stop: None, results: Vec::new(), stderr: Vec::new() }
+    pub(crate) fn new(lmm: &'a Lmm, uty: &'a [f64], gsl_off: crate::lmm::GslHandler) -> Job<'a> {
+        Job { lmm, uty, carry: SumStat::default(), gsl_off, notes: Vec::new(), stop: None, results: Vec::new(), stderr: Vec::new() }
     }
 }
 
@@ -213,7 +215,9 @@ pub(crate) fn generic(fetch_snp: &mut dyn FnMut(usize) -> (String, Vec<f64>), gw
         }
     }
     // also with no SNP left over, as the original (which then stops: see `Lmm::analyze`)
-    batch(s, c % msize, &Read::Dense(&xs), false, jobs, after, &mut times);
+    // (the correction `lmm_multiple_20000` of the default mode skips the block without a SNP)
+    if c % msize == 0 && crate::changes::on("lmm_multiple_20000") { crate::changes::note("lmm_multiple_20000", c as u64); }
+    else { batch(s, c % msize, &Read::Dense(&xs), false, jobs, after, &mut times); }
     progress_bar((num_snps - 1) as f64, (num_snps - 1) as f64);
     out::endl();
     times
@@ -307,12 +311,14 @@ fn tests(s: &Shared, utx: &[f64], w: usize, plink: bool, jobs: &mut [Job]) {
 /// stop of this trait alone in `gemma_fast batch`.
 fn in_turn(job: &mut Job, f: &mut dyn FnMut(&mut Job)) {
     crate::lmm::gsl_handler_set(job.gsl_off);
+    let outer_notes = crate::changes::notes_swap(std::mem::take(&mut job.notes));
     let trap = crate::debug::trapping();
     let capturing = out::capturing();
     if capturing { out::capture_take(); }
     let r = catch_unwind(AssertUnwindSafe(|| f(&mut *job)));
     if capturing { job.stderr.extend(out::capture_take().1); }
-    job.gsl_off = crate::lmm::gsl_handler_is_off();
+    job.gsl_off = crate::lmm::gsl_handler_state();
+    job.notes = crate::changes::notes_swap(outer_notes);
     if let Err(e) = r {
         match e.downcast_ref::<Stop>() {
             Some(st) if trap => { job.stop = Some(*st); job.results.clear(); }
@@ -361,9 +367,10 @@ pub(crate) fn single_plink(lmm: &mut Lmm, u: &Mat, eval: &[f64], utw: &Mat, uty:
     let (results, times) = {
         let l: &Lmm = lmm;
         let s = Shared { u, eval, utw, indicator_idv: &l.indicator_idv, indicator_snp: &l.indicator_snp, ni_total: l.ni_total, ni_test: l.ni_test, d_pace: l.d_pace };
-        let mut jobs = [Job::new(l, uty, crate::lmm::gsl_handler_is_off())];
+        let mut jobs = [Job::new(l, uty, crate::lmm::gsl_handler_state())];
         let times = plink(&l.file_bfile, l.snp_info.len(), &s, &mut jobs, &mut |_| {});
         let [job] = jobs;
+        crate::changes::note_all(&job.notes);
         (job.results, times)
     };
     lmm.sum_stat.extend(results);
@@ -377,11 +384,12 @@ pub(crate) fn single_generic(lmm: &mut Lmm, fetch_snp: &mut dyn FnMut(usize) -> 
     let (results, times) = {
         let l: &Lmm = lmm;
         let s = Shared { u, eval, utw, indicator_idv: &l.indicator_idv, indicator_snp: &l.indicator_snp, ni_total: l.ni_total, ni_test: l.ni_test, d_pace: l.d_pace };
-        let mut jobs = [Job::new(l, uty, crate::lmm::gsl_handler_is_off())];
+        let mut jobs = [Job::new(l, uty, crate::lmm::gsl_handler_state())];
         // the results of every piece go to the run's list as they come: the original's
         // stop after the last SNP (see `Lmm::analyze`) comes after all of them
         let times = generic(fetch_snp, gwasnps, &s, &mut jobs, &mut |_| {});
         let [job] = jobs;
+        crate::changes::note_all(&job.notes);
         (job.results, times)
     };
     lmm.sum_stat.extend(results);

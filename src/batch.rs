@@ -56,6 +56,8 @@ struct Ended { status: i32, message: String, warnings: usize }
 struct Ready {
     par: Param,
     y: Vec<f64>,
+    /// What the corrections of the default mode did while the job's files were read.
+    notes: crate::changes::Notes,
 }
 
 struct JobRow {
@@ -159,6 +161,7 @@ fn guarded<R>(f: impl FnOnce() -> Result<R, i32>) -> Result<R, Ended> {
 fn read_job(argv: &[String], pass: &mut GenoPass) -> Result<Param, i32> {
     out::reset();
     lmm::gsl_handler_reset();
+    let _ = crate::changes::notes_take();
     let mut par = Param::new();
     assign(argv, &mut par);
     if std::fs::File::open(&par.path_out).is_err() {
@@ -454,7 +457,7 @@ pub fn main(argv: &[String]) -> i32 {
                     rows[k].ns_test = par.ns_test;
                     if lead.is_none() { lead = Some((par.clone(), w)); }
                     slim(&mut par);
-                    ready.push((k, Ready { par, y }));
+                    ready.push((k, Ready { par, y, notes: crate::changes::notes_take() }));
                 }
                 Err(e) => { rows[k].warnings += e.warnings; rows[k].end = Some(e); }
             }
@@ -462,8 +465,12 @@ pub fn main(argv: &[String]) -> i32 {
         let (Some((mut lead_par, w)), GenoPass::Shared { kept: Some(kept) }) = (lead, pass) else { continue };
         let kept: SharedPass = kept;
         // the relationship matrix, its decomposition, U'W
+        let _ = crate::changes::notes_take();
         let dec = guarded(|| decompose(&mut lead_par, &w));
         for (k, _) in &ready { rows[*k].warnings += last_warnings(); }
+        // what a correction did in what the group shares is in the log of every job
+        let shared_notes = crate::changes::notes_take();
+        for (_, r) in ready.iter_mut() { crate::changes::merge(&mut r.notes, &shared_notes); }
         let dec = match dec {
             Ok(d) => d,
             Err(e) => {
@@ -481,22 +488,31 @@ pub fn main(argv: &[String]) -> i32 {
             uty.data
         });
         // the null model of every job, in turn
-        let mut live: Vec<(usize, Param, bool)> = Vec::new();
+        let mut live: Vec<(usize, Param, lmm::GslHandler)> = Vec::new();
+        let mut live_notes: Vec<crate::changes::Notes> = Vec::new();
         let mut live_uty: Vec<Vec<f64>> = Vec::new();
         for ((k, r), uty) in ready.into_iter().zip(utys) {
             let mut par = r.par;
+            let mut notes = r.notes;
             par.trace_G = dec.trace_g;
             par.time_eigen = dec.time_eigen;
             let res = guarded(|| {
                 lmm::gsl_handler_reset();
+                let _ = crate::changes::notes_take();
                 let mut b = Mat::zeros(1, par.n_cvt);
                 let mut se_b = Mat::zeros(1, par.n_cvt);
                 lmm_null_model(&mut par, &dec.eval, &dec.utw, &uty, &mut b, &mut se_b);
                 par.print_summary();
-                Ok(lmm::gsl_handler_is_off())
+                Ok(lmm::gsl_handler_state())
             });
             match res {
-                Ok(off) => { rows[k].warnings += last_warnings(); live.push((k, par, off)); live_uty.push(uty); }
+                Ok(off) => {
+                    rows[k].warnings += last_warnings();
+                    crate::changes::merge(&mut notes, &crate::changes::notes_take());
+                    live.push((k, par, off));
+                    live_uty.push(uty);
+                    live_notes.push(notes);
+                }
                 Err(e) => { rows[k].warnings += e.warnings; rows[k].end = Some(e); }
             }
         }
@@ -505,6 +521,8 @@ pub fn main(argv: &[String]) -> i32 {
         let lmms: Vec<Lmm> = live.iter().map(|(_, p, _)| lmm_of(p)).collect();
         let mut assocs: Vec<Option<Assoc>> = live.iter().map(|(_, p, _)| Some(Assoc::open(p))).collect();
         let mut sjobs: Vec<Job> = live.iter().zip(&lmms).zip(&live_uty).map(|(((_, _, off), l), uty)| Job::new(l, uty, *off)).collect();
+        for (job, notes) in sjobs.iter_mut().zip(live_notes) { job.notes = notes; }
+        let _ = crate::changes::notes_take();
         let gwasnps = lead_par.setGWASnps.clone();
         let a_mode = lead_par.a_mode as i32;
         let s = Shared {
@@ -558,6 +576,9 @@ pub fn main(argv: &[String]) -> i32 {
             Ok(times)
         });
         drop(write_piece);
+        // what a correction did in what the jobs share (the reading, the last block)
+        let shared_notes = crate::changes::notes_take();
+        for job in sjobs.iter_mut() { crate::changes::merge(&mut job.notes, &shared_notes); }
         let times = match run {
             Ok(t) => t,
             Err(e) => {
@@ -586,6 +607,7 @@ pub fn main(argv: &[String]) -> i32 {
                 par.time_UtX = times.0;
                 par.time_opt = times.1;
                 par.time_total = t_group.elapsed().as_secs_f64() / 60.0;
+                let _ = crate::changes::notes_swap(job.notes.clone());
                 write_log(&job_argv(*k), par);
                 Ok(())
             });
@@ -598,6 +620,7 @@ pub fn main(argv: &[String]) -> i32 {
 
 /// The table of jobs, and the exit status of the batch.
 fn finish(rows: &[JobRow], path_out: &str, prefix: &str, quiet: bool, t_all: Instant) -> i32 {
+    let _ = crate::changes::notes_take();
     let _ = out::capture_take();
     out::capture(false);
     debug::set_trap(false);

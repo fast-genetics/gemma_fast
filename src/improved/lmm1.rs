@@ -541,7 +541,7 @@ fn calc_lambda(func_name: u8, ev: &mut Ev, l_min: f64, l_max: f64, n_region: usi
                 lambda_h = s_f.x_upper();
                 status = test_interval(lambda_l, lambda_h, 0.0, 1e-1);
                 if status != Status::Success && status != Status::Continue { break; }
-                if !(status == Status::Continue && iter < MAX_ITER) { break; }
+                if !(status == Status::Continue && iter < crate::lmm::brent_steps()) { break; }
             }
             if status == Status::Continue {
                 gsl_handler_set_off();
@@ -590,6 +590,7 @@ fn calc_lambda(func_name: u8, ev: &mut Ev, l_min: f64, l_max: f64, n_region: usi
 fn snp(lmm: &Lmm, ev: &mut Ev, st: &mut SumStat, plink: bool) -> bool {
     let a_mode = lmm.a_mode;
     let mut failed = false;
+    let mut unset = None;
     if a_mode == M_LMM3 || a_mode == M_LMM4 || a_mode == M_LMM9 {
         (st.beta, st.se, st.p_score) = ev.wald_or_score(false, lmm.l_mle_null, plink);
     }
@@ -597,6 +598,7 @@ fn snp(lmm: &Lmm, ev: &mut Ev, st: &mut SumStat, plink: bool) -> bool {
         (st.lambda_remle, st.logl_h1) = calc_lambda(b'R', ev, lmm.l_min, lmm.l_max, lmm.n_region);
         failed |= st.logl_h1.is_nan();
         if !plink || !st.logl_h1.is_nan() { (st.beta, st.se, st.p_wald) = ev.wald_or_score(true, st.lambda_remle, plink); }
+        else { unset = crate::lmm::failed_fit_unset(a_mode, st); }
     }
     if a_mode == M_LMM2 || a_mode == M_LMM4 || a_mode == M_LMM9 {
         (st.lambda_mle, st.logl_h1) = calc_lambda(b'L', ev, lmm.l_min, lmm.l_max, lmm.n_region);
@@ -609,6 +611,7 @@ fn snp(lmm: &Lmm, ev: &mut Ev, st: &mut SumStat, plink: bool) -> bool {
         st.p_lrt = st.logl_h1;
         st.p_wald = st.p_lrt;
     }
+    if plink { crate::lmm::failed_fit_note(a_mode, unset, st); }
     failed
 }
 

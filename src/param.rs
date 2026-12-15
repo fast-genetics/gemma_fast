@@ -184,6 +184,9 @@ pub struct SharedPass {
     pub indicator_snp: Vec<i32>,
     pub snp_info: Vec<SnpInfo>,
     pub ns_test: usize,
+    /// What the corrections of the default mode did in the pass (`changes::note`): every
+    /// trait that takes the pass from here has them in its log, as its own run has.
+    pub notes: crate::changes::Notes,
 }
 
 impl GenoPass {
@@ -198,12 +201,16 @@ impl GenoPass {
                     if k.idv == p.indicator_idv && k.w == wb {
                         p.indicator_snp = k.indicator_snp.clone();
                         p.ns_test = k.ns_test;
+                        crate::changes::note_all(&k.notes);
                         // the list of SNPs stays with the pass; the trait keeps the `.bim`'s
                         return k.ok;
                     }
                 }
+                let outer = crate::changes::notes_swap(Vec::new());
                 let ok = real(p, w);
-                *kept = Some(SharedPass { idv: p.indicator_idv.clone(), w: wb, ok, indicator_snp: p.indicator_snp.clone(), snp_info: std::mem::take(&mut p.snpInfo), ns_test: p.ns_test });
+                let notes = crate::changes::notes_swap(outer);
+                crate::changes::note_all(&notes);
+                *kept = Some(SharedPass { idv: p.indicator_idv.clone(), w: wb, ok, indicator_snp: p.indicator_snp.clone(), snp_info: std::mem::take(&mut p.snpInfo), ns_test: p.ns_test, notes });
                 ok
             }
         }
@@ -307,6 +314,8 @@ impl Param {
             let mut w1 = Mat::zeros(self.ni_test, self.n_cvt);
             self.copy_cvt(&mut w1);
             let file_str = format!("{}.bed", self.file_bfile);
+            // not GEMMA's: the correction `bed_truncated` of the default mode
+            if !self.error { io::check_bed(&file_str, self.indicator_idv.len(), self.snpInfo.len()); }
             let ok = pass.run(&w1, self, |p, w| io::read_file_bed(&file_str, &p.setSnps, w, &p.indicator_idv, &mut p.indicator_snp, &mut p.snpInfo,
                                   p.maf_level, p.miss_level, p.hwe_level, p.r2_level, &mut p.ns_test));
             if !ok { self.error = true; }

@@ -47,6 +47,9 @@ pub fn trapping() -> bool { TRAP.load(Relaxed) }
 
 fn end(status: i32) -> ! {
     if TRAP.load(Relaxed) { std::panic::resume_unwind(Box::new(Stop { status })); }
+    // not GEMMA's: where a correction of the default mode is why the run ends here, it says so
+    // (what the others did was to be written with results that are now not written)
+    crate::changes::stop_notes_to_stderr();
     std::process::exit(status);
 }
 
@@ -76,6 +79,15 @@ pub fn undefined(what: &str) -> ! {
 
 /// What this port does not hold: a message and the status 2.
 pub fn not_ported(what: &str) -> ! {
+    crate::par::check();
+    out::flush();
+    out::eline(&format!("gemma_fast: {what}"));
+    end(2);
+}
+
+/// A stop of this program's own, where the default mode does not go on as GEMMA does (the
+/// correction named at the start of `what`): the message and the status 2.
+pub fn stop(what: &str) -> ! {
     crate::par::check();
     out::flush();
     out::eline(&format!("gemma_fast: {what}"));

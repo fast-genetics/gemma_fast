@@ -31,6 +31,8 @@ fn main() {
         std::process::exit(status);
     }
     let status = gemma_fast::gemma::run(&argv);
+    // not GEMMA's: what the corrections of the default mode did in this run (also in its log)
+    gemma_fast::changes::notes_to_stderr();
     gemma_fast::out::flush();
     std::process::exit(status);
 }
