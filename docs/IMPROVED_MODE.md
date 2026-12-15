@@ -6,8 +6,10 @@ gemma_fast has two modes.
   same grid of lambdas, the same solvers with the same tolerances, the same tests, the same
   places where GEMMA warns, stops, or carries a value from one SNP to the next. What changes
   is the order in which some sums are formed, so the last digits of some numbers can differ
-  from GEMMA's. No test, count, filter or chosen optimum differs on any run measured so far
-  (below).
+  from GEMMA's. In the key and in the simulated cohorts no test, count, filter or chosen
+  optimum differs for that reason (below; "Where the modes can part" has the one kind of
+  input on which a status does). The default mode also corrects seven errors of GEMMA
+  ("The corrections").
 * **The exact mode** is GEMMA 0.98.5's bytes, as before: `-exact` anywhere on the command
   line (not an option of GEMMA 0.98.5, which answers it with "unrecognized option"), or the
   environment variable `GEMMA_FAST_EXACT=1` (set, and neither empty nor `0`) for scripts
@@ -21,8 +23,9 @@ run in the default mode has one more line, after the lines on the build:
 ## gemma_fast mode  = default, GEMMA's method by faster routes (changes on: lmm_sums, lmm_logdet, kin_sym; -exact or GEMMA_FAST_EXACT=1 gives GEMMA's numbers)
 ```
 
-Every other line of the log, standard output, standard error and the exit status are those
-of the exact mode. No change corrects an error of GEMMA (see "What the changes do not do").
+(The line names every change that is on, the corrections too.) Every other line of the log,
+standard output, standard error and the exit status are those of the exact mode, unless a
+correction acted in the run: then the log and standard error say so (see "The corrections").
 
 The order of every new sum is fixed by the program, not by the processor or the threads: the
 default mode writes the same bytes on the plain path (`GEMMA_FAST_PLAIN=1`), on one thread
@@ -106,6 +109,37 @@ significant digit (at most 1.0e-10, 1.9e-10 of the largest element); the bound i
 A mixed model run on a matrix made in the default mode gives the numbers of that matrix: use
 a matrix made with `-exact` to reproduce GEMMA's tests to the last digit.
 
+## The corrections
+
+Seven changes of the default mode are not speed-ups: each puts right an error of GEMMA, at
+the one place where GEMMA slips, and leaves every run in which the error does not occur as
+it was. `gemma_fast changes` marks them as corrections. Each is described in
+[GEMMA_NOTES.md](GEMMA_NOTES.md) under the number given, with GEMMA's source lines, an
+example and the test that shows it.
+
+| Name | What GEMMA does | What the default mode does | Runs of the key it changes (of 107) |
+|---|---|---|---:|
+| `failed_fit` (5.3) | PLINK files: a SNP whose restricted likelihood is not a number keeps the `beta` and `se` (`-lmm 1`) or the `p_wald` (`-lmm 4`) of the SNP before | `nan` in those fields | 0 |
+| `sqrt_negative` (5.4) | the root of the absolute value of a negative variance | `nan` for a variance of -0.001 or less | 1: `lmm4_tiny_n2`, `se(pve)` of the null model in the log and on standard output |
+| `gsl_handler` (5.5) | after a search of Brent's that ran out of steps, errors of GSL are ignored for the rest of the run | such an error stops the run, as it does before | 0 |
+| `bed_truncated` (3.1) | a `.bed` file that was cut short is read as far as it goes, the rest decoded from its last byte | the run stops with status 2 and the two sizes | 0 |
+| `last_line` (3.4) | the last SNP of a BIMBAM genotype file without a final newline is left out | it is read | 0 |
+| `na_cr` (3.2) | a carriage return stays in the last field of a line: `NA` there is the genotype 0, a name another name | the line is read without it | 0 |
+| `lmm_multiple_20000` (5.2) | the mixed model on BIMBAM files stops when the number of analysed SNPs is a multiple of 20,000 or 0 | the empty last block is skipped and the table is written | 0 |
+
+A run in which a correction changed what is written has one line per correction in its log
+(`## gemma_fast <name> = <text>`, after the line of the mode) and on standard error
+(`gemma_fast: <name>: <text>`), with a count where there is one. A run that a correction
+stops has the line on standard error (`bed_truncated`: no log, as for every stop with status
+2; `gsl_handler`: after GSL's message). In `gemma_fast batch` the lines are in the log of the
+job; a job that stops has no log, and its message in the table of jobs is GEMMA's (or the
+`bed_truncated` line).
+
+The counts are those of `tests/modes.rs` on the key, which is synthetic and holds no file
+with Windows line ends, no cut `.bed` file and no BIMBAM run of 20,000 SNPs (GEMMA writes
+nothing there, so there was nothing to store). They say that the corrections leave ordinary
+runs alone, not how often real data meet them: no public data have been run.
+
 ## What was measured
 
 ### The bundled key, both modes
@@ -113,7 +147,10 @@ a matrix made with `-exact` to reproduce GEMMA's tests to the last digit.
 `tests/modes.rs` runs all 107 cases of the key in both modes, with every number of
 `.assoc.txt` written with 17 digits after the point (`GEMMA_FAST_TEST_DIGITS=17`, a switch
 for this comparison only), and requires: the same exit status, standard output, standard
-error and every other file byte for byte; the same log but for the line of the mode; in
+error and every other file byte for byte, but for the lines of a correction that acted and
+the fields it names (`CORRECTED` in the test: one case, `lmm4_tiny_n2`, where
+`sqrt_negative` makes `se(pve)` of the null model `nan`; a case that a correction changes
+and that is not listed there fails the test); the same log but for the line of the mode; in
 `.assoc.txt` the same header, rows, non-numeric fields, `nan` and infinite values, every
 p-value on the same side of 5e-8 and of 0.05, and every number within the bound of its
 column. Result (all three changes on):
@@ -198,17 +235,31 @@ The relationship matrix needed 36 % to 56 % less CPU time before the new kernels
 the empty columns of the last block (which for 50,000 SNPs is half of the last block).
 `lmm_logdet` is worth about 5 % of the search.
 
+## Where the modes can part
+
+**A SNP that equals a covariate, with the filters off.** With `-r2 1 -maf 0 -miss 1 -notsnp`
+GEMMA tests a SNP that is a linear combination of the covariates. Its fit is 0/0: the sums
+that should cancel leave a few last bits, and what follows depends on them. In some runs GSL
+meets a function value that is not finite and GEMMA stops with status 130; in others the row
+is written with `nan` or with numbers without meaning. `lmm_sums` forms the same sums in
+another order, so the last bits are others, and the stop can fall on the other side. On 30
+random cohorts of `tests/common/cohort.rs` (23 traits each, `-lmm 1` and `-lmm 4` with the
+covariate file and these filters: 1,380 runs per mode, before the corrections were added)
+both modes ended with status 0 in 1,104, both with 130 in 90, the exact mode alone with 130
+in 84, and the default mode alone with 130 in 102. This is the one discrete difference
+between the modes that is known and is not a correction. It is not in the key (whose cases
+of this kind end the same way in both modes) and it does not occur with `-r2` at its default,
+which filters such a SNP. It is not repaired: neither outcome is right, since the test of such a SNP has no
+answer. `tests/fast.rs` allows either
+status for these cases and holds each mode to itself (the plain path, the threads).
+
 ## What the changes do not do
 
-No change corrects an error of GEMMA. In particular, in the default mode as in the exact
-mode: `-lmm 1` on PLINK files still writes the previous SNP's `beta` and `se` where a fit
-fails (the code of `lmm_sums` carries the same values); a mixed-model run on BIMBAM files
-still stops when the number of analysed SNPs is a multiple of 20,000 (the stop comes before
-the tests); `-loco` with PLINK files still leaves no chromosome out (`kin_sym` changes the
-product of a block, not which SNPs are in it); the state of GSL's error handler after a
-failed search is carried to the next SNP as in GEMMA. Each is in
-[GEMMA_NOTES.md](GEMMA_NOTES.md), section 7. The first and the last are made easier to
-correct by `lmm_sums`, whose search keeps its state in one structure per SNP.
+`-loco` with PLINK files leaves no chromosome out in the default mode either (`kin_sym`
+changes the product of a block, not which SNPs are in it); see
+[GEMMA_NOTES.md](GEMMA_NOTES.md), 4.2. What gemma_fast refuses with status 2 it refuses in
+both modes. `BimbamKin`'s reading of every field that starts with `NA` as missing (3.3 there)
+is kept.
 
 ## Ideas that were not taken
 
@@ -229,7 +280,9 @@ correct by `lmm_sums`, whose search keeps its state in one structure per SNP.
 
 ## Testing
 
-* `cargo test --release` runs `tests/modes.rs` (above), the switches (`-exact` gives the
+* `cargo test --release` runs `tests/modes.rs` (above), one test per correction (the error
+  in the exact mode on input the test makes, the corrected result, the correction switched
+  off alone, and the line exactly when it acted), the switches (`-exact` gives the
   numbers of `GEMMA_FAST_EXACT=1`, every change off gives them too, `GEMMA_FAST_EXACT=0` is
   the default mode, an unknown name in `GEMMA_FAST_OFF` stops with status 2, the list), the
   default mode on the plain path, one thread and four threads with speculation dropped on

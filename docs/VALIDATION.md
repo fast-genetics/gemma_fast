@@ -138,10 +138,12 @@ trait; `GEMMA_FAST_THREADS`). What holds them together:
   with one thread and with four. Each way must give GEMMA's bytes.
 * **A random cohort at every run of the tests** (`tests/fast.rs`): 97 people and 900 SNPs,
   and 41 people and 20,600 SNPs (more than a block), drawn from a seed taken from the clock,
-  as a PLINK fileset and as BIMBAM files. 27 command lines (the relationship matrix, the
+  as a PLINK fileset and as BIMBAM files. 30 command lines (the relationship matrix, the
   tests of one trait in all four modes, of two and three traits, the linear model; with the
   filters off, so that monomorphic SNPs and a SNP that is itself a covariate are tested; a
-  `.bed` file that ends too early) are run on the plain path and on the fast path with 1, 3
+  `.bed` file that ends too early, which the default mode refuses with status 2; three
+  runs with Brent's search held to one step by `GEMMA_FAST_TEST_BRENT_STEPS=1`, so that the
+  search gives up at many SNPs) are run on the plain path and on the fast path with 1, 3
   and 4 threads, and with every third or seventh SNP sent back from the fast path to the
   plain one on purpose. Status, standard output, standard error and every file must be the
   plain path's. Among the cases are a fit without a solution, for which the original writes
@@ -169,17 +171,20 @@ trait; `GEMMA_FAST_THREADS`). What holds them together:
 What this does not show: that every place where the original carries something from one SNP
 to the next was found. The kinds of place that were found are named in `src/par.rs`; the key has no
 case, and no random cohort is known to have met one, in which GEMMA's root finder gives up
-with its warning and switches GSL's error handler off for the SNPs after it. That place ends
-the speculative computation by reasoning, not by a test that reaches it.
+with its warning and leaves GSL's error handler off for the SNPs after it. The tests reach
+that place only with a switch that shortens the search (`GEMMA_FAST_TEST_BRENT_STEPS=1`, in
+`tests/fast.rs` and `tests/modes.rs`), in both modes; no run of the pinned binary shows it.
 
 ## The default mode against the exact mode
 
-The default mode ([IMPROVED_MODE.md](IMPROVED_MODE.md)) forms some sums in another order; the
-exact mode is what the key holds. What is checked:
+The default mode ([IMPROVED_MODE.md](IMPROVED_MODE.md)) forms some sums in another order and
+corrects seven errors of GEMMA; the exact mode is what the key holds. What is checked:
 
 * **The key in both modes** (`tests/modes.rs`): all 107 cases, `.assoc.txt` with 17 digits.
   Everything but `.assoc.txt`, the relationship matrices and the line of the log that names
-  the mode is the same bytes; the matrices are within 2e-9 of their largest element (in the
+  the mode is the same bytes, except where a correction acted: that is one case of 107
+  (`lmm4_tiny_n2`, where `sqrt_negative` makes `se(pve)` of the null model `nan` in the log
+  and on standard output), named in the test, which fails on any other; the matrices are within 2e-9 of their largest element (in the
   key they are the same bytes); in `.assoc.txt` nothing discrete differs and every number is
   within the bound of its column.
 
@@ -202,6 +207,21 @@ exact mode is what the key holds. What is checked:
   relationship matrix is the same bytes for the first and the last, and differs in the tenth
   digit of 16 of 4 million elements for the second. The tables are in
   [IMPROVED_MODE.md](IMPROVED_MODE.md#simulated-cohorts).
+* **The corrections** (`tests/modes.rs`, one test each): on input the test makes (a cohort
+  of two people on which a fit fails, a cut `.bed` file, a genotype file without its last
+  newline, files with Windows line ends, 20,000 and 0 analysed SNPs of the set `wide`, a
+  search held to one step), the error in the exact mode, the corrected files in the default
+  mode on the fast and on the plain path, the correction switched off alone giving the exact
+  mode's files, and the line in the log and on standard error exactly when the correction
+  acted. Where there is an independent route to the right result the test takes it: the same
+  file with its newline, with Unix line ends, the run of 20,001 SNPs without its last row,
+  the exact mode's own values for every field the correction does not touch. Each error was
+  also seen in the pinned binary, except `gsl_handler`, which no known input reaches
+  ([GEMMA_NOTES.md](GEMMA_NOTES.md), section 7). Counts on the key: `sqrt_negative` changes
+  1 run of 107, the other six none.
+* **A discrete difference that is not a correction**: with the filters off, a SNP that
+  equals a covariate can stop one mode with an error of GSL and not the other
+  ([IMPROVED_MODE.md](IMPROVED_MODE.md), "Where the modes can part"). It is not in the key.
 * **The fast path in the default mode** (`tests/fast.rs`, `tests/modes.rs`): the plain path,
   one thread and several, with speculation dropped on purpose, write the same bytes in the
   default mode too; the AVX2 sums give the bits of the portable ones (unit tests of

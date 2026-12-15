@@ -22,7 +22,8 @@ with its Haswell kernels on one thread, LAPACK, GSL 2.6, glibc 2.31), so in the 
 (`-exact`) the files are the same bytes. What exists so far is the exact port, a first fast
 path beside it (threads over the SNPs, and less work in the tests of one trait), which writes
 the same bytes, and a default mode that forms some sums of the tests of one trait in another
-order (the last digits can differ; [the default mode](#default-mode)). The
+order (the last digits can differ; [the default mode](#default-mode)) and corrects seven
+errors of GEMMA ([errors that are fixed](#errors-that-are-fixed)). The
 other steps that make a port worth using are not done: no validation on public data, no
 review by an independent agent, no benchmark. **Until they are, use GEMMA itself for results
 you will publish.**
@@ -97,9 +98,12 @@ stored output: `./examples/run.sh`.
 There are two modes. The default one reaches GEMMA's answer by faster routes: GEMMA's method,
 with some sums formed in another order, so that the last digits of some numbers of
 `.assoc.txt` can differ from GEMMA's (in the bundled key by at most 1e-5 relative in lambda,
-far less in the statistics, and no test, count or chosen value differs; see "The default
-mode" below). `-exact` on the command line, or `GEMMA_FAST_EXACT=1`, gives GEMMA's result
-byte for byte, with its errors and oddities ([docs/GEMMA_NOTES.md](docs/GEMMA_NOTES.md)).
+far less in the statistics; see "The default mode" below). It also corrects seven errors of
+GEMMA, each under a name of its own; when one of them changed the result of a run, the log
+and a line on standard error that starts with `gemma_fast: <name>:` say so ("Errors of GEMMA
+that are fixed here" below). `-exact` on the command line, or `GEMMA_FAST_EXACT=1`, gives
+GEMMA's result byte for byte, with its errors and oddities
+([docs/GEMMA_NOTES.md](docs/GEMMA_NOTES.md)).
 
 For many traits of one data set, `gemma_fast batch` runs the tests of one trait for each
 phenotype column and writes each column's files as its own run writes them in the same mode;
@@ -119,7 +123,7 @@ message, and the others go on. Inputs, outputs and exit status:
 | What was compared with GEMMA 0.98.5 (the static binary of its release) | How much | Different |
 |---|---:|---:|
 | Bundled key, exact mode: exit status, standard output, standard error and every output file, on four synthetic sets (12 to 600 people, 40 to 21,000 SNPs) | 107 runs, 516 outputs | **0** |
-| The default mode against the exact mode: the key with 17 digits, and three simulated cohorts (up to 2,000 people and 200,000 SNPs) | 107 runs, 3 cohorts | last digits only; **0** discrete differences ([docs/IMPROVED_MODE.md](docs/IMPROVED_MODE.md)) |
+| The default mode against the exact mode: the key with 17 digits, and three simulated cohorts (up to 2,000 people and 200,000 SNPs) | 107 runs, 3 cohorts | last digits, and 1 run of the key changed by a correction (`sqrt_negative`); no other discrete difference there. On random cohorts with the filters off, a SNP that equals a covariate can stop one mode and not the other ([docs/IMPROVED_MODE.md](docs/IMPROVED_MODE.md)) |
 | Public data | not done | |
 | Simulated cohorts of realistic size | not done | |
 | Held-out review by an independent agent | not done | |
@@ -137,14 +141,68 @@ repository and cannot be repeated from it. Everything is in
 <details>
 <summary><b>Errors of GEMMA that are fixed here</b></summary>
 
-None is fixed. Both modes keep GEMMA's errors (the default mode changes only the order of some
-sums, see below), and the errors found so far are reproduced:
-with PLINK files `-loco` leaves no chromosome out; a mixed-model run on BIMBAM files stops
-when the number of analysed SNPs is a multiple of 20,000; a genotype file without a final
-newline loses its last SNP; `-lmm 1` on PLINK files prints the previous SNP's effect where a
-fit fails. Each is described in [docs/GEMMA_NOTES.md](docs/GEMMA_NOTES.md) with its place in
-GEMMA's source. Correcting them, each behind a named switch of the default mode, is a later
-step and a decision of the maintainers.
+The default mode corrects seven errors of GEMMA 0.98.5. Each has a name, is listed by
+`gemma_fast changes` as a correction, and can be switched off alone
+(`GEMMA_FAST_OFF=name[,name]`); `-exact` switches all of them off. When a correction changed
+what a run wrote, the log has a line `## gemma_fast <name> = ...` and standard error a line
+`gemma_fast: <name>: ...`, with a count where there is one. No public data have been run
+yet, so "how often" is the bundled key (107 runs on synthetic data) and nothing more. The
+long form of each, with the place in GEMMA's source, is in
+[docs/GEMMA_NOTES.md](docs/GEMMA_NOTES.md).
+
+**`failed_fit`: a SNP whose search for lambda failed.** With PLINK files GEMMA keeps `beta`,
+`se` and `p_wald` in variables that outlive a SNP and skips the Wald test when the
+likelihood of a SNP is not a number: with `-lmm 1` the row then holds the `beta` and `se` of
+the SNP before it, with `-lmm 4` its `p_wald`. gemma_fast writes `nan` for what the SNP did
+not compute. In the key: 0 of 107 runs (it needs a fit that fails, which was met with two
+people and the filters off).
+
+**`sqrt_negative`: the root of a negative variance.** GEMMA's `safe_sqrt` has a bracket in
+the wrong place and returns the root of the absolute value for every negative number, so a
+standard error whose variance came out negative is printed as an ordinary number.
+gemma_fast returns `nan` for a variance of -0.001 or less, as the function's own last
+branch says. In the key: 1 of 107 runs (`lmm4_tiny_n2`, 2 people: `se(pve)` of the null model is
+`nan` where GEMMA prints 0.442274).
+
+**`gsl_handler`: errors of GSL ignored after a search ran out of steps.** When Brent's
+search for lambda has not converged after 100 steps, GEMMA leaves its loop without switching
+GSL's error handler back on, and for the rest of the run an error of GSL no longer stops the
+program. gemma_fast stops at such an error, as GEMMA does before that point, and says that
+GEMMA would have gone on. In the key: 0 of 107 runs. No input is known on which Brent's
+search runs out of steps; the test reaches the place with a switch that shortens the search.
+
+**`bed_truncated`: a `.bed` file of the wrong size.** GEMMA never tests its reads of a `.bed`
+file and does not compare the three bytes at its start: a file that was cut short gives
+results for every SNP, those behind the cut decoded from the last byte read, with status 0.
+gemma_fast stops with status 2 and a message that names the size expected and the size
+found, also for a file that is longer than expected or does not start with `6c 1b 01` (PLINK
+refuses these too). In the key: 0 of 107 runs.
+
+**`last_line`: a genotype file without a final newline.** The pass of GEMMA that filters and
+counts the SNPs of a BIMBAM genotype file drops a last line that does not end in a newline,
+and the SNP is lost without a word. gemma_fast reads it. The other readers of GEMMA
+(phenotypes, covariates, annotation, PLINK's text files) read such a line. In the key: 0 of
+107 runs.
+
+**`na_cr`: Windows line ends.** Some readers of GEMMA keep the carriage return of a line as
+part of its last field. In a BIMBAM genotype file a missing genotype `NA` of the last person
+is then not missing but the genotype 0, in the SNP filter and in the linear model; in a
+`.bim` file the second allele, and in a `-snps` file every name, ends in a carriage return,
+so that no SNP of a `-snps` list is found. gemma_fast reads these lines without the carriage
+return and counts them. In the key: 0 of 107 runs.
+
+**`lmm_multiple_20000`: an empty last block.** The mixed model for one trait on BIMBAM files
+works in blocks of 20,000 SNPs and ends with a product over the rest; when the number of
+analysed SNPs is a multiple of 20,000, or 0, the rest is empty, GEMMA's own check of that
+product fails, and the run stops with status 130 and no table of results. gemma_fast skips
+the empty block and writes the table (with no SNP: its header, as GEMMA does with PLINK
+files). In the key: 0 of 107 runs (the key has no such run, because GEMMA writes nothing
+there).
+
+Not corrected, and the same in both modes: with PLINK files `-loco` leaves no chromosome
+out, neither in the relationship matrix nor in the tests. Correcting it would change which
+SNPs an analysis uses, which is more than a slip to repair; it is a decision of the
+maintainers.
 
 </details>
 
@@ -153,8 +211,9 @@ step and a decision of the maintainers.
 <summary><b>The default mode: faster routes to GEMMA's answer</b></summary>
 
 Each change is named; `gemma_fast changes` lists them, `GEMMA_FAST_OFF=name[,name]` turns
-some off, and `-exact` (or `GEMMA_FAST_EXACT=1`) turns them all off. None corrects an error of
-GEMMA. The log of a run in the default mode says so in one line.
+some off, and `-exact` (or `GEMMA_FAST_EXACT=1`) turns them all off. The three below are
+speed-ups; the corrections are in the section above. The log of a run in the default mode
+names the mode in one line.
 
 | Change | Where | What GEMMA does | What the default mode does | Difference from GEMMA |
 |---|---|---|---|---|
