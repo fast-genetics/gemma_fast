@@ -234,7 +234,7 @@ time GEMMA's log gives to the search are what is compared. Every run gave the fi
 The search for lambda and the tests take 5 to 7 times less time. In this table, made before
 fast_core's new matrix kernels, the whole run of one trait gained less (12 % of the CPU time
 at 1,000 people, 24 % at 500, 8 % at 2,000), because most of it went to the rotation of the
-genotypes (`U' X`), which both modes compute alike. With those kernels (fast_core 0.24.0,
+genotypes (`U' X`), which both modes compute alike. With those kernels (fast_core 0.26.0,
 the same bits) the rotation no longer dominates, and the gain of the whole run is close to
 that of the search: in the third measurement ([BENCHMARKS.md](BENCHMARKS.md)), on four
 threads, the default mode needed 18.9 CPU s where the exact mode needed 67.7 (500 people,
@@ -454,7 +454,7 @@ is kept.
   5e-8 across it.
 * **A table of `U'` times the genotype codes 0, 1, 2** (the rotation as sums of columns of
   `U'`): the same multiplications fewer, but no faster than a good matrix product, which the
-  shared library now has (fast_core 0.24.0).
+  shared library now has (fast_core 0.26.0).
 * **Fewer evaluations in the search for lambda** (a coarser grid, or Newton's method from
   the null model's lambda): faster, but the optimum can be another one where the likelihood
   has two maxima, which the grid is there to find; a change of the optimum is a discrete

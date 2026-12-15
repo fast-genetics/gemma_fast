@@ -318,7 +318,7 @@ random cohort at every run of the tests.
 - **Less work per SNP** in the tests of one trait: what depends on the trial value of the
   variance ratio and not on the SNP is computed once for a block of SNPs, and what GEMMA
   computes twice for one SNP, once. No operation on numbers is altered.
-- **The matrix kernels of fast_core** (0.24.0) compute many elements of a
+- **The matrix kernels of fast_core** (0.26.0) compute many elements of a
   product at once, as GEMMA's library does, with the bits of the one-at-a-time form.
 
 What is not done: the tests of several traits spend their time in products of small
@@ -337,7 +337,7 @@ times GEMMA's CPU time on the public data.
   (public data); they finish sooner than GEMMA only with threads.
 - `-gk` and `-lm` on a whole genome need more memory than GEMMA (2.0 against 1.5 GB, 3.5
   against 3.1 GB for 6.7 million SNPs and 449 people).
-- Rests on fast_core 0.24.0 (`Cargo.toml` has the pin).
+- Rests on fast_core 0.26.0 (`Cargo.toml` has the pin).
 - GEMMA uses several threads in its matrix products; gemma_fast gives the bytes of GEMMA on
   one thread, whatever its own number of threads, which GEMMA on several threads does not
   always give.

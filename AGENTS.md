@@ -20,7 +20,7 @@ command): over the campaign one thread needs 2.4 times less CPU time than GEMMA 
 less (mice, people), many traits in a batch 3.6 and 8.4 times less, the relationship
 matrix, `-eigen` and `-lm` 1.3 to 1.7 times less, and the tests of several traits 1.09 to
 1.15 times more than GEMMA. Not done: a held-out review, repeated runs and charts of the
-benchmark, a run on another platform. The matrix kernels are those of fast_core 0.24.0
+benchmark, a run on another platform. The matrix kernels are those of fast_core 0.26.0
 (see `Cargo.toml` for the pin). Until the other steps are done, use GEMMA for results
 that are to be published. The
 proposal and the measurements of GEMMA's cost are in [fast-genetics/skills, issue 55](https://github.com/fast-genetics/skills/issues/55).

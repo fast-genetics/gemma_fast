@@ -338,13 +338,13 @@ model 2.9 and 2.2 times.
 
 ## A third measurement, with fast_core's kernels
 
-Taken after gemma_fast took its matrix products and LAPACK's `dsyev` from fast_core 0.24.0
-(fast-genetics/fast_core#33; not yet released: `Cargo.toml` pins the commit of that pull
-request). The machine was quiet: one command at a time, nothing else running.
+Taken after gemma_fast took its matrix products and LAPACK's `dsyev` from fast_core 0.26.0
+(fast-genetics/fast_core#33; measured at the commit of that pull request, before its
+release). The machine was quiet: one command at a time, nothing else running.
 
 * **What changed against the first measurement.** The first measurement's slowness came
   from fast_core's matrix products, which formed one element of a product at a time (one
-  chain of fused multiply-adds per element). fast_core 0.24.0 computes many elements at
+  chain of fused multiply-adds per element). fast_core 0.26.0 computes many elements at
   once, with a copy for AVX2 and FMA chosen at run time and a portable one, with the same
   bits as before (its test `tests/v039_fast.rs` holds the new forms to the released ones on
   fresh random input). The rotation of the genotypes and the relationship matrix, which
@@ -550,7 +550,7 @@ All of it leaves every byte as it was (`tests/key.rs`, `tests/fast.rs`, `tests/p
 * **The kernels.** A `dgemm` and a `ddot` that run several chains at once, each chain with
   the operations of the scalar one, would give the same bits and most of the distance to
   GEMMA on one thread. They belong in fast_core, with their own keys, and are not written
-  here. (Done since: fast_core 0.24.0 has them, and the third measurement uses them.)
+  here. (Done since: fast_core 0.26.0 has them, and the third measurement uses them.)
 * **The default build** (above). Not measured again with the new kernels, which choose
   their AVX2 and FMA copy at run time.
 * **The multivariate model on one thread:** nothing was saved there; its small matrices are
