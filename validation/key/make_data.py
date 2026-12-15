@@ -11,6 +11,10 @@ Sets (each as a PLINK fileset and as BIMBAM files, with phenotypes and covariate
   tiny     12 people, 40 SNPs: the smallest runs, and those with nearly nothing left
   wide     60 people, 21,000 SNPs: more SNPs than one block of 20,000
   tall    600 people, 120 SNPs: matrices large enough for the blocked LAPACK routines
+  flat    100 unrelated people, 3,000 SNPs, 8 traits, as a PLINK fileset only: traits that the
+          relationship matrix of these SNPs explains nothing of, so that the likelihood is flat in
+          lambda and the search for it wanders by rounding (the SNPs of flat.snps.txt, of which
+          rs1279 ends without a result in GEMMA)
 """
 import math, os, sys
 
@@ -85,7 +89,7 @@ def cohort(rng, n, m, nchr, ntrait, fam_share, miss_rate, odd):
 
 def num(x): return repr(round(x, 6))
 
-def write_set(out, name, rng, n, m, nchr, ntrait, fam_share=0.5, miss_rate=0.01, odd=True, pheno_miss=0.04, dosage=True):
+def write_set(out, name, rng, n, m, nchr, ntrait, fam_share=0.5, miss_rate=0.01, odd=True, pheno_miss=0.04, dosage=True, plink_only=None):
     geno, snps, phen, sex, age = cohort(rng, n, m, nchr, ntrait, fam_share, miss_rate, odd)
     miss = [[rng.u() < pheno_miss * (1 + t) for t in range(ntrait)] for _ in range(n)]
     p = os.path.join(out, name)
@@ -103,6 +107,10 @@ def write_set(out, name, rng, n, m, nchr, ntrait, fam_share=0.5, miss_rate=0.01,
         for i in range(n):
             cols = ["-9" if miss[i][t] else num(phen[t][i]) for t in range(ntrait)]
             f.write("F%d I%d 0 0 %d %s\n" % (i // 3 + 1, i + 1, sex[i], " ".join(cols)))
+    if plink_only is not None:   # the fileset and a list of SNPs for -snps, nothing else
+        with open(p + ".snps.txt", "w") as f:
+            for j in plink_only: f.write(snps[j][1] + "\n")
+        return
     # BIMBAM: mean genotypes (the count of the first allele named), phenotypes, annotation
     with open(p + ".geno.txt", "w") as f:
         for (c, rs, pos, a1, a0), g in zip(snps, geno):
@@ -137,5 +145,6 @@ def main():
     write_set(out, "tiny", Rng(2), 12, 40, 2, 2, fam_share=0.3, miss_rate=0.02)
     write_set(out, "wide", Rng(3), 60, 21000, 4, 2, odd=False, miss_rate=0.002, dosage=False)
     write_set(out, "tall", Rng(4), 600, 120, 2, 3, fam_share=0.6)
+    write_set(out, "flat", Rng(404), 100, 3000, 2, 8, fam_share=0.0, miss_rate=0.0, odd=False, pheno_miss=0.0, plink_only=range(1260, 1300))
 
 if __name__ == "__main__": main()
