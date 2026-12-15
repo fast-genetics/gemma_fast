@@ -7,6 +7,11 @@
 //! case wrote; the log without its lines on the machine and the clock (the rule of
 //! `validation/key/log_filter.py`, repeated in `filter_log`).
 //!
+//! A case named `refused_*` is one on which GEMMA has no defined result (it dies of a division
+//! by zero, or computes from memory it never wrote). The key holds GEMMA's exit status of it
+//! as a record only; required of gemma_fast is the refusal: status 2, a last line of standard
+//! error that starts with `gemma_fast: `, and no file written.
+//!
 //! `GEMMA_FAST_ONLY=<prefix>` compares only the cases whose name starts with the prefix
 //! (every case is still run, for the files later ones read). `GEMMA_FAST_BIN=<path>` runs
 //! another binary.
@@ -79,6 +84,20 @@ fn run_key(way: &str, env: &[(&str, &str)]) {
         let out = Command::new(&bin).current_dir(&work).env_remove("GEMMA_FAST_PLAIN").env_remove("GEMMA_FAST_THREADS").env_remove("GEMMA_FAST_TEST_BAIL").env_remove("GEMMA_FAST_OFF").env_remove("GEMMA_FAST_TEST_DIGITS").env("GEMMA_FAST_EXACT", "1").envs(env.iter().copied()).args(args.split_whitespace()).args(["-outdir", "output", "-o", name]).output().unwrap();
         if !name.starts_with(&only) { continue; }
         n += 1;
+        if name.starts_with("refused_") {
+            assert!(manifest.contains_key(name), "{name} is not in the manifest");
+            let err = String::from_utf8_lossy(&out.stderr).into_owned();
+            let mut problems = Vec::new();
+            if out.status.code() != Some(2) { problems.push(format!("status {:?}, not the 2 of a refusal", out.status.code())); }
+            if !err.lines().last().unwrap_or("").starts_with("gemma_fast: ") { problems.push(format!("no line `gemma_fast: ...` at the end of standard error: {err}")); }
+            for f in list(&work.join("output")) { if !before.contains(&f) { problems.push(format!("{f}: written by a run that is refused")); } }
+            if !problems.is_empty() {
+                bad += 1;
+                eprintln!("{way}: {name}: gemma {args}");
+                for p in &problems { eprintln!("    {p}"); }
+            }
+            continue;
+        }
         let mut got: BTreeMap<String, Vec<u8>> = BTreeMap::new();
         got.insert("stdout".into(), out.stdout);
         got.insert("stderr".into(), out.stderr);

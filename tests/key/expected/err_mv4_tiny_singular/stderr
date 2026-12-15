@@ -1,2 +1,0 @@
-**** WARNING: Matrix G has 2 eigenvalues close to zero
-GSL ERROR: matrix is singular in lu.c at line 449 errno 1

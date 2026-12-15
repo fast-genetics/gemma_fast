@@ -83,7 +83,7 @@ mv4_small_iter	-bfile data/small -n 1 2 -k output/gk1_small.cXX.txt -lmm 4 -emi 
 err_mv_du_other_people	-bfile data/small -n 1 2 -d output/eigen_small.eigenD.txt -u output/eigen_small.eigenU.txt -lmm 4
 mv4_small_loco	-bfile data/small -a data/small.anno.txt -n 1 2 -k output/gk1_small_loco.cXX.txt -lmm 4 -loco 2
 mv4_tall_2traits	-bfile data/tall -n 2 3 -k output/gk1_tall.cXX.txt -lmm 1
-err_mv4_tiny_singular	-bfile data/tiny -n 1 2 -k output/gk1_tiny.cXX.txt -lmm 4
+refused_mv4_tiny_null	-bfile data/tiny -n 1 2 -k output/gk1_tiny.cXX.txt -lmm 4
 mv4_wide	-bfile data/wide -n 1 2 -k output/gk1_wide.cXX.txt -lmm 4
 mv4_tall	-bfile data/tall -n 1 2 3 -k output/gk1_tall.cXX.txt -lmm 4
 lm1_small	-bfile data/small -lm 1
@@ -110,3 +110,35 @@ err_loco_no_anno_plink	-bfile data/small -gk 1 -loco 2
 # a likelihood that is flat in lambda: Newton's search for it wanders by rounding (found in the public campaign)
 gk1_flat	-bfile data/flat -gk 1
 lmm4_flat_n3	-bfile data/flat -n 3 -k output/gk1_flat.cXX.txt -lmm 4 -snps data/flat.snps.txt
+# the display pace: GEMMA divides by it, so 0 has no result wherever a SNP is counted (-eigen counts none, and
+# the BIMBAM route of -lmm takes the larger of the pace and a fiftieth of the SNPs)
+pace_gk1_small	-bfile data/small -gk 1 -pace 7
+pace_gk2_small_bimbam	-g data/small.geno.txt -p data/small.pheno.txt -gk 2 -pace 150
+pace_lm4_small	-bfile data/small -lm 4 -pace 3
+pace_lmm4_small	-bfile data/small -k output/gk1_small.cXX.txt -lmm 4 -pace 1
+pace_lmm1_small_bimbam	-g data/small.geno.txt -p data/small.pheno.txt -k output/gk1_small_bimbam.cXX.txt -lmm 1 -pace 1000000
+pace_mv1_small	-bfile data/small -n 1 2 -k output/gk1_small.cXX.txt -lmm 1 -pace 11
+pace0_eigen_small	-bfile data/small -k output/gk1_small.cXX.txt -eigen -pace 0
+pace0_lmm4_small_bimbam	-g data/small.geno.txt -p data/small.pheno.txt -k output/gk1_small_bimbam.cXX.txt -lmm 4 -pace 0
+refused_pace0_gk1_small	-bfile data/small -gk 1 -pace 0
+refused_pace0_gk2_tiny_bimbam	-g data/tiny.geno.txt -p data/tiny.pheno.txt -gk 2 -pace 0
+refused_pace0_lm1_small	-bfile data/small -lm 1 -pace 0
+refused_pace0_lm4_small_bimbam	-g data/small.geno.txt -p data/small.pheno.txt -lm 4 -pace 0
+refused_pace0_lmm1_small	-bfile data/small -k output/gk1_small.cXX.txt -lmm 1 -pace 0
+refused_pace0_lmm4_tiny_bimbam	-g data/tiny.geno.txt -p data/tiny.pheno.txt -k output/gk1_tiny_bimbam.cXX.txt -lmm 4 -pace 0
+refused_pace0_mv1_small	-bfile data/small -n 1 2 -k output/gk1_small.cXX.txt -lmm 1 -pace 0
+refused_pace0_mv4_small_bimbam	-g data/small.geno.txt -p data/small.pheno.txt -n 1 2 -k output/gk1_small_bimbam.cXX.txt -lmm 4 -pace 0
+# the multivariate null model where GEMMA computes from memory it has not written
+refused_mv1_small_nri0	-bfile data/small -n 1 2 -k output/gk1_small.cXX.txt -lmm 1 -nri 0
+refused_mv4_small_lmin0	-bfile data/small -n 1 2 -k output/gk1_small.cXX.txt -lmm 4 -lmin 0
+# the number of intervals of the search for lambda: with one, Brent's method starts from the whole range
+lmm4_small_region1	-bfile data/small -k output/gk1_small.cXX.txt -lmm 4 -region 1
+lmm4_small_region2_n3	-bfile data/small -n 3 -k output/gk1_small.cXX.txt -lmm 4 -region 2
+lmm1_small_region1_bimbam	-g data/small.geno.txt -p data/small.pheno.txt -n 2 -k output/gk1_small_bimbam.cXX.txt -lmm 1 -region 1
+lmm2_small_region3_covar	-bfile data/small -k output/gk1_small.cXX.txt -c data/small.covar.txt -lmm 2 -region 3
+lmm4_tiny_region1	-bfile data/tiny -k output/gk1_tiny.cXX.txt -lmm 4 -region 1
+lmm4_wide_region1	-bfile data/wide -k output/gk1_wide.cXX.txt -lmm 4 -region 1
+lmm4_tall_region1	-bfile data/tall -k output/gk1_tall.cXX.txt -lmm 4 -region 1
+lmm4_tall_region100_lmax	-bfile data/tall -n 2 -k output/gk1_tall.cXX.txt -lmm 4 -region 100 -lmin 0.001 -lmax 1000
+lmm4_flat_n3_region1	-bfile data/flat -n 3 -k output/gk1_flat.cXX.txt -lmm 4 -snps data/flat.snps.txt -region 1
+mv4_small_region1	-bfile data/small -n 1 2 -k output/gk1_small.cXX.txt -lmm 4 -region 1

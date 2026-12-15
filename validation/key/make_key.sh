@@ -6,6 +6,11 @@
 # output and error, its exit status) and tests/key/manifest.tsv (size and SHA-256 of each;
 # a file above 200 kB is in the manifest only, FULL=1 keeps it).
 #
+# A case whose name starts with `refused_` is one on which GEMMA has no defined result (it
+# dies of a division by zero, or computes from memory it has not written): gemma_fast must
+# refuse it with status 2 and write no file. GEMMA is run on it all the same, and only its
+# exit status is kept, as a record: the rest may change from run to run.
+#
 #   GEMMA=/path/to/gemma-0.98.5-linux-static-AMD64 bash validation/key/make_key.sh
 #
 # Needs python3. The executable is checked by its SHA-256.
@@ -28,7 +33,10 @@ while IFS=$'\t' read -r name args; do
   set -e
   E=tests/key/expected/$name; mkdir -p "$E"
   cp "$W/stdout" "$E/stdout"; cp "$W/stderr" "$E/stderr"; echo $status > "$E/status"
-  for f in $(comm -13 <(echo "$before") <(ls "$W/output")); do cp "$W/output/$f" "$E/$f"; done
+  case "$name" in
+    refused_*) rm "$E/stdout" "$E/stderr"; for f in $(comm -13 <(echo "$before") <(ls "$W/output")); do rm "$W/output/$f"; done;;
+    *) for f in $(comm -13 <(echo "$before") <(ls "$W/output")); do cp "$W/output/$f" "$E/$f"; done;;
+  esac
   # the log without its lines on the machine and the clock (validation/key/log_filter.py)
   if [ -f "$E/$name.log.txt" ]; then python3 validation/key/log_filter.py < "$E/$name.log.txt" > "$E/log.tmp" && mv "$E/log.tmp" "$E/$name.log.txt"; fi
   for f in $(ls "$E"); do
