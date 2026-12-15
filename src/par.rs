@@ -55,6 +55,7 @@ pub fn threads() -> usize {
 }
 
 thread_local! { static SPECULATING: Cell<bool> = const { Cell::new(false) }; }
+thread_local! { static TRIAL: Cell<bool> = const { Cell::new(false) }; }
 
 /// What [`check`] unwinds with.
 struct Bail;
@@ -67,6 +68,14 @@ pub fn check() {
     if SPECULATING.with(|s| s.get()) { resume_unwind(Box::new(Bail)); }
 }
 
+/// Ends the speculative computation at hand, whose result its caller does not want (a test
+/// that is ill-posed, in the default mode: `improved::lmm1`). Only inside [`speculate`] or
+/// [`trial`].
+pub fn bail() -> ! {
+    assert!(SPECULATING.with(|s| s.get()), "par::bail outside a speculative computation");
+    resume_unwind(Box::new(Bail))
+}
+
 /// Whether this thread is inside [`speculate`].
 #[inline]
 pub fn speculating() -> bool { SPECULATING.with(|s| s.get()) }
@@ -77,14 +86,14 @@ fn quiet_hook() {
     static HOOK: Once = Once::new();
     HOOK.call_once(|| {
         let before = std::panic::take_hook();
-        std::panic::set_hook(Box::new(move |info| { if !speculating() { before(info); } }));
+        std::panic::set_hook(Box::new(move |info| { if !speculating() || TRIAL.with(|t| t.get()) { before(info); } }));
     });
 }
 
 /// `GEMMA_FAST_TEST_BAIL=N` (for the tests; 0 or unset: off): every Nth speculative
 /// computation is dropped unseen, as if it had met a place that calls [`check`], so that the
 /// way back to the plain path is run on data that never takes it by itself.
-fn test_bail() -> bool {
+pub(crate) fn test_bail() -> bool {
     static EVERY: OnceLock<usize> = OnceLock::new();
     static COUNT: AtomicUsize = AtomicUsize::new(0);
     let every = *EVERY.get_or_init(|| std::env::var("GEMMA_FAST_TEST_BAIL").ok().and_then(|v| v.parse().ok()).unwrap_or(0));
@@ -99,6 +108,23 @@ pub fn speculate<R>(f: impl FnOnce() -> R) -> Option<R> {
     let r: Result<R, Box<dyn Any + Send>> = catch_unwind(AssertUnwindSafe(f));
     SPECULATING.with(|s| s.set(false));
     r.ok()
+}
+
+/// [`speculate`] without the switch of the tests, for a computation whose result is taken
+/// only if it met no place that calls [`check`] or [`bail`], on any path and in its turn
+/// too (the tests of a SNP in the default mode, `improved::lmm1`). `None` when it met one. A
+/// panic that is not one of these two is an error of the program, and goes on.
+pub fn trial<R>(f: impl FnOnce() -> R) -> Option<R> {
+    quiet_hook();
+    let before = (SPECULATING.with(|s| s.replace(true)), TRIAL.with(|t| t.replace(true)));
+    let r: Result<R, Box<dyn Any + Send>> = catch_unwind(AssertUnwindSafe(f));
+    SPECULATING.with(|s| s.set(before.0));
+    TRIAL.with(|t| t.set(before.1));
+    match r {
+        Ok(v) => Some(v),
+        Err(e) if e.is::<Bail>() => None,
+        Err(e) => resume_unwind(e),
+    }
 }
 
 /// `f(state, i)` for every `i` below `n`, on [`threads`] threads, each with a state of its

@@ -399,7 +399,7 @@ impl Ran {
 fn ran(w: &Path, env: &[(&str, &str)], args: &str, o: &str) -> Ran {
     let out = Command::new(bin()).current_dir(w)
         .env_remove("GEMMA_FAST_PLAIN").env_remove("GEMMA_FAST_TEST_BAIL").env_remove("GEMMA_FAST_OFF").env_remove("GEMMA_FAST_EXACT").env_remove("GEMMA_FAST_TEST_DIGITS")
-        .env_remove("GEMMA_FAST_THREADS").env_remove("GEMMA_FAST_TEST_BRENT_STEPS").env_remove("GEMMA_FAST_TEST_PIECE")
+        .env_remove("GEMMA_FAST_THREADS").env_remove("GEMMA_FAST_TEST_BRENT_STEPS").env_remove("GEMMA_FAST_TEST_PIECE").env_remove("GEMMA_FAST_TEST_ROUTES")
         .envs(env.iter().copied()).args(args.split_whitespace()).args(["-o", o]).output().unwrap();
     Ran { status: out.status.code().unwrap_or(-1), stdout: String::from_utf8_lossy(&out.stdout).into_owned(), stderr: String::from_utf8_lossy(&out.stderr).into_owned(), name: o.to_string(), dir: w.to_path_buf() }
 }
@@ -854,4 +854,102 @@ fn lmm_multiple_20000_the_empty_last_block_is_skipped() {
     assert_eq!(de.assoc(), plink.assoc());
     assert!(said(&de).unwrap().contains(": no SNP was analysed"));
     let _ = std::fs::remove_dir_all(&w);
+}
+
+// ---------------------------------------------------------------------------------------
+// Where a test has no answer: the two modes end alike.
+
+/// Every correction off: the default mode's speed-ups alone, which must leave every discrete
+/// outcome of the exact mode in place.
+const SPEEDUPS_ONLY: &[(&str, &str)] = &[("GEMMA_FAST_OFF", "failed_fit,sqrt_negative,gsl_handler,bed_truncated,last_line,na_cr,lmm_multiple_20000"), ("GEMMA_FAST_TEST_DIGITS", "17"), ("GEMMA_FAST_THREADS", "1")];
+const EXACT17: &[(&str, &str)] = &[("GEMMA_FAST_EXACT", "1"), ("GEMMA_FAST_TEST_DIGITS", "17"), ("GEMMA_FAST_THREADS", "1")];
+
+/// What the runs of one cohort gave: [both 0, both 130, the exact mode alone 130, the default
+/// mode alone 130, another pair of statuses], the runs with a row that has a `nan`, and the
+/// problems.
+#[derive(Default)]
+struct Parting { ends: [usize; 5], with_nan: usize, problems: Vec<String> }
+
+/// One cohort of `tests/common/cohort.rs` with the SNP filters off, so that the SNP that is a
+/// covariate (and every SNP without variation) is tested: every trait but the one without a
+/// value, `-lmm 1` and `-lmm 4`, from the PLINK and from the BIMBAM files, in the exact mode
+/// and in the default mode with the corrections off. Everything discrete must be the same:
+/// the exit status, standard output, standard error, whether a table is written, its rows,
+/// every field that is not a number, every `nan`; and the numbers within the bounds of
+/// [`bound`].
+fn parting(seed: u64, n: usize, m: usize) -> Parting {
+    let w = scratch(&format!("parting_{seed}"));
+    cohort::make_data(&w, seed, n, m);
+    assert_eq!(ran(&w, EXACT, "-bfile d -gk 1", "k").status, 0);
+    let mut p = Parting::default();
+    let mut worst = BTreeMap::new();
+    for input in ["-bfile d", "-g d.geno.txt -p d.pheno.txt"] {
+        for t in (1..=cohort::TRAITS).filter(|&t| t != 21) {
+            for lmm in [1, 4] {
+                let args = format!("{input} -k output/k.cXX.txt -c d.covar.txt -maf 0 -miss 1 -r2 1 -notsnp -n {t} -lmm {lmm}");
+                let (ex, de) = (ran(&w, EXACT17, &args, "ex"), ran(&w, SPEEDUPS_ONLY, &args, "de"));
+                let k = match (ex.status, de.status) { (0, 0) => 0, (130, 130) => 1, (130, 0) => 2, (0, 130) => 3, _ => 4 };
+                p.ends[k] += 1;
+                let mut bad = Vec::new();
+                if ex.status != de.status { bad.push(format!("status {} in the exact mode, {} in the default mode", ex.status, de.status)); }
+                if ex.stderr != de.stderr { bad.push("standard error differs".to_string()); }
+                if ex.stdout != de.stdout { bad.push("standard output differs".to_string()); }
+                if ex.has("assoc.txt") != de.has("assoc.txt") { bad.push("a table in one mode only".to_string()); }
+                else if ex.has("assoc.txt") {
+                    let (a, b) = (ex.assoc(), de.assoc());
+                    if a.lines().skip(1).any(|l| l.split('\t').any(is_nan)) { p.with_nan += 1; }
+                    bad.extend(compare_assoc("", &a, &b, &mut worst, &mut false));
+                }
+                for f in ["ex.assoc.txt", "de.assoc.txt", "ex.log.txt", "de.log.txt"] { let _ = std::fs::remove_file(w.join("output").join(f)); }
+                if !bad.is_empty() { p.problems.push(format!("seed {seed}: gemma {args}: {}", bad[..bad.len().min(4)].join("; "))); }
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&w);
+    p
+}
+
+/// The seeds of [`parting`] on which the modes ended with different statuses before the rule
+/// of `improved::lmm1` (a SNP whose test is ill-posed goes GEMMA's own route).
+const PARTED: [u64; 4] = [1000, 1001, 1005, 208564395];
+
+/// A SNP that is a combination of the covariates has no answer: GEMMA stops there in some
+/// runs and writes a row without meaning in others, by the last bits of sums that should
+/// cancel. The default mode must do what GEMMA does, run by run. On cohorts that parted
+/// before the rule, and on fresh ones at every run of the test (their seeds are printed;
+/// `GEMMA_FAST_SEED=<n>` gives the first, `GEMMA_FAST_PARTING_COHORTS=<n>` their number).
+#[test]
+fn the_modes_end_alike_where_a_test_is_ill_posed() {
+    let fresh: usize = std::env::var("GEMMA_FAST_PARTING_COHORTS").ok().and_then(|v| v.parse().ok()).unwrap_or(2);
+    let first: u64 = match std::env::var("GEMMA_FAST_SEED") {
+        Ok(v) => v.parse().expect("GEMMA_FAST_SEED is a whole number"),
+        Err(_) => std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos() as u64 % 1_000_000_007,
+    };
+    let only_fresh = std::env::var("GEMMA_FAST_PARTING_COHORTS").is_ok();
+    let mut seeds: Vec<u64> = if only_fresh { Vec::new() } else { PARTED.to_vec() };
+    seeds.extend((0..fresh as u64).map(|i| first + i));
+    eprintln!("the seeds of the cohorts: {seeds:?}");
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1).min(seeds.len().max(1));
+    let parts: Vec<Parting> = std::thread::scope(|s| {
+        let hs: Vec<_> = (0..threads).map(|_| s.spawn(|| {
+            let mut v = Vec::new();
+            loop {
+                let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                if i >= seeds.len() { break; }
+                // the cohorts that parted before are of 83 people and 700 SNPs; a fresh one has a size of its own
+                let (n, m) = if PARTED.contains(&seeds[i]) { (83, 700) } else { (40 + (seeds[i] % 90) as usize, 300 + (seeds[i] / 7 % 500) as usize) };
+                v.push(parting(seeds[i], n, m));
+            }
+            v
+        })).collect();
+        hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
+    });
+    let mut ends = [0usize; 5];
+    let (mut with_nan, mut problems) = (0usize, Vec::new());
+    for p in parts { for k in 0..5 { ends[k] += p.ends[k]; } with_nan += p.with_nan; problems.extend(p.problems); }
+    eprintln!("{} cohorts, {} runs per mode: both modes 0 in {}, both 130 in {}, the exact mode alone 130 in {}, the default mode alone 130 in {}, other statuses in {}; {} runs with nan in a row; {} runs with a difference",
+              seeds.len(), ends.iter().sum::<usize>(), ends[0], ends[1], ends[2], ends[3], ends[4], with_nan, problems.len());
+    for p in problems.iter().take(20) { eprintln!("    {p}"); }
+    assert!(problems.is_empty(), "{} runs differ between the modes in more than last digits", problems.len());
 }

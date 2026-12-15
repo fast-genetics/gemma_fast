@@ -128,7 +128,7 @@ fn filter_log(text: &str) -> String {
 fn run(work: &Path, env: &[(&str, &str)], name: &str, args: &str) -> BTreeMap<String, Vec<u8>> {
     let outdir = work.join("output");
     let before: Vec<String> = std::fs::read_dir(&outdir).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
-    let out = Command::new(bin()).current_dir(work).env_remove("GEMMA_FAST_PLAIN").env_remove("GEMMA_FAST_THREADS").env_remove("GEMMA_FAST_TEST_BAIL").env_remove("GEMMA_FAST_TEST_PIECE").env_remove("GEMMA_FAST_OFF").env_remove("GEMMA_FAST_TEST_DIGITS").env_remove("GEMMA_FAST_TEST_BRENT_STEPS").env("GEMMA_FAST_EXACT", "1").envs(env.iter().copied())
+    let out = Command::new(bin()).current_dir(work).env_remove("GEMMA_FAST_PLAIN").env_remove("GEMMA_FAST_THREADS").env_remove("GEMMA_FAST_TEST_BAIL").env_remove("GEMMA_FAST_TEST_PIECE").env_remove("GEMMA_FAST_OFF").env_remove("GEMMA_FAST_TEST_DIGITS").env_remove("GEMMA_FAST_TEST_BRENT_STEPS").env_remove("GEMMA_FAST_TEST_ROUTES").env("GEMMA_FAST_EXACT", "1").envs(env.iter().copied())
         .args(args.split_whitespace()).args(["-outdir", "output", "-o", name]).output().unwrap();
     let mut got = BTreeMap::new();
     got.insert("status".to_string(), format!("{:?}", out.status.code()).into_bytes());
@@ -158,9 +158,42 @@ const WAYS: [(&str, &[(&str, &str)]); 6] = [
     ("t3_piece12", &[("GEMMA_FAST_THREADS", "3"), ("GEMMA_FAST_TEST_PIECE", "12"), ("GEMMA_FAST_TEST_BAIL", "5")]),
 ];
 
+/// A table of results with every number replaced by what kind it is: what must be the same in
+/// the two modes whatever the last digits.
+fn kinds(assoc: &[u8]) -> String {
+    String::from_utf8_lossy(assoc).lines().map(|l| l.split('\t').map(|f| match f.parse::<f64>() {
+        Ok(v) if v.is_nan() => "nan",
+        Ok(v) if v.is_infinite() => "inf",
+        Ok(_) if f.contains(['.', 'e']) => "number",
+        _ => f,
+    }).collect::<Vec<_>>().join("\t")).collect::<Vec<_>>().join("\n")
+}
+
+/// The corrections of the default mode, for `GEMMA_FAST_OFF`: without them the default mode
+/// is the speed-ups alone, which change no discrete outcome.
+const CORRECTIONS: &str = "failed_fit,sqrt_negative,gsl_handler,bed_truncated,last_line,na_cr,lmm_multiple_20000";
+
+/// The tests of one trait in the default mode with the corrections off (`got`, the speed-ups
+/// alone) against the exact mode (`exact`): the same exit status, standard output and standard
+/// error, the same files, and in the table the same rows, names and counts, with a number
+/// where the other has a number, `nan` where it has `nan`. Also where a SNP is a covariate and
+/// GEMMA stops or writes a row without meaning: such a SNP goes GEMMA's own route in the
+/// default mode (`improved::lmm1`), so the two modes end alike.
+fn alike(name: &str, args: &str, exact: &BTreeMap<String, Vec<u8>>, got: &BTreeMap<String, Vec<u8>>, problems: &mut Vec<String>) {
+    for f in exact.keys().chain(got.keys()).collect::<std::collections::BTreeSet<_>>() {
+        let same = match (exact.get(f), got.get(f)) {
+            (Some(_), Some(_)) if f == ".log.txt" => true,
+            (Some(a), Some(b)) if f == ".assoc.txt" => kinds(a) == kinds(b),
+            (a, b) => a == b,
+        };
+        if !same { problems.push(format!("{name}: {f} of the default mode without the corrections is not the exact mode's in kind: gemma {args}")); }
+    }
+}
+
 /// The cases: name, arguments, and 0 (the plain path must end with status 0) or -1 (it may
-/// also end with 130: the multivariate fit of a random cohort can stop on a singular matrix,
-/// and so can a test with the filters off), or 2 (the correction `bed_truncated` stops the run
+/// also end with 130, as GEMMA does: the multivariate fit of a random cohort can stop on a
+/// singular matrix, and so can a test with the filters off; the tests of one trait then end
+/// in the default mode as they end in the exact mode, see [`alike`]), or 2 (the correction `bed_truncated` stops the run
 /// with status 2 in the default mode; 0 in the exact mode). A case whose name ends in `_brent1`
 /// runs with Brent's search held to one step (`GEMMA_FAST_TEST_BRENT_STEPS`), which is how the
 /// corrections `gsl_handler` and `failed_fit` meet the threads and the pieces.
@@ -184,6 +217,17 @@ fn compare(work: &Path, seed: u64, cases: &[(&str, &str, i32)], mode: Mode) {
         } else {
         assert!(code == "Some(0)" || (status < 0 && code == "Some(130)"), "seed {seed}: {name}: gemma {args}: status {code}\n{}", String::from_utf8_lossy(&plain["stderr"]));
         if code == "Some(0)" && !args.contains("-gk") { assert!(plain.contains_key(".assoc.txt"), "seed {seed}: {name}: no table of results"); }
+        }
+        // the tests of one trait: the speed-ups of the default mode leave every discrete outcome
+        // of the exact mode in place, on the plain path and on the threads
+        if matches!(mode, Mode::Default) && name.starts_with("lmm") {
+            let mut exact_env = vec![("GEMMA_FAST_PLAIN", "1"), ("GEMMA_FAST_EXACT", "1")];
+            if name.ends_with("_brent1") { exact_env.push(("GEMMA_FAST_TEST_BRENT_STEPS", "1")); }
+            let exact = run(work, &exact_env, &format!("{name}_exact"), args);
+            for (tag, env) in [("offp", &[("GEMMA_FAST_PLAIN", "1"), ("GEMMA_FAST_OFF", CORRECTIONS)][..]), ("off4", &[("GEMMA_FAST_THREADS", "4"), ("GEMMA_FAST_TEST_PIECE", "12"), ("GEMMA_FAST_OFF", CORRECTIONS)][..])] {
+                let got = run(work, &with(env), &format!("{name}_{tag}"), args);
+                alike(name, args, &exact, &got, &mut problems);
+            }
         }
         for (way, env) in WAYS {
             let got = run(work, &with(env), &format!("{name}_{way}"), args);

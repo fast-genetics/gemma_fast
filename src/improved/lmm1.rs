@@ -4,9 +4,9 @@
 //! GEMMA's method is kept whole: the same grid of lambdas, Brent's solver and Newton's method
 //! with the same tolerances and the same tests of their states, the same recursion from
 //! `Pab` to `PPab` and `PPPab`, the same formulas for the likelihoods, their derivatives and
-//! the three tests, the same places where GEMMA warns, stops or carries a value from one SNP
-//! to the next (the search below is `lmm::calc_lambda` statement for statement). What
-//! changes is how the sums over people are formed:
+//! the three tests (the search below is `lmm::calc_lambda` statement for statement, with
+//! the checks of the rule below between them). What changes is how the sums over people are
+//! formed:
 //!
 //! * **`lmm_sums`.** The first rows of `Pab`, `PPab` and `PPPab` at a lambda are the sums
 //!   `Σ_i h_i^k u_a,i u_b,i` (k = 1, 2, 3; `h_i = 1 / (1 + lambda e_i)`; `u` the rotated
@@ -28,9 +28,19 @@
 //! The values at a lambda are a function of the SNP and of the bits of the lambda alone, not
 //! of what was computed before: so the plain path (one SNP after the other, the portable
 //! kernels) and the fast path (threads, speculation, the AVX2 kernels) write the same bytes.
+//!
+//! **The rule of the well-posed test.** Sums in another order have other last bits, and
+//! where a test has no answer (a SNP that is a combination of the covariates: 0/0) the last
+//! bits decide whether GEMMA stops with an error of GSL, warns, writes `nan` or writes the
+//! row of the SNP before. So this route computes a SNP only as a trial ([`well_posed`]),
+//! whose result is taken where every pivot of `Pab` is above [`PIVOT_MIN`] of its diagonal
+//! element, every value is finite, no decision of the search hangs on rounding
+//! ([`DEV1_MIN`], [`EDGE_MIN`], [`TIE_MIN`]) and nothing is met that GEMMA carries from SNP
+//! to SNP, warns about or stops at. Every other SNP is computed by GEMMA's own route, the
+//! exact mode's, in its turn ([`run`]): there the sums are GEMMA's, and so is the outcome.
 use super::kernels::{log_abs_prod, sum, wdots};
 use crate::debug;
-use crate::lmm::{get_ab_index, gsl_error, gsl_handler_is_off, gsl_handler_set_off, n_index_of, safe_log, Lmm, SumStat, M_LMM1, M_LMM2, M_LMM3, M_LMM4, M_LMM9};
+use crate::lmm::{calc_uab, calc_uab_x, get_ab_index, gsl_error, gsl_handler_is_off, gsl_handler_set_off, n_index_of, safe_log, FuncParam, Lmm, SumStat, M_LMM1, M_LMM2, M_LMM3, M_LMM4, M_LMM9};
 use crate::mathfunc::safe_sqrt;
 use crate::types::Mat;
 use fast_gsl::v26::roots::{test_delta, test_interval, Brent, Newton};
@@ -56,6 +66,60 @@ fn logdet(l: f64, eval: &[f64], prod: bool) -> f64 {
         for x in v { d += safe_log(x.abs()); }
         d
     }
+}
+
+/// The rule of the well-posed test: the smallest pivot, relative to its diagonal element, at
+/// which a test is still computed here. `Pab` at a lambda is built by eliminating the
+/// covariates, the SNP and the phenotype one after the other; the pivot of each is what is
+/// left of its weighted sum of squares after the ones before it. Where one is at or below
+/// this share of the sum it started from (or is not a positive number), the SNP, a covariate
+/// or the phenotype is a combination of the ones before it but for rounding, the tests
+/// divide 0 by 0, and their outcome is decided by the last bits of the sums.
+pub(crate) const PIVOT_MIN: f64 = 1e-8;
+/// The smallest first derivative of the likelihood at a point of the grid, relative to the
+/// sum of the absolute values of its two terms: at or below it the sign, by which the
+/// intervals of the search are chosen, is decided by rounding.
+pub(crate) const DEV1_MIN: f64 = 1e-8;
+/// How close (relative) an iterate of Newton's method may come to an end of the range of
+/// lambda: the search gives up when an iterate leaves the range.
+pub(crate) const EDGE_MIN: f64 = 1e-6;
+/// Two candidates for the optimum whose likelihoods are within this (relative) of each other
+/// while their lambdas are more than [`TIE_APART`] (relative) apart: which is taken is decided
+/// by rounding.
+pub(crate) const TIE_MIN: f64 = 1e-11;
+pub(crate) const TIE_APART: f64 = 1e-3;
+
+/// Why a trial ended ([`quit`]), for the count of `GEMMA_FAST_TEST_ROUTES`: 0 a place that
+/// calls `par::check`, then the rules in the order of [`REASONS`].
+const REASONS: [&str; 6] = ["carried state, a warning or a stop", "pivot", "not finite", "derivative at the grid", "Newton at an end of the range", "tie"];
+thread_local! { static REASON: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+
+/// Ends the trial at hand (`par::bail`) for the reason `why` of [`REASONS`].
+fn quit(why: usize) -> ! {
+    REASON.with(|r| r.set(why));
+    crate::par::bail()
+}
+
+/// Whether a pivot of `pab` (`Pab` at one lambda) is at or below [`PIVOT_MIN`] of its diagonal
+/// element, or not a positive finite number.
+fn ill_posed(n_cvt: usize, pab: &Mat) -> bool {
+    for a in 1..=n_cvt + 2 {
+        let i = get_ab_index(a, a, n_cvt);
+        let (whole, left) = (pab.get(0, i), pab.get(a - 1, i));
+        if !(left > PIVOT_MIN * whole) || !whole.is_finite() { return true; }
+    }
+    false
+}
+
+/// `v`, which must be finite: a value of the likelihood or of a derivative that is not ends
+/// the computation ([`bail`]).
+#[inline]
+fn finite(v: f64) -> f64 { if v.is_finite() { v } else { quit(2) } }
+
+/// Ends the computation where two candidates for the optimum tie ([`TIE_MIN`]).
+#[inline]
+fn no_tie(l_a: f64, f_a: f64, l_b: f64, f_b: f64) {
+    if (f_a - f_b).abs() <= TIE_MIN * f_a.abs().max(f_b.abs()) && (l_a - l_b).abs() > TIE_APART * l_a.abs().max(l_b.abs()) { quit(5) }
 }
 
 /// A lambda every SNP meets, with what does not depend on the SNP.
@@ -332,6 +396,8 @@ impl<'t> Ev<'t> {
         for p in 0..kmax {
             if !s.have[p] {
                 recursion(p, c, &s.s[p], &mut s.m);
+                // the rule of the well-posed test, at every lambda the tests of the SNP meet
+                if p == 0 && ill_posed(c, &s.m[0]) { quit(1) }
                 s.have[p] = true;
             }
         }
@@ -346,16 +412,29 @@ impl<'t> Ev<'t> {
     /// `LogL_dev1` / `LogRL_dev1`.
     fn dev1(&mut self, restricted: bool, l: f64) -> f64 {
         let k = self.ensure(l, 2);
-        self.derivs(restricted, l, k, false).0
+        finite(self.derivs(restricted, l, k, false).0)
+    }
+
+    /// [`Ev::dev1`] at a point of the grid, where its sign chooses the intervals of the
+    /// search: it must stand clear of rounding ([`DEV1_MIN`]).
+    fn dev1_grid(&mut self, restricted: bool, l: f64) -> f64 {
+        let k = self.ensure(l, 2);
+        let (d, _, terms) = self.derivs(restricted, l, k, false);
+        if !d.is_finite() { quit(2) }
+        if !(d.abs() > DEV1_MIN * terms) { quit(3) }
+        d
     }
 
     /// `LogL_dev12` / `LogRL_dev12`.
     fn dev12(&mut self, restricted: bool, l: f64) -> (f64, f64) {
         let k = self.ensure(l, 3);
-        self.derivs(restricted, l, k, true)
+        let (d1, d2, _) = self.derivs(restricted, l, k, true);
+        (finite(d1), finite(d2))
     }
 
-    fn derivs(&self, restricted: bool, l: f64, k: usize, second: bool) -> (f64, f64) {
+    /// The first and second derivative, and the sum of the absolute values of the two terms
+    /// of the first.
+    fn derivs(&self, restricted: bool, l: f64, k: usize, second: bool) -> (f64, f64, f64) {
         let (n_cvt, ni_test) = (self.t.n_cvt, self.t.ni_test);
         let (trace_hi, trace_hihi) = self.traces(k);
         let [pab, ppab, pppab] = &self.slots[k].m;
@@ -379,21 +458,23 @@ impl<'t> Ev<'t> {
             }
             let trace_pk = (df - trace_p) / l;
             let dev1 = -0.5 * trace_pk + 0.5 * df * ypkpy / p_yy;
-            if !second { return (dev1, 0.0); }
+            let terms = (0.5 * trace_pk).abs() + (0.5 * df * ypkpy / p_yy).abs();
+            if !second { return (dev1, 0.0, terms); }
             let trace_pkpk = (df + trace_pp - 2.0 * trace_p) / (l * l);
             let ppp_yy = pppab.get(nc_total, index_yy);
             let ypkpkpy = (p_yy + ppp_yy - 2.0 * pp_yy) / (l * l);
             let dev2 = 0.5 * trace_pkpk - 0.5 * df * (2.0 * ypkpkpy * p_yy - ypkpy * ypkpy) / (p_yy * p_yy);
-            (dev1, dev2)
+            (dev1, dev2, terms)
         } else {
             let trace_hik = (ni_test as f64 - trace_hi) / l;
             let dev1 = -0.5 * trace_hik + 0.5 * ni_test as f64 * ypkpy / p_yy;
-            if !second { return (dev1, 0.0); }
+            let terms = (0.5 * trace_hik).abs() + (0.5 * ni_test as f64 * ypkpy / p_yy).abs();
+            if !second { return (dev1, 0.0, terms); }
             let trace_hikhik = (ni_test as f64 + trace_hihi - 2.0 * trace_hi) / (l * l);
             let ppp_yy = pppab.get(nc_total, index_yy);
             let ypkpkpy = (p_yy + ppp_yy - 2.0 * pp_yy) / (l * l);
             let dev2 = 0.5 * trace_hikhik - 0.5 * ni_test as f64 * (2.0 * ypkpkpy * p_yy - ypkpy * ypkpy) / (p_yy * p_yy);
-            (dev1, dev2)
+            (dev1, dev2, terms)
         }
     }
 
@@ -432,20 +513,20 @@ impl<'t> Ev<'t> {
             let mut p_yy = pab.get(nc_total, index_ww);
             if p_yy == 0.0 { p_yy = 0.00000001; }
             let c = 0.5 * df * (safe_log(df) - safe_log(2.0 * std::f64::consts::PI) - 1.0);
-            c - 0.5 * logdet_h - 0.5 * logdet_hiw - 0.5 * df * safe_log(p_yy)
+            finite(c - 0.5 * logdet_h - 0.5 * logdet_hiw - 0.5 * df * safe_log(p_yy))
         } else {
             let pab = &self.slots[k].m[0];
             let c = 0.5 * ni_test as f64 * (safe_log(ni_test as f64) - safe_log(2.0 * std::f64::consts::PI) - 1.0);
             let index_yy = get_ab_index(n_cvt + 2, n_cvt + 2, n_cvt);
             let mut p_yy = pab.get(nc_total, index_yy);
             if p_yy == 0.0 { p_yy = 0.00000001; }
-            c - 0.5 * logdet_h - 0.5 * ni_test as f64 * safe_log(p_yy)
+            finite(c - 0.5 * logdet_h - 0.5 * ni_test as f64 * safe_log(p_yy))
         }
     }
 
     /// `CalcRLWald` (`wald`) or `CalcRLScore`: (beta, se, p), with GEMMA's handling of an
     /// error inside GSL.
-    fn wald_or_score(&mut self, wald: bool, l: f64, plink: bool) -> (f64, f64, f64) {
+    fn wald_or_score(&mut self, wald: bool, l: f64) -> (f64, f64, f64) {
         let k = self.ensure(l, 1);
         let (n_cvt, ni_test) = (self.t.n_cvt, self.t.ni_test);
         let pab = &self.slots[k].m[0];
@@ -460,7 +541,6 @@ impl<'t> Ev<'t> {
         let beta = p_xy / p_xx;
         let tau = df as f64 / px_yy;
         let se = safe_sqrt(1.0 / (tau * p_xx));
-        let _ = plink;
         if wald {
             let (p, e) = cdf::fdist_q_e((p_yy - px_yy) * tau, 1.0, df as f64);
             gsl_error("gsl_cdf_fdist_Q in CalcRLWald", e);
@@ -490,6 +570,7 @@ fn calc_lambda(func_name: u8, ev: &mut Ev, l_min: f64, l_max: f64, n_region: usi
     let restricted = func_name == b'R' || func_name == b'r';
     let ev = RefCell::new(ev);
     let mut dev1 = |l: f64| ev.borrow_mut().dev1(restricted, l);
+    let dev1_grid = |l: f64| ev.borrow_mut().dev1_grid(restricted, l);
     let dev2 = |l: f64| ev.borrow_mut().dev12(restricted, l).1;
     let dev12 = |l: f64| ev.borrow_mut().dev12(restricted, l);
     let f = |l: f64| ev.borrow_mut().f(restricted, l);
@@ -501,14 +582,15 @@ fn calc_lambda(func_name: u8, ev: &mut Ev, l_min: f64, l_max: f64, n_region: usi
     for i in 0..n_region {
         lambda_l = l_min * (lambda_interval * i as f64).glibc_exp();
         lambda_h = l_min * (lambda_interval * (i as f64 + 1.0)).glibc_exp();
-        let dev1_l = dev1(lambda_l);
-        let dev1_h = dev1(lambda_h);
+        let dev1_l = dev1_grid(lambda_l);
+        let dev1_h = dev1_grid(lambda_h);
         if dev1_l * dev1_h <= 0.0 { lambda_lh.push((lambda_l, lambda_h)); }
     }
 
     if lambda_lh.is_empty() {
         logf_l = f(l_min);
         logf_h = f(l_max);
+        no_tie(l_min, logf_l, l_max, logf_h);
         if logf_l >= logf_h { lambda = l_min; logf = logf_l; } else { lambda = l_max; logf = logf_h; }
     } else {
         let (mut l, mut l_temp) = (0.0f64, 0.0f64);
@@ -555,6 +637,8 @@ fn calc_lambda(func_name: u8, ev: &mut Ev, l_min: f64, l_max: f64, n_region: usi
                 if status != Status::Success && status != Status::Continue { break; }
                 l_temp = l;
                 l = s_fdf.root();
+                // the loop ends without a result when an iterate leaves the range: it must stand clear of its ends
+                if !(l > l_min * (1.0 + EDGE_MIN) && l < l_max * (1.0 - EDGE_MIN)) { quit(4) }
                 status = test_delta(l, l_temp, 0.0, 1e-5);
                 if status != Status::Success && status != Status::Continue { break; }
                 if !(status == Status::Continue && iter2 < MAX_ITER && l > l_min && l < l_max) { break; }
@@ -569,58 +653,76 @@ fn calc_lambda(func_name: u8, ev: &mut Ev, l_min: f64, l_max: f64, n_region: usi
             if i == 0 {
                 logf = logf_l;
                 lambda = l;
-            } else if logf < logf_l {
-                logf = logf_l;
-                lambda = l;
+            } else {
+                no_tie(lambda, logf, l, logf_l);
+                if logf < logf_l {
+                    logf = logf_l;
+                    lambda = l;
+                }
             }
         }
         logf_l = f(l_min);
         logf_h = f(l_max);
+        no_tie(lambda, logf, l_min, logf_l);
         if logf_l > logf { lambda = l_min; logf = logf_l; }
+        no_tie(lambda, logf, l_max, logf_h);
         if logf_h > logf { lambda = l_max; logf = logf_h; }
     }
     (lambda, logf)
 }
 
-/// The tests of one SNP, as `Lmm::plink_snp` (`plink`: `st` holds the SNP before's results,
-/// and what is not computed or a failed fit does not set stays) or `Lmm::bimbam_snp`
-/// (`st` starts at 0 and the Wald test runs whatever the search gave). Returns whether a
-/// search gave a likelihood that is not a number, after either test: with `-lmm 4` the first
-/// can fail and the second not, and then what GEMMA writes depends on the SNP before.
-fn snp(lmm: &Lmm, ev: &mut Ev, st: &mut SumStat, plink: bool) -> bool {
+/// The tests of one SNP whose test is well-posed: what `Lmm::plink_snp` and `Lmm::bimbam_snp`
+/// compute for it, from the sums of the evaluator. It ends ([`bail`], `par::check`) where the
+/// test is not well-posed, and its caller then computes the SNP by GEMMA's own route:
+///
+/// * a pivot of `Pab` at or below [`PIVOT_MIN`] of its diagonal element, at any lambda the
+///   tests meet ([`ill_posed`]);
+/// * a likelihood, a derivative or a result that is not finite;
+/// * a first derivative at a point of the grid that does not stand clear of rounding
+///   ([`DEV1_MIN`]), an iterate of Newton's method at an end of the range ([`EDGE_MIN`]), two
+///   candidates for the optimum that tie ([`TIE_MIN`]);
+/// * every place where GEMMA warns, stops, or reads or changes what it carries from one SNP
+///   to the next (an error of GSL, a search of Brent's that fails or runs out of steps, a
+///   correction that acts): each calls `par::check`.
+///
+/// So what it returns is a function of the SNP and of the null model alone, every field
+/// finite, with nothing written and nothing carried.
+fn well_posed(lmm: &Lmm, ev: &mut Ev, x: &[f64]) -> SumStat {
     let a_mode = lmm.a_mode;
-    let mut failed = false;
-    let mut unset = None;
+    let mut st = SumStat::default();
+    ev.set_snp(x);
     if a_mode == M_LMM3 || a_mode == M_LMM4 || a_mode == M_LMM9 {
-        (st.beta, st.se, st.p_score) = ev.wald_or_score(false, lmm.l_mle_null, plink);
+        (st.beta, st.se, st.p_score) = ev.wald_or_score(false, lmm.l_mle_null);
     }
     if a_mode == M_LMM1 || a_mode == M_LMM4 {
         (st.lambda_remle, st.logl_h1) = calc_lambda(b'R', ev, lmm.l_min, lmm.l_max, lmm.n_region);
-        failed |= st.logl_h1.is_nan();
-        if !plink || !st.logl_h1.is_nan() { (st.beta, st.se, st.p_wald) = ev.wald_or_score(true, st.lambda_remle, plink); }
-        else { unset = crate::lmm::failed_fit_unset(a_mode, st); }
+        finite(st.lambda_remle);
+        finite(st.logl_h1);
+        (st.beta, st.se, st.p_wald) = ev.wald_or_score(true, st.lambda_remle);
     }
     if a_mode == M_LMM2 || a_mode == M_LMM4 || a_mode == M_LMM9 {
         (st.lambda_mle, st.logl_h1) = calc_lambda(b'L', ev, lmm.l_min, lmm.l_max, lmm.n_region);
-        failed |= st.logl_h1.is_nan();
+        finite(st.lambda_mle);
+        finite(st.logl_h1);
         let (p, e) = cdf::chisq_q_e(2.0 * (st.logl_h1 - lmm.logl_mle_h0), 1.0);
-        gsl_error(if plink { "gsl_cdf_chisq_Q in AnalyzePlink" } else { "gsl_cdf_chisq_Q in Analyze" }, e);
+        gsl_error("gsl_cdf_chisq_Q", e);
         st.p_lrt = p;
     }
-    if plink && st.logl_h1.is_nan() {
-        st.p_lrt = st.logl_h1;
-        st.p_wald = st.p_lrt;
-    }
-    if plink { crate::lmm::failed_fit_note(a_mode, unset, st); }
-    failed
+    for v in [st.beta, st.se, st.lambda_remle, st.lambda_mle, st.p_wald, st.p_lrt, st.p_score, st.logl_h1] { finite(v); }
+    st
 }
 
-/// The tests of the first `l` columns of `utxlarge` (`U'X` of a batch) in the default mode:
-/// on the plain path one SNP after the other; on the fast path every SNP computed
-/// speculatively on several threads and then taken in order, or computed again in its turn
-/// where speculation met a place that depends on the SNPs before (`par.rs`), exactly as
-/// `Lmm::tests_fast` does for the exact mode. `carry` holds the results of the SNP before for
-/// `AnalyzePlink`; `None` for `Analyze`.
+/// `GEMMA_FAST_TEST_ROUTES=1` (for measurements only): every call of [`run`] writes a line to
+/// standard error with the number of its SNPs, how many of them went GEMMA's own route, and
+/// for which reason ([`REASONS`]).
+fn count_routes() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| matches!(std::env::var("GEMMA_FAST_TEST_ROUTES"), Ok(v) if !v.is_empty() && v != "0"))
+}
+
+/// The tests of the first `l` columns of `utxlarge` (`U'X` of a batch) in the default mode
+/// ([`run`]). `carry` holds the results of the SNP before for `AnalyzePlink`; `None` for
+/// `Analyze`.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn tests(lmm: &mut Lmm, l: usize, eval: &[f64], utw: &Mat, uty: &[f64], utxlarge: &Mat, carry: Option<&mut SumStat>) {
     let t0 = std::time::Instant::now();
@@ -634,31 +736,49 @@ pub(crate) fn tests(lmm: &mut Lmm, l: usize, eval: &[f64], utw: &Mat, uty: &[f64
 /// The tests of `l` SNPs, the SNP `i` given by `column` (its `U'x`), in their order: for
 /// [`tests`] and for the pieces of `lmm_stream` (one trait of `gemma_fast batch` among others).
 /// `carry` is the results of the SNP before, for `AnalyzePlink`.
+///
+/// Every SNP is first computed by [`well_posed`], as a trial (`par::trial`): on the fast path
+/// by several threads ahead of its turn, on the plain path in its turn. Where the trial gives
+/// a result, that is the SNP's. Where it ends, the test of the SNP is ill-posed or meets
+/// what GEMMA carries between SNPs, and the SNP is computed in its turn by GEMMA's own route,
+/// the one of the exact mode (`Lmm::plink_snp`, `Lmm::bimbam_snp` on GEMMA's table `Uab`),
+/// with the results of the SNP before and the state of GSL's handler as they are then. So
+/// where the outcome hangs on the last bits of GEMMA's sums (a stop, a warning, a `nan`, a
+/// row of the SNP before), the sums are GEMMA's. Whether a trial ends does not depend on the
+/// path, the threads or the kernels: the trial is a function of the SNP alone.
 pub(crate) fn run(lmm: &Lmm, l: usize, eval: &[f64], utw: &Mat, uty: &[f64], column: &(dyn Fn(usize, &mut Vec<f64>) + Sync), mut carry: Option<&mut SumStat>) -> Vec<SumStat> {
     let plain = crate::par::plain();
     let table = Table::new(lmm, eval, utw, uty);
-    let plink = carry.is_some();
-    let results: Vec<Option<SumStat>> = if plain { vec![None; l] } else {
-        let this: &Lmm = lmm;
+    let trial = |ev: &mut Ev, x: &[f64]| -> Result<SumStat, usize> {
+        REASON.with(|r| r.set(0));
+        crate::par::trial(|| well_posed(lmm, ev, x)).ok_or_else(|| REASON.with(|r| r.get()))
+    };
+    // ahead of their turn: `None` where the tests dropped the result unseen, an error (the
+    // reason) where the trial ended
+    let ahead: Vec<Option<Result<SumStat, usize>>> = if plain { vec![None; l] } else {
         crate::par::map(l, || (Ev::new(&table, true), Vec::new()), |(ev, x), i| {
+            if crate::par::test_bail() { return None; }
             column(i, x);
-            crate::par::speculate(|| {
-                ev.set_snp(x);
-                let mut s = SumStat::default();
-                let failed = snp(this, ev, &mut s, plink);
-                // a failed fit, at either search: what GEMMA writes depends on the SNP before
-                if failed || s.logl_h1.is_nan() || s.lambda_remle.is_nan() || s.lambda_mle.is_nan() { None } else { Some(s) }
-            }).flatten()
+            Some(trial(ev, x))
         })
     };
     let a_mode = lmm.a_mode;
+    let (ni_test, n_cvt) = (lmm.ni_test, lmm.n_cvt);
     let mut ev = Ev::new(&table, !plain);
     let mut x = Vec::new();
+    // GEMMA's table `Uab` and its unused `ab`, made when the first SNP goes GEMMA's route
+    let mut gemma: Option<(Mat, Vec<f64>)> = None;
+    let mut n_gemma = [0usize; REASONS.len()];
     let mut out = Vec::with_capacity(l);
-    for (i, r) in results.into_iter().enumerate() {
+    for (i, r) in ahead.into_iter().enumerate() {
+        let r = match r {
+            Some(r) => r,
+            None => { column(i, &mut x); trial(&mut ev, &x) }
+        };
         let st = match (r, carry.as_deref_mut()) {
-            (Some(s), None) => s,
-            (Some(s), Some(c)) => {
+            (Ok(s), None) => s,
+            (Ok(s), Some(c)) => {
+                // what the mode computes replaces the SNP before's; the rest stays
                 if a_mode != M_LMM2 { c.beta = s.beta; c.se = s.se; }
                 if a_mode == M_LMM3 || a_mode == M_LMM4 || a_mode == M_LMM9 { c.p_score = s.p_score; }
                 if a_mode == M_LMM1 || a_mode == M_LMM4 { c.lambda_remle = s.lambda_remle; c.p_wald = s.p_wald; }
@@ -666,16 +786,28 @@ pub(crate) fn run(lmm: &Lmm, l: usize, eval: &[f64], utw: &Mat, uty: &[f64], col
                 if a_mode != M_LMM3 { c.logl_h1 = s.logl_h1; }
                 *c
             }
-            (None, c) => {
+            (Err(why), c) => {
+                n_gemma[why] += 1;
                 column(i, &mut x);
-                ev.set_snp(&x);
+                let (uab, ab) = gemma.get_or_insert_with(|| {
+                    let n_index = n_index_of(n_cvt);
+                    let mut uab = Mat::zeros(x.len(), n_index);
+                    calc_uab(utw, uty, &mut uab);
+                    (uab, vec![0.0; n_index])
+                });
+                calc_uab_x(utw, uty, &x, uab);
+                let param1 = FuncParam { calc_null: false, ni_test, n_cvt, eval, uab, ab, e_mode: 0 };
                 match c {
-                    Some(c) => { snp(lmm, &mut ev, c, true); *c }
-                    None => { let mut s = SumStat::default(); snp(lmm, &mut ev, &mut s, false); s }
+                    Some(c) => { lmm.plink_snp(&param1, c); *c }
+                    None => lmm.bimbam_snp(&param1),
                 }
             }
         };
         out.push(st);
+    }
+    if count_routes() {
+        let why: Vec<String> = REASONS.iter().zip(n_gemma).filter(|x| x.1 > 0).map(|(r, n)| format!("{n} {r}")).collect();
+        eprintln!("gemma_fast routes: {l} SNPs, {} by GEMMA's route ({})", n_gemma.iter().sum::<usize>(), why.join(", "));
     }
     out
 }
