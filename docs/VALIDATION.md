@@ -219,9 +219,16 @@ corrects seven errors of GEMMA; the exact mode is what the key holds. What is ch
   also seen in the pinned binary, except `gsl_handler`, which no known input reaches
   ([GEMMA_NOTES.md](GEMMA_NOTES.md), section 7). Counts on the key: `sqrt_negative` changes
   1 run of 107, the other six none.
-* **A discrete difference that is not a correction**: with the filters off, a SNP that
-  equals a covariate can stop one mode with an error of GSL and not the other
-  ([IMPROVED_MODE.md](IMPROVED_MODE.md), "Where the modes can part"). It is not in the key.
+* **Where a test is ill-posed** (`tests/modes.rs`,
+  `the_modes_end_alike_where_a_test_is_ill_posed`): with the filters off, a SNP that equals
+  a covariate stops GEMMA with an error of GSL in some runs and gives a row without meaning
+  in others, by the last bits of its sums. The default mode computes such a SNP by GEMMA's
+  own route, so the two modes end alike: on 30 random cohorts 919 of 2,760 runs differed
+  discretely before that rule (456 in the exit status) and none with it, and none of 11,040
+  runs on 120 fresh cohorts ([IMPROVED_MODE.md](IMPROVED_MODE.md#where-a-test-is-ill-posed):
+  the rule in exact terms, the counts, the cost, and what it does not prove). The comparison
+  is the exact mode against the default mode with the corrections off; the test repeats it
+  on four of those cohorts and two fresh ones at every run.
 * **The fast path in the default mode** (`tests/fast.rs`, `tests/modes.rs`): the plain path,
   one thread and several, with speculation dropped on purpose, write the same bytes in the
   default mode too; the AVX2 sums give the bits of the portable ones (unit tests of

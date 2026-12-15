@@ -107,8 +107,11 @@ Container recipes are in `container/`; no image has been built or published.
   with one trait) are formed in another order, so the last digits of `beta`, `se`,
   `logl_H1`, `l_remle`, `l_mle` and the p-values can differ from GEMMA's (in the bundled key:
   lambda by at most 1e-5 relative, which is the tolerance of GEMMA's own search, the
-  statistics by at most 4e-10 relative). In the key no test, row, `nan`, status or chosen
-  optimum differs for that reason, and no p-value crosses 5e-8 or 0.05. The relationship
+  statistics by at most 4e-10 relative). No test, row, `nan`, warning, exit status or chosen
+  optimum differs for that reason, and in the key no p-value crosses 5e-8 or 0.05: a SNP
+  whose test is ill-posed, so that its outcome hangs on the last bits of GEMMA's sums, is
+  computed by GEMMA's own route (the rule is in
+  [docs/IMPROVED_MODE.md](docs/IMPROVED_MODE.md#where-a-test-is-ill-posed)). The relationship
   matrix (`-gk`) is GEMMA's bytes where every block of 20,000 SNPs is full, and can differ in
   the last printed digit of a few elements where the last block is not. Every other output
   (`-eigen`, several traits, `-lm`, standard output, standard error, the exit status) is
@@ -330,9 +333,11 @@ in GEMMA's source.
   that reaches this.
 * **A SNP that equals a covariate, tested with the filters off** (`-r2 1 -maf 0 -miss 1
   -notsnp`): its fit is 0/0, and whether GSL meets a value that is not finite there, and
-  stops the run with status 130, depends on the last bits of the sums. The default mode
-  forms them in another order (`lmm_sums`), so on such input one mode can stop where the
-  other finishes. Leave `-r2` on.
+  stops the run with status 130, or the row is written with `nan` or with numbers without
+  meaning, depends on the last bits of GEMMA's sums. Both modes do what GEMMA does on that
+  input: the default mode computes such a SNP with GEMMA's sums (and then applies its
+  corrections: `failed_fit` for the row, and so on). Leave `-r2` on; a stop there says
+  nothing about the other SNPs.
 * **An option that needs a value and has none** (the last word, or followed by a word that
   starts with `-`) is skipped without a message. `-maf` after `-notsnp` is ignored.
   `-ksnps` is in GEMMA's help and is not an option.
@@ -395,7 +400,9 @@ GEMMA_FAST_SEED=5 cargo test --release --test fast        # the fast path agains
 the fast path with one thread and with four (`GEMMA_FAST_THREADS`): each must give GEMMA's
 bytes. `tests/fast.rs` draws a cohort at random at every run (the seed is printed when it
 fails) and compares every output of the fast path, with 1, 3 and 4 threads and with
-speculative results dropped on purpose (`GEMMA_FAST_TEST_BAIL`), with the plain path's.
+speculative results dropped on purpose (`GEMMA_FAST_TEST_BAIL`), with the plain path's; for
+the tests of one trait it also holds the default mode without its corrections to the exact
+mode's exit status, output, rows and `nan`.
 `tests/par.rs` compares the product in column blocks with the one call, every bit.
 `tests/batch.rs` runs `gemma_fast batch` on the bundled sets and on a random set of 24 traits
 with missing values in many patterns (some shared, some of one trait, one trait missing
@@ -432,8 +439,8 @@ GEMMA runs on past its failed check: other output, another status.
 | `src/mvlmm.rs` | `mvlmm.cpp`: the multivariate model |
 | `src/lm.rs` | `lm.cpp`: the linear model |
 | `src/changes.rs` | not GEMMA's: the two modes (`-exact`, `GEMMA_FAST_EXACT`), the named changes of the default mode, `GEMMA_FAST_OFF`, the line of the log, `gemma_fast changes` |
-| `src/improved/` | the routes of the default mode: `lmm1.rs` the tests of one trait (`lmm_sums`, `lmm_logdet`), `kin.rs` the relationship matrix by its upper triangle (`kin_sym`), `kernels.rs` the sums in four lanes (AVX2 and portable, the same bits) and the logarithm of a product |
-| `src/par.rs` | not GEMMA's: the switches `GEMMA_FAST_PLAIN` and `GEMMA_FAST_THREADS`, the threads, the rule of speculation (a SNP computed out of turn is kept only if it met nothing the original carries between SNPs), the product in column blocks |
+| `src/improved/` | the routes of the default mode: `lmm1.rs` the tests of one trait (`lmm_sums`, `lmm_logdet`; and the rule by which a SNP whose test is ill-posed goes GEMMA's own route), `kin.rs` the relationship matrix by its upper triangle (`kin_sym`), `kernels.rs` the sums in four lanes (AVX2 and portable, the same bits) and the logarithm of a product |
+| `src/par.rs` | not GEMMA's: the switches `GEMMA_FAST_PLAIN` and `GEMMA_FAST_THREADS`, the threads, the rule of speculation (a SNP computed out of turn is kept only if it met nothing the original carries between SNPs), the trial of the default mode (`trial`, `bail`), the product in column blocks |
 | `src/mathfunc.rs`, `src/types.rs` | `mathfunc.cpp`; a matrix as GSL holds one |
 | `src/debug.rs` | `debug.cpp`: what happens when a check fails (the statuses 130 and 2) |
 | `src/out.rs`, `src/fmt.rs` | `std::cout` with its buffer and format state; `%e`, `%f`, `%g` |
@@ -442,7 +449,7 @@ GEMMA runs on past its failed check: other output, another status.
 | `tests/key.rs`, `tests/key/` | the answer key and its comparison, on the plain path, one thread and four; `tests/selftest.rs` |
 | `tests/fast.rs`, `tests/par.rs` | the fast path against the plain path on fresh random input, in both modes; the product in column blocks against the one call |
 | `tests/batch.rs` | `gemma_fast batch` against the run of each job |
-| `tests/modes.rs` | the whole key in the default mode against the exact mode: what may differ, by how much, that nothing discrete does but where a named correction acted (`CORRECTED` lists the cases); the switches of the modes; one test per correction on input it makes itself |
+| `tests/modes.rs` | the whole key in the default mode against the exact mode: what may differ, by how much, that nothing discrete does but where a named correction acted (`CORRECTED` lists the cases); the switches of the modes; one test per correction on input it makes itself; random cohorts with a SNP whose test is ill-posed, on which the two modes must end alike |
 | `tests/common/cohort.rs` | the random cohort that `tests/batch.rs` and `tests/modes.rs` share |
 | `validation/bench/` | timings on simulated data: `make_bench_data.py`, `run_bench.sh`, `timed.py`, `many_traits.py`, and the tables `first_measurement.tsv`, `second_measurement.tsv`, `third_measurement.tsv` |
 | `validation/key/` | what makes the key: `make_data.py` (the synthetic sets), `extra_inputs.py`, `log_filter.py`, `make_key.sh` |
@@ -502,6 +509,22 @@ From [fast_core](https://github.com/fast-genetics/fast_core), pinned by tag in `
   `docs/IMPROVED_MODE.md` with what was measured on the key and on simulated cohorts, and a
   row of the README's folded section. A route that changes a discrete result is not taken.
   `GEMMA_FAST_TEST_DIGITS=N` (for this measurement only) writes `.assoc.txt` with N digits.
+* **Where an outcome hangs on the last bits of GEMMA's sums, the sums are GEMMA's.** The
+  tests of one trait compute a SNP by the default mode's route only as a trial
+  (`well_posed` in `src/improved/lmm1.rs`, inside `par::trial`), whose result is taken if
+  every pivot of `Pab` is above 1e-8 of its diagonal element at every lambda met, every
+  value is finite, no decision of the search is within rounding (the sign of the derivative
+  at the grid, an iterate at an end of the range, two optima that tie) and no place was met
+  that calls `par::check`. Every other SNP is computed in its turn by `Lmm::plink_snp` or
+  `Lmm::bimbam_snp`, as in the exact mode. The trial must stay a function of the SNP and
+  the null model alone (nothing read from the SNPs before, nothing written), and a new
+  place in that route where a stop, a warning, a `nan` or a choice could fall on the other
+  side by rounding gets a check that ends the trial. The test is
+  `the_modes_end_alike_where_a_test_is_ill_posed` (`tests/modes.rs`: the exact mode against
+  the default mode with the corrections off, on cohorts that parted before the rule and on
+  fresh ones; `GEMMA_FAST_PARTING_COHORTS=N` for more), and `alike` in `tests/fast.rs`.
+  `GEMMA_FAST_TEST_ROUTES=1` (for measurements) counts the SNPs that went GEMMA's route and
+  why; on well-posed data it is about none (20 of 71,338 tests in the key).
 * **A correction** of an error of GEMMA is a named entry of `CHANGES` too, whose text starts
   with `correction. ` (a speed-up's with `speed-up. `) and whose name is in `CORRECTIONS`;
   seven exist. It is checked with `changes::on(name)` at the one place where GEMMA slips,

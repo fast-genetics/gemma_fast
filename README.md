@@ -123,7 +123,7 @@ message, and the others go on. Inputs, outputs and exit status:
 | What was compared with GEMMA 0.98.5 (the static binary of its release) | How much | Different |
 |---|---:|---:|
 | Bundled key, exact mode: exit status, standard output, standard error and every output file, on four synthetic sets (12 to 600 people, 40 to 21,000 SNPs) | 107 runs, 516 outputs | **0** |
-| The default mode against the exact mode: the key with 17 digits, and three simulated cohorts (up to 2,000 people and 200,000 SNPs) | 107 runs, 3 cohorts | last digits, and 1 run of the key changed by a correction (`sqrt_negative`); no other discrete difference there. On random cohorts with the filters off, a SNP that equals a covariate can stop one mode and not the other ([docs/IMPROVED_MODE.md](docs/IMPROVED_MODE.md)) |
+| The default mode against the exact mode: the key with 17 digits, and three simulated cohorts (up to 2,000 people and 200,000 SNPs) | 107 runs, 3 cohorts | last digits, and 1 run of the key changed by a correction (`sqrt_negative`); no other discrete difference. Also none on 150 random cohorts with the filters off, where a SNP that equals a covariate stops GEMMA in some runs and not in others: 13,800 runs per mode end alike, since such a SNP is computed by GEMMA's own route ([docs/IMPROVED_MODE.md](docs/IMPROVED_MODE.md#where-a-test-is-ill-posed)) |
 | Public data | not done | |
 | Simulated cohorts of realistic size | not done | |
 | Held-out review by an independent agent | not done | |
@@ -217,11 +217,12 @@ names the mode in one line.
 
 | Change | Where | What GEMMA does | What the default mode does | Difference from GEMMA |
 |---|---|---|---|---|
-| `lmm_sums` | `-lmm` with one trait | forms every sum over people of the search for lambda with its own dot product over a table stored by rows, again at every evaluation | all sums of a lambda in one pass over columns stored person after person, in four lanes; the sums at the grid's lambdas without the SNP once per block | last digits; lambda within the search's tolerance (1e-5 relative), the statistics by less than 1e-9 relative in the key |
+| `lmm_sums` | `-lmm` with one trait | forms every sum over people of the search for lambda with its own dot product over a table stored by rows, again at every evaluation | all sums of a lambda in one pass over columns stored person after person, in four lanes; the sums at the grid's lambdas without the SNP once per block. A SNP whose test is ill-posed (a pivot below 1e-8 of its sum of squares, a value that is not finite, a decision of the search within rounding, an error of GSL) is computed by GEMMA's own route instead | last digits; lambda within the search's tolerance (1e-5 relative), the statistics by less than 1e-9 relative in the key. No exit status, warning, row or `nan` |
 | `lmm_logdet` | with `lmm_sums` | n logarithms per likelihood | the logarithm of a product kept in range | the last digits of the log-likelihood |
 | `kin_sym` | `-gk 1`, `-gk 2` | the whole product `X X'` of each block, over all 20,000 columns | the tiles on and above the diagonal, over the columns that hold a SNP, and their mirror | none where every block of 20,000 SNPs is full; else the last printed digit of a few elements (16 of 4 million in a cohort of 2,000 people) |
 
-What was measured, the bounds and the reasons: [docs/IMPROVED_MODE.md](docs/IMPROVED_MODE.md).
+What was measured, the bounds and the reasons, and the rule by which a SNP goes GEMMA's own
+route: [docs/IMPROVED_MODE.md](docs/IMPROVED_MODE.md).
 
 </details>
 

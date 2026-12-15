@@ -6,10 +6,10 @@ gemma_fast has two modes.
   same grid of lambdas, the same solvers with the same tolerances, the same tests, the same
   places where GEMMA warns, stops, or carries a value from one SNP to the next. What changes
   is the order in which some sums are formed, so the last digits of some numbers can differ
-  from GEMMA's. In the key and in the simulated cohorts no test, count, filter or chosen
-  optimum differs for that reason (below; "Where the modes can part" has the one kind of
-  input on which a status does). The default mode also corrects seven errors of GEMMA
-  ("The corrections").
+  from GEMMA's. No test, count, filter, row, `nan`, exit status or chosen optimum differs
+  for that reason: where such an outcome hangs on the last bits of GEMMA's sums, the default
+  mode computes that SNP by GEMMA's own route ("Where a test is ill-posed"). The default
+  mode also corrects seven errors of GEMMA ("The corrections").
 * **The exact mode** is GEMMA 0.98.5's bytes, as before: `-exact` anywhere on the command
   line (not an option of GEMMA 0.98.5, which answers it with "unrecognized option"), or the
   environment variable `GEMMA_FAST_EXACT=1` (set, and neither empty nor `0`) for scripts
@@ -146,7 +146,8 @@ runs alone, not how often real data meet them: no public data have been run.
 
 `tests/modes.rs` runs all 107 cases of the key in both modes, with every number of
 `.assoc.txt` written with 17 digits after the point (`GEMMA_FAST_TEST_DIGITS=17`, a switch
-for this comparison only), and requires: the same exit status, standard output, standard
+for this comparison only; the numbers below are with the rule of "Where a test is
+ill-posed", which sends 20 of the key's tests of a SNP GEMMA's own route), and requires: the same exit status, standard output, standard
 error and every other file byte for byte, but for the lines of a correction that acted and
 the fields it names (`CORRECTED` in the test: one case, `lmm4_tiny_n2`, where
 `sqrt_negative` makes `se(pve)` of the null model `nan`; a case that a correction changes
@@ -157,25 +158,25 @@ column. Result (all three changes on):
 
 | Column | Numbers | Differ at 17 digits | Largest relative difference | Bound in the test |
 |---|---:|---:|---:|---:|
-| `beta` (relative to `se`) | 94,103 | 67,604 | 8.1e-11 | 1e-5 |
-| `se` | 94,103 | 54,953 | 2.5e-11 | 1e-5 |
-| `logl_H1` | 70,646 | 19,840 | 9.3e-13 | 1e-9 |
-| `l_remle` | 70,300 | 21,466 | 5.8e-6 | 1e-4 |
-| `l_mle` | 49,396 | 19,962 | 1.0e-5 | 1e-4 |
-| `p_wald` | 117,213 | 29,645 | 6.9e-11 | 1e-4 |
-| `p_lrt` | 95,856 | 15,079 | 3.6e-10 | 1e-4 |
-| `p_score` | 95,510 | 43,454 | 2.8e-11 | 1e-4 |
+| `beta` (relative to `se`) | 94,103 | 67,584 | 3.0e-11 | 1e-5 |
+| `se` | 94,103 | 54,935 | 1.7e-11 | 1e-5 |
+| `logl_H1` | 70,646 | 19,828 | 9.3e-13 | 1e-9 |
+| `l_remle` | 70,300 | 21,454 | 3.3e-6 | 1e-4 |
+| `l_mle` | 49,396 | 19,946 | 1.1e-6 | 1e-4 |
+| `p_wald` | 117,213 | 29,631 | 1.9e-11 | 1e-4 |
+| `p_lrt` | 95,856 | 15,069 | 3.6e-10 | 1e-4 |
+| `p_score` | 95,510 | 43,440 | 2.8e-11 | 1e-4 |
 | every other column, the relationship matrices, the eigendecompositions, the multivariate model, the linear model | | 0 | 0 | 0 |
 
 37 of the 107 cases have an `.assoc.txt` that differs at 17 digits. With GEMMA's six digits
-3 cases differ, and only in lambda: 26 values of `l_mle` and 27 of `l_remle`. No discrete
+3 cases differ, and only in lambda: 18 values of `l_mle` and 15 of `l_remle`. No discrete
 difference: no p-value crosses 5e-8 or 0.05, no row, SNP,
 `nan` or status differs, and no lambda differs by more than the search's tolerance (a
 different optimum would show as a difference of order 1 there). The largest differences of
 lambda are at values near `l_min` (1e-5), where the likelihood is nearly flat in lambda.
 
 Each change alone (`GEMMA_FAST_MODES_OFF`): `lmm_sums` without `lmm_logdet` gives the same
-counts but for `logl_H1` (19,937 numbers differ, largest 9.2e-13) and `p_lrt` (15,179,
+counts but for `logl_H1` (19,925 numbers differ, largest 9.2e-13) and `p_lrt` (15,169,
 largest 4.8e-10); `lmm_logdet` on top of it moves those two columns within the same bounds.
 `kin_sym` changes nothing in the key: every relationship matrix of the key, and the
 eigendecompositions and tests that read them, are the same bytes in both modes.
@@ -193,7 +194,9 @@ Largest relative difference per column (here relative to the value itself, `beta
 | 2,000 people (`tall`, seed 11) | 50,000 | 9 rows: `beta` 1, `p_wald` 1, `p_lrt` 7 | 1.2e-8 | 1.2e-13 | 3.8e-15 | 5.5e-13 | 5.3e-13 | 2.0e-11 | 2.7e-8 | 3.9e-12 |
 | 1,000 people (seed 7) | 20,000 | 1 row: `p_lrt` | | | | | | | | |
 
-(The third cohort was compared at six digits only.) No discrete difference in any of them: the
+(The third cohort was compared at six digits only. The first two were measured before the
+rule of "Where a test is ill-posed"; the third again with it: the same one row, and none of
+its 20,000 SNPs goes GEMMA's route.) No discrete difference in any of them: the
 same rows, no `nan` on one side only, no p-value across 5e-8 or 0.05, no lambda that moved
 by more than the search's tolerance. The largest relative differences of `beta` and `p_lrt`
 are where the value itself is near 0 (`beta`) or the likelihood ratio is near 0 (`p_lrt`
@@ -235,23 +238,126 @@ The relationship matrix needed 36 % to 56 % less CPU time before the new kernels
 the empty columns of the last block (which for 50,000 SNPs is half of the last block).
 `lmm_logdet` is worth about 5 % of the search.
 
-## Where the modes can part
+## Where a test is ill-posed
 
-**A SNP that equals a covariate, with the filters off.** With `-r2 1 -maf 0 -miss 1 -notsnp`
-GEMMA tests a SNP that is a linear combination of the covariates. Its fit is 0/0: the sums
-that should cancel leave a few last bits, and what follows depends on them. In some runs GSL
-meets a function value that is not finite and GEMMA stops with status 130; in others the row
-is written with `nan` or with numbers without meaning. `lmm_sums` forms the same sums in
-another order, so the last bits are others, and the stop can fall on the other side. On 30
-random cohorts of `tests/common/cohort.rs` (23 traits each, `-lmm 1` and `-lmm 4` with the
-covariate file and these filters: 1,380 runs per mode, before the corrections were added)
-both modes ended with status 0 in 1,104, both with 130 in 90, the exact mode alone with 130
-in 84, and the default mode alone with 130 in 102. This is the one discrete difference
-between the modes that is known and is not a correction. It is not in the key (whose cases
-of this kind end the same way in both modes) and it does not occur with `-r2` at its default,
-which filters such a SNP. It is not repaired: neither outcome is right, since the test of such a SNP has no
-answer. `tests/fast.rs` allows either
-status for these cases and holds each mode to itself (the plain path, the threads).
+**What was found.** With `-r2 1 -maf 0 -miss 1 -notsnp` GEMMA tests a SNP that is a linear
+combination of the covariates (a SNP without variation beside the intercept, a SNP that is
+itself a column of the covariate file). Its test is 0/0: sums that should cancel leave a few
+last bits, and what follows hangs on them. In some runs GSL meets a value that is not finite
+and GEMMA stops with status 130; in others the row is written, with `nan`, with numbers
+without meaning, or (PLINK input) with the values of the SNP before. `lmm_sums` forms the
+same sums in another order, so its last bits are others, and until the rule below the two
+modes ended differently on such input. Measured before the rule, on the cohorts of
+`tests/common/cohort.rs` with the seeds 1000 to 1029 (83 people, 700 SNPs, 23 traits each,
+`-lmm 1` and `-lmm 4` with the covariate file and these filters, PLINK and BIMBAM input:
+2,760 runs per mode, the exact mode against the default mode with the corrections off): both
+modes ended with status 0 in 2,084 runs and both with 130 in 220, the exact mode alone with
+130 in 264, the default mode alone with 130 in 192; in all, 919 runs differed in something
+discrete (the status, standard error, a `nan`, a row). An earlier count on 30 other cohorts
+(PLINK input only, 1,380 runs) gave 84 and 102 runs with one mode alone at 130.
+
+An exit status, a warning and whether a table is written are discrete results, and a
+speed-up may not change one. So the speed-up no longer computes such a SNP.
+
+**The rule.** In the tests of one trait every SNP is first computed by the default mode's
+route as a trial, which writes nothing and changes nothing. The trial's result is the SNP's
+only if all of this holds:
+
+1. **Pivots.** `Pab` at a lambda is built by eliminating the covariates, then the SNP, then
+   the phenotype, one after the other. For each of them, what is left of its weighted sum of
+   squares after the ones before it (its pivot, `Pab[a-1][(a,a)]`) is above 1e-8 times that
+   sum itself (`Pab[0][(a,a)]`), and both are finite. This is tested at every lambda at
+   which the tests of the SNP form `Pab`: every point of the grid, every iterate of the
+   searches, the null model's lambda. A SNP, a covariate or a phenotype that is a
+   combination of the ones before it leaves a pivot of the order of 1e-16 of its sum.
+2. **Finite values.** Every value of a likelihood and of a first or second derivative, and
+   every result (`beta`, `se`, the lambdas, `logl_H1`, the p-values) is finite.
+3. **The sign at the grid.** At each of the 11 points of the grid, the first derivative of
+   the likelihood, the difference of two terms, is above 1e-8 times the sum of their
+   absolute values: its sign chooses the intervals that are searched.
+4. **The ends of the range.** Every iterate of Newton's method is inside
+   `l_min (1 + 1e-6)` to `l_max (1 - 1e-6)`: GEMMA's search gives `nan` when an iterate
+   leaves the range.
+5. **Ties.** Where two candidates for the optimum are compared (the roots of two intervals,
+   a root and an end of the range, the two ends), their likelihoods differ by more than
+   1e-11 relative, or their lambdas are within 1e-3 relative of each other.
+6. **Nothing carried, written or stopped.** The trial meets no place where GEMMA warns,
+   stops, or reads or changes what it carries from one SNP to the next: an error of GSL
+   (asked of the state of GSL's handler), a search of Brent's that fails or runs out of
+   steps, a correction that acts.
+
+A SNP whose trial ends at one of these is computed in its turn by GEMMA's own route, the
+code of the exact mode (`Lmm::plink_snp`, `Lmm::bimbam_snp` on GEMMA's table `Uab`, with
+GEMMA's dot products), with the results of the SNP before and the state of GSL's handler as
+they are at that SNP. There the sums have GEMMA's bits, so what hangs on them is GEMMA's:
+the stop, its message, the warning, the `nan`, the row. The corrections act on that route
+as they do with the speed-ups off.
+
+The trial is a function of the SNP's rotated genotypes and of the null model alone, with
+sums in an order the program fixes, so the rule decides alike on the plain path, with any
+number of threads, with the AVX2 and the portable kernels, in a run of its own and as a job
+of `gemma_fast batch` (`tests/fast.rs`, `tests/batch.rs`). The code is `well_posed` and
+`run` of `src/improved/lmm1.rs`; the thresholds are the constants `PIVOT_MIN`, `DEV1_MIN`,
+`EDGE_MIN`, `TIE_MIN` and `TIE_APART` there.
+
+**The evidence.** The exact mode against the default mode with every correction off
+(`GEMMA_FAST_OFF=failed_fit,sqrt_negative,gsl_handler,bed_truncated,last_line,na_cr,lmm_multiple_20000`;
+the corrections change such rows on purpose and have their own tests), numbers written with
+17 digits. Compared: the exit status, standard output and standard error byte for byte,
+whether a table is written, its rows, every field that is not a number, every `nan` and
+infinity, every p-value on its side of 5e-8 and of 0.05, and every number within the bound
+of its column.
+
+| Cohorts | Runs per mode | Both 0 | Both 130 | Exact alone 130 | Default alone 130 | Runs with any difference |
+|---|---:|---:|---:|---:|---:|---:|
+| seeds 1000 to 1029, before the rule | 2,760 | 2,084 | 220 | 264 | 192 | 919 |
+| the same, with the rule | 2,760 | 2,276 | 484 | 0 | 0 | 0 |
+| 120 fresh cohorts (seeds 104833416 to 104833535; 40 to 129 people, 300 to 799 SNPs), with the rule | 11,040 | 9,572 | 1,468 | 0 | 0 | 0 |
+
+In the 120 fresh cohorts 5,801 of the runs that wrote a table have a row with `nan`: the
+ill-posed SNPs are met in most runs, and end alike. `tests/modes.rs`
+(`the_modes_end_alike_where_a_test_is_ill_posed`) repeats this at every run of the tests on
+four cohorts that parted before the rule (seeds 1000, 1001, 1005, 208564395) and on two
+fresh ones, whose seeds it prints (`GEMMA_FAST_PARTING_COHORTS=N` runs N fresh ones,
+`GEMMA_FAST_SEED` sets the first seed). `tests/fast.rs` holds the tests of one trait of its
+random cohort to the same, on the plain path and on four threads, also with Brent's search
+held to one step, where nearly every SNP alternates between the two routes.
+
+**The cost.** A SNP sent GEMMA's route costs what it costs in the exact mode.
+`GEMMA_FAST_TEST_ROUTES=1` (for measurements) counts them:
+
+| Data | Tests of SNPs | By GEMMA's route | Why |
+|---|---:|---:|---|
+| the bundled key, every run of the tests of one trait | 71,338 | 20 | ties: a likelihood that is flat between `l_min` and a root near it (set `wide`) |
+| simulated cohort, 1,000 people, 20,000 SNPs (`make_bench_data.py`, seed 7), `-lmm 4` | 20,000 | 0 | |
+| simulated cohort, 3,000 people, 4,000 SNPs (seed 5), `-lmm 4` | 4,000 | 0 | |
+
+`-lmm 4` on the cohort of 1,000 people, one thread, two runs each on one machine: 4.92 and
+4.61 CPU seconds before the rule, 4.95 and 4.53 with it (the search and the tests: 2.80 and
+2.58 s before, 2.84 and 2.56 s with it); the two tables are the same bytes. The checks of
+the rule are a few comparisons per lambda.
+
+The 20 SNPs of the key that now go GEMMA's route were those with the largest differences of
+lambda between the modes: the largest relative difference of `l_mle` in the key fell from
+1.0e-5 to 1.1e-6, of `l_remle` from 5.8e-6 to 3.3e-6 ("What was measured").
+
+**What it costs where the data are ill-posed throughout.** If the covariates themselves are
+collinear to within 1e-8 (a covariate with a spread of less than a ten-thousandth of its
+mean beside the intercept, say), or the phenotype is fitted by the covariates to that
+precision, every SNP fails the first check and the whole run goes GEMMA's route: GEMMA's
+outcome at the exact mode's speed.
+
+**What remains.** The rule is a set of margins, not a proof. The two routes take the same
+decisions as long as differences of a few last bits do not grow past the margins (1e-8 of a
+pivot, 1e-8 of a derivative, 1e-6 of the range, 1e-11 of a likelihood). Decisions inside
+Brent's and Newton's iterations (which point comes next, whether one more step is taken)
+are not guarded one by one: they end in the same root within the tolerance of the search,
+which is the difference of the last digits that the bounds allow. No run with a discrete
+difference was found after the rule (13,800 runs per mode above, the key, the simulated
+cohorts); none is known. The rule covers the tests of one trait, the only place where a
+speed-up of the default mode forms sums that a test of GEMMA branches on; `kin_sym` changes
+no discrete result by itself, but a relationship matrix that differs in a tenth digit is
+another input to whatever reads it.
 
 ## What the changes do not do
 
@@ -286,9 +392,11 @@ is kept.
   numbers of `GEMMA_FAST_EXACT=1`, every change off gives them too, `GEMMA_FAST_EXACT=0` is
   the default mode, an unknown name in `GEMMA_FAST_OFF` stops with status 2, the list), the
   default mode on the plain path, one thread and four threads with speculation dropped on
-  purpose, and the kernels (the AVX2 form against the portable form, every bit, on random
+  purpose, the two modes on cohorts with a SNP whose test is ill-posed ("Where a test is
+  ill-posed"), and the kernels (the AVX2 form against the portable form, every bit, on random
   input).
 * `tests/fast.rs` compares the fast path with the plain path in both modes on a random
-  cohort at every run; `tests/key.rs` runs the key in the exact mode, three ways.
+  cohort at every run, and the tests of one trait in the default mode without the
+  corrections with the exact mode (status, output, rows, `nan`); `tests/key.rs` runs the key in the exact mode, three ways.
 * `GEMMA_FAST_MODES_OFF=name[,name] cargo test --release --test modes -- --nocapture` measures
   the default mode with some changes off.
