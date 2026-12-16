@@ -22,7 +22,12 @@ through `EigenDecomp_Zeroed` (1.2), and the rule that sets a small `P_yy` to a f
 changed. No release was made after 0.98.5. GEMMA's issues and pull requests, open and
 closed, were searched on 15 and 16 December 2026 through GitHub's search, which returns
 the text of each issue; the comments under an issue could not be read from the session
-that wrote this, and GEMMA's mailing list was not searched.
+that wrote this, and GEMMA's mailing list was not searched. GEMMA's README says that
+development moved to PanGEMMA in December 2024; its source was read at commit `c1a4e32`
+(18 November 2026): the lines of 2.5, 2.8, 3.1, 3.2, 3.4, 5.3, 5.4 and 5.7 are there as in
+GEMMA, and `-loco` with a fileset (4.2, 5.1) stops there with a message. The suggested
+changes of the reports were tried on a build of the tag `v0.98.5` (g++ 13, GSL 2.7.1,
+OpenBLAS 0.3.26), not on the pinned binary.
 
 ## 1. What a result rests on
 
@@ -260,7 +265,11 @@ out (LOCO) by name (requires -a annotation file)`; with a fileset the option is 
 chromosome is left out, and nothing says so (the first kind of the rule). Issue 46 ("Add
 LOCO support for Plink format") was closed in 2020 and pull request 63 says that LOCO is
 implemented for BIMBAM; neither reports that the option is silently without effect
-(searched: `loco plink`, `loco bfile`, `LOCO nyi`).
+(searched: `loco plink`, `loco bfile`, `LOCO nyi`). The maintainers know it: PanGEMMA
+(`c1a4e32`) has the check `LOCO does not work with PLINK (-bfile)` with a comment that
+`-loco` is "ignored without a word" in GEMMA. GEMMA's own default branch still has the
+check commented out (`param.cpp`, line 926). Whether a report to GEMMA is still of use is
+for the maintainer who reads the draft to decide.
 **Default mode:** not corrected. Leaving a chromosome out with a fileset would change which
 SNPs the matrix and the tests use, through code GEMMA does not have: that is a feature to
 add, not a slip to repair, and it is the maintainers' decision.
@@ -344,8 +353,10 @@ negative, and GEMMA's log has `se(pve) in the null model = 0.442274`.
 [key: `lmm4_tiny_n2`; test `sqrt_negative_the_root_of_a_negative_variance_is_nan`]
 **Upstream:** report. A standard error is printed as an ordinary number where its variance
 is negative, without a warning (the first kind of the rule). The fix is one bracket. No
-issue on it was found (searched: `safe_sqrt`, `sqrt negative`; issue 26, of 2016, shows an
-older GEMMA printing `se(pve) =-nan` on such data).
+issue on it was found (searched: `safe_sqrt`, `sqrt`, `negative variance`, `se(pve)`;
+issue 26, of 2016, shows an older GEMMA printing `se(pve) =-nan` on such data). It is met
+often: a null model whose lambda lies at its lower bound (50 people, 400 random SNPs, a
+random trait) prints `se(pve) in the null model = 3.52934` for a `pve` of 3.9e-06.
 **Default mode (`sqrt_negative`).** `safe_sqrt` is what its text means: a number within 0.001
 of zero has the root of its absolute value, and one of -0.001 or less gives `nan`. In the
 key this changes three runs of 137, `lmm4_tiny_n2`, `lmm4_flat_n3` and `lmm4_flat_n3_region1`; in `lmm4_tiny_n2`: `se(pve)` in the log and on standard output
@@ -421,8 +432,16 @@ GEMMA. [runs; the key's `refused_mv1_small_nri0`]
 status 0 and no warning (the first kind of the rule); it was met on public data (the case
 `g6_mv2_mhc`). At `ce5e778` the lines 2608 to 2760 of `mvlmm.cpp` are those of the tag.
 No issue names the cause (searched: `uninitialized`, `valgrind`, `MphNR`, `positive
-definite`, `not reproducible`; the closed issues 45, 58 and 61 are about NaN and a
-singular `V_e` in the multivariate model and may be the same thing seen from outside).
+definite`, `not reproducible`, `matrix is singular`, `lu.c`; the open issues 249 and 252
+show `GSL ERROR: matrix is singular` for the multivariate model and not for one trait,
+and the closed issues 45, 58 and 61 are about NaN and a singular `V_e` there; they may be
+the same thing seen from outside, and none names the cause). An example that needs GEMMA
+alone: 60 people, 300 random SNPs and two correlated random traits (seed 7 of the script
+in the draft of the report) stop with the GSL error, and with `MALLOC_PERTURB_=1` in the
+environment the same command ends with status 0 and a table of `nan`; Valgrind on a build
+of the tag reports the read in `CalcDev` under `MphNR`. In both of these the failure
+shows (a stop, or `nan` in every row); numbers that depend on the heap without a stop were
+seen in the public run above only.
 
 **5.8 The sign of NaN in a run whose results are all NaN.** Two routes are known to give
 such a run with status 0. The first is the multivariate model (`-n` with two traits or
