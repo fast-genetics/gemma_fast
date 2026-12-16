@@ -154,9 +154,26 @@ commands (`changes`, `selftest`, `batch -h`), whose result is their text, end wi
 line (`-gk`, `-lmm`, `-lm`, a run that GEMMA's check stops, a batch) ends with the status
 it has with readers and writes the same files. No run ends with a panic. Before 16 December
 2026 these commands ended with a panic (status 101), which the held-out set and the key
-had not met. What a full disk does to an output file is GEMMA's behaviour and is not
-covered by a test: [AGENTS.md](../AGENTS.md#things-that-go-wrong), "A stream or a disk that
-cannot be written to".
+had not met.
+
+**An output file that cannot be written whole.** GEMMA's behaviour was taken from the pinned
+binary on 16 December 2026 by three routes, on the set `small` of the key, for `-gk 1`,
+`-eigen`, `-lmm 4` from a fileset and from BIMBAM files, `-lm 4` and two traits together:
+the output directory on a file system of 64 kB and of 16 kB that fills during the run (a
+`tmpfs` with a size limit, mounted for this), a limit of 8,192 bytes on the size of a file
+with its signal ignored (`trap '' XFSZ; ulimit -f 16`, where a write beyond the limit fails
+with "File too large" after the part that fits; without the `trap` the program dies of
+SIGXFSZ, which is another thing), and the output file as a link to `/dev/full`. In all of
+them GEMMA ended with status 0, printed nothing about the file, and left it cut where the
+first write failed (65,536, 16,384 and 8,192 bytes; later files empty). The exact mode gave
+the same status, the same standard output and standard error (but for the lines that name
+the program) and the same bytes of every file but the log in each of these runs; before
+that day it printed `error writing file: NAME` where GEMMA prints nothing. The default mode
+stops (`output_truncated`). `tests/modes.rs` holds both modes to this with the limit on the
+size of a file and with `/dev/full`
+(`output_truncated_a_file_that_cannot_be_written_whole_stops_the_run`); the file system
+that fills is not in a test, because mounting one needs rights a test does not have, and no
+case of the key stores GEMMA's output there.
 
 ## The fast path against the plain path
 
@@ -209,7 +226,7 @@ that place only with a switch that shortens the search (`GEMMA_FAST_TEST_BRENT_S
 ## The default mode against the exact mode
 
 The default mode ([IMPROVED_MODE.md](IMPROVED_MODE.md)) forms some sums in another order and
-corrects seven errors of GEMMA; the exact mode is what the key holds. What is checked:
+corrects eight errors of GEMMA; the exact mode is what the key holds. What is checked:
 
 * **The key in both modes** (`tests/modes.rs`): all 137 cases, `.assoc.txt` with 17 digits.
   Everything but `.assoc.txt` and the line of the log that names
@@ -524,6 +541,7 @@ A correction acted when the log of the default mode's run has its line. In the 9
 | `failed_fit` | 4 | 506 rows | `g22_lmm1_own` (12 rows), `g6_lmm4_c` (52), `g6_lmm1_n102` (131), and 11 of the 40 jobs of `g22_batch40` (311) |
 | `sqrt_negative` | 15 | 42 | 10 cases of the tests of one trait and the two batches of `geuv`: `se(pve)` of the null model, the root of a negative variance, is `nan` (traits of which the matrix explains nothing); `g22_mv1_n123_c`, `gb_mv4_n1to4_snps22` and the run that is refused: standard errors of `Vg` and `Ve` |
 | `gsl_handler`, `bed_truncated`, `last_line`, `na_cr`, `lmm_multiple_20000` | 0 | 0 | the inputs of the campaign are well-formed, and no case has a multiple of 20,000 SNPs analysed |
+| `output_truncated` | not run | | added after the campaign; it acts only where a write to an output file fails |
 
 `failed_fit` is the one that matters to a reader of GEMMA's tables: in those 506 rows GEMMA
 writes the `beta` and `se` (or, with `-lmm 4`, the `p_wald`) of the SNP before, beside a
@@ -549,11 +567,14 @@ python3 validation/public/05_tables.py docs/results/public/times.tsv totals     
 that is in its table of times. On the machine of [BENCHMARKS.md](BENCHMARKS.md) the three
 lanes took about two and a half hours on the clock (GEMMA's lane is the longest), the runs
 on four threads about 45 minutes. Last run on 15 and 16 December 2026, with the result
-above. One change to `src/` was made after it (the last before it is the commit
+above. Two changes to `src/` were made after it (the last before them is the commit
 `d8d51f8`), and the campaign was not run again: how the program
 writes to standard error and writes the text of `changes`, `selftest` and `batch -h`
-(`src/out.rs` and the lines that call it; "Streams that cannot be written"). It touches no
-arithmetic and no output file; the bundled key, which compares standard output and standard
+(`src/out.rs` and the lines that call it; "Streams that cannot be written"), and how an
+output file is written (`src/outfile.rs` and the writers that call it: the same bytes
+through one routine that remembers a failed write, and the correction `output_truncated`).
+Neither touches arithmetic; the second touches every output file, and the rule of
+[AGENTS.md](../AGENTS.md) asks for the campaign after it, which is still to be run. The bundled key, which compares standard output and standard
 error of every run in every byte, passed after it; the machine was restarted during it, and the cases not yet in the tables of times
 were run after the restart ([BENCHMARKS.md](BENCHMARKS.md), "What ran at once").
 
@@ -718,17 +739,17 @@ What the first release does not have. None of it is hidden by a number above.
   ("Platforms"). No binary is released for them.
 * **The sign of NaN in the exact mode**, in a multivariate run in which every statistic is
   NaN ("The held-out review", the sweep).
-* **An output file on a full disk.** As in GEMMA, a write that fails after the file was
-  opened does not stop the run, which ends with status 0; the table of `-lmm` is cut short
-  without a message in both programs. No mode changes that, and no test covers it
-  ([AGENTS.md](../AGENTS.md#things-that-go-wrong)).
+* **An output file that cannot be opened** is GEMMA's line on standard output and status 0
+  in both modes; the default mode stops only where a file that was opened could not be
+  written whole (`output_truncated`). A failure that the system reports only when the file
+  is closed is seen by neither mode ([AGENTS.md](../AGENTS.md#things-that-go-wrong)).
 * **The images of the release** are built, and `selftest` is run in each, by the release
   workflow; before the first release no image had been built, so its run is the first
   check of the two recipes. The recipe of the original's container
   (`container/original/`) has not been built: the key was made with the executable run
   directly.
-* **The public campaign after the last change to `src/`**: not run again ("Running the
-  campaign" says which change, and why the key covers it).
+* **The public campaign after the last two changes to `src/`**: not run again ("Running the
+  campaign" says which changes; the bundled key passed after both).
 * **The public campaign in CI.** It needs 30 GB of downloads and hours of GEMMA; it is run
   by hand ("Running the campaign"), not by a workflow.
 * **Gaps of the key that are known:** no case with a truncated or malformed fileset, with

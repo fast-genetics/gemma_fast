@@ -1,8 +1,8 @@
 # Notes on GEMMA 0.98.5
 
 What a result of GEMMA rests on, and the errors and oddities of the original. The exact mode
-(`-exact`) reproduces every one of them. The default mode corrects seven (3.1, 3.2, 3.4, 5.2,
-5.3, 5.4, 5.5; section 7 lists them with their names) and reproduces the rest. Source places
+(`-exact`) reproduces every one of them. The default mode corrects eight (2.8, 3.1, 3.2, 3.4,
+5.2, 5.3, 5.4, 5.5; section 7 lists them with their names) and reproduces the rest. Source places
 are those of the tag `v0.98.5` of https://github.com/genetics-statistics/GEMMA (`src/`). Each
 note says how it is known: **run** (seen in the pinned binary and in gemma_fast's exact mode,
 same output), **key** (a case of the bundled key shows it), **test** (a test of
@@ -112,6 +112,37 @@ zero (SIGFPE), and has no result`), and runs the two that do not, with GEMMA's b
 [runs; the key's eight `refused_pace0_*`, `pace0_eigen_small` and `pace0_lmm4_small_bimbam`;
 test `pace_0_is_refused_wherever_gemma_divides_by_it`]
 **Upstream:** not reported: the value has no meaning, and the death is at once.
+
+**2.8 An output file that cannot be written whole is left cut short, with status 0.** Every
+writer of GEMMA opens its file and tests the stream once, there: `ofstream outfile(...); if
+(!outfile) { cout << "error writing file: " << ... << endl; return; }` (`lmm.cpp`, line 106,
+`LMM::WriteFiles`; the same in `lm.cpp`, line 88, `mvlmm.cpp`, line 122, `param.cpp`, lines
+1822, 1852 and 1893 for the matrices and vectors, and `gemma.cpp`, line 3141, for the log).
+After that the stream is written to and closed (`outfile.close(); outfile.clear();`) and
+never tested again. A write that fails (a full disk, a quota, a limit on the size of a
+file) sets the stream's error state, every later `<<` does nothing, and the run ends with
+status 0 and without a word: the file holds what fitted. With the output directory on a
+file system of 16 kB, `-lmm 4` on the set `small` (346 rows, 45,722 bytes) left a table of
+16,384 bytes and an empty log; `-gk 1` on 64 kB left 65,536 of the matrix's 332,353 bytes;
+`-eigen` left the eigenvectors cut and the file of eigenvalues, written after them, empty.
+The same was seen with a limit on the size of a file (`ulimit -f` with SIGXFSZ ignored) and
+with the output file as a link to `/dev/full`. Only a file that cannot be opened gives the
+line `error writing file:`, and then too the status is 0. [runs of 16 December 2026; test
+`output_truncated_a_file_that_cannot_be_written_whole_stops_the_run`]
+**Upstream:** report. A table of results that lacks its last rows, or a matrix that lacks
+its last rows, beside status 0 and no warning (a wrong selection, the first kind of the
+rule); a full disk or a quota is met in ordinary use. No issue on it was found (searched:
+`disk full`, `no space left`, `truncated output`, `incomplete output`, `ofstream`,
+`truncated`).
+**Default mode (`output_truncated`).** A write that fails is remembered. When the file is
+closed, the part that was written is removed (if it is a regular file) and the run stops
+with status 2: `gemma_fast: output_truncated: FILE could not be written whole (No space
+left on device (os error 28)); the part that was written is removed. ...`. Files written
+whole before it stay; the log, which is written last, is not written. In `gemma_fast
+batch` the job is an `error` with this message and the other jobs go on. A file that cannot
+be opened is left to GEMMA's own line and status in both modes. An error that the system
+reports only when the file is closed is not seen: neither GEMMA's stream nor this
+program's is asked for it.
 
 ## 3. Reading the input
 
@@ -405,7 +436,7 @@ original does. [key, for the lines that are compared]
 
 ## 7. What the default mode corrects
 
-Seven errors, each a named change of `src/changes.rs` that `gemma_fast changes` lists as a
+Eight errors, each a named change of `src/changes.rs` that `gemma_fast changes` lists as a
 correction, `GEMMA_FAST_OFF=<name>` switches off alone and `-exact` switches off with all
 the others. A run in which a correction changed what is written has the line `## gemma_fast
 <name> = <text>` in its log and `gemma_fast: <name>: <text>` on standard error; a run in
@@ -421,9 +452,12 @@ which none did has neither, and is the exact mode's but for the speed-ups
 | `last_line` | 3.4 | the last line of a genotype file is read without its newline | 0 |
 | `na_cr` | 3.2 | a carriage return is not part of the last field of a line | 0 |
 | `lmm_multiple_20000` | 5.2 | the empty last block of the mixed model on BIMBAM files is skipped | 0 |
+| `output_truncated` | 2.8 | an output file that could not be written whole stops the run, status 2, and its part is removed | 0 |
 
 The key is synthetic and was written to be read by GEMMA without trouble, so these counts
-say little about real data; no public data have been run yet.
+say little about real data. On the public campaign `failed_fit` acted in 4 of 99 command
+lines (506 rows) and `sqrt_negative` in 15; the others in none
+([VALIDATION.md](VALIDATION.md#the-corrections-on-public-data)).
 
 Not corrected: `-loco` with a fileset (4.2, 5.1), the `NA` prefix of `BimbamKin` (3.3), and
 everything that gemma_fast refuses with status 2 (2.3, 2.6, 2.7, 3.6, 5.6, 5.7), which stays refused

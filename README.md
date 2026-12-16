@@ -23,7 +23,7 @@ with its Haswell kernels on one thread, LAPACK, GSL 2.6, glibc 2.31), so in the 
 (`-exact`) the files are the same bytes. It holds the exact port, a fast
 path beside it (threads over the SNPs, and less work in the tests of one trait), which writes
 the same bytes, and a default mode that forms some sums of the tests of one trait in another
-order (the last digits can differ; [the default mode](#default-mode)) and corrects seven
+order (the last digits can differ; [the default mode](#default-mode)) and corrects eight
 errors of GEMMA ([errors that are fixed](#errors-that-are-fixed)). The
 exact mode was compared with GEMMA on public data (GEMMA's example of 1,940 mice, and 449
 people with up to 6.7 million SNPs): every one of the 679 outputs of the 96 command lines
@@ -133,7 +133,7 @@ stored output: `./examples/run.sh`.
 There are two modes. The default one reaches GEMMA's answer by faster routes: GEMMA's method,
 with some sums formed in another order, so that the last digits of some numbers of
 `.assoc.txt` can differ from GEMMA's (in the bundled key by at most 1e-5 relative in lambda,
-far less in the statistics; see [the default mode](#default-mode)). It also corrects seven errors of
+far less in the statistics; see [the default mode](#default-mode)). It also corrects eight errors of
 GEMMA, each under a name of its own; when one of them changed the result of a run, the log
 and a line on standard error that starts with `gemma_fast: <name>:` say so
 ([Errors of GEMMA that are fixed here](#errors-that-are-fixed)). `-exact` on the command line, or `GEMMA_FAST_EXACT=1`, gives
@@ -176,13 +176,14 @@ repository and cannot be repeated from it. Everything is in
 <details>
 <summary><b>Errors of GEMMA that are fixed here</b></summary>
 
-The default mode corrects seven errors of GEMMA 0.98.5. Each has a name, is listed by
+The default mode corrects eight errors of GEMMA 0.98.5. Each has a name, is listed by
 `gemma_fast changes` as a correction, and can be switched off alone
 (`GEMMA_FAST_OFF=name[,name]`); `-exact` switches all of them off. When a correction changed
 what a run wrote, the log has a line `## gemma_fast <name> = ...` and standard error a line
 `gemma_fast: <name>: ...`, with a count where there is one. "How often" below is the bundled key (137 runs on
 synthetic data); on the 99 command lines of the public campaign `failed_fit` acted in 4
-(506 rows), `sqrt_negative` in 15 and the other five in none
+(506 rows), `sqrt_negative` in 15 and five others in none (`output_truncated` was added
+after that run; it acts only where a write fails)
 ([docs/VALIDATION.md](docs/VALIDATION.md#the-corrections-on-public-data)). The
 long form of each, with the place in GEMMA's source, is in
 [docs/GEMMA_NOTES.md](docs/GEMMA_NOTES.md).
@@ -236,6 +237,14 @@ product fails, and the run stops with status 130 and no table of results. gemma_
 the empty block and writes the table (with no SNP: its header, as GEMMA does with PLINK
 files). In the key: 0 of 137 runs (the key has no such run, because GEMMA writes nothing
 there).
+
+**`output_truncated`: an output file that could not be written whole.** GEMMA tests an
+output file when it opens it and never after. On a full disk, over a quota or at a limit on
+the size of a file, the matrix, the eigenvectors, the table of results or the log is cut
+where the first write failed, nothing is printed, and the run ends with status 0. gemma_fast
+removes the part that was written and stops with status 2 and the name of the file; in a
+batch the job is an error. In the key: 0 of 137 runs (no run of the key has a full disk; the
+test makes one with a limit on the size of a file and with `/dev/full`).
 
 Not corrected, and the same in both modes: with PLINK files `-loco` leaves no chromosome
 out, neither in the relationship matrix nor in the tests. Correcting it would change which

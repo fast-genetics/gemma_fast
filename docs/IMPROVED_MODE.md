@@ -9,7 +9,7 @@ gemma_fast has two modes.
   from GEMMA's. No test, count, filter, row, `nan`, exit status or chosen optimum differs
   for that reason: where such an outcome hangs on the last bits of GEMMA's sums, the default
   mode computes that SNP by GEMMA's own route ("Where a test is ill-posed"). The default
-  mode also corrects seven errors of GEMMA ("The corrections").
+  mode also corrects eight errors of GEMMA ("The corrections").
 * **The exact mode** is GEMMA 0.98.5's bytes, as before: `-exact` anywhere on the command
   line (not an option of GEMMA 0.98.5, which answers it with "unrecognized option"), or the
   environment variable `GEMMA_FAST_EXACT=1` (set, and neither empty nor `0`) for scripts
@@ -20,7 +20,7 @@ turns some off (a name that is not a change stops the program with status 2). Th
 run in the default mode has one more line, after the lines on the build:
 
 ```
-## gemma_fast mode  = default, GEMMA's method by faster routes and with corrections (changes on: lmm_sums, lmm_logdet, failed_fit, sqrt_negative, gsl_handler, bed_truncated, last_line, na_cr, lmm_multiple_20000; -exact or GEMMA_FAST_EXACT=1 gives GEMMA's numbers)
+## gemma_fast mode  = default, GEMMA's method by faster routes and with corrections (changes on: lmm_sums, lmm_logdet, failed_fit, sqrt_negative, gsl_handler, bed_truncated, last_line, na_cr, lmm_multiple_20000, output_truncated; -exact or GEMMA_FAST_EXACT=1 gives GEMMA's numbers)
 ```
 
 (The line names every change that is on, the corrections too.) Every other line of the log,
@@ -132,7 +132,7 @@ call on random matrices, every bit, and the key holds every matrix three ways.
 
 ## The corrections
 
-Seven changes of the default mode are not speed-ups: each puts right an error of GEMMA, at
+Eight changes of the default mode are not speed-ups: each puts right an error of GEMMA, at
 the one place where GEMMA slips, and leaves every run in which the error does not occur as
 it was. `gemma_fast changes` marks them as corrections. Each is described in
 [GEMMA_NOTES.md](GEMMA_NOTES.md) under the number given, with GEMMA's source lines, an
@@ -147,18 +147,19 @@ example and the test that shows it.
 | `last_line` (3.4) | the last SNP of a BIMBAM genotype file without a final newline is left out | it is read | 0 |
 | `na_cr` (3.2) | a carriage return stays in the last field of a line: `NA` there is the genotype 0, a name another name | the line is read without it | 0 |
 | `lmm_multiple_20000` (5.2) | the mixed model on BIMBAM files stops when the number of analysed SNPs is a multiple of 20,000, or 0 (no SNP is left to test after the filters or of a `-snps` list) | the empty last block is skipped and the table is written; with no SNP it is the header alone, as GEMMA writes it from a fileset | 0 |
+| `output_truncated` (2.8) | an output file that cannot be written whole (a full disk, a quota) is left cut short where the first write failed, without a word, and the run ends with status 0 | the part that was written is removed and the run stops with status 2 and the name of the file | 0 |
 
 A run in which a correction changed what is written has one line per correction in its log
 (`## gemma_fast <name> = <text>`, after the line of the mode) and on standard error
 (`gemma_fast: <name>: <text>`), with a count where there is one. A run that a correction
-stops has the line on standard error (`bed_truncated`: no log, as for every stop with status
-2; `gsl_handler`: after GSL's message). In `gemma_fast batch` the lines are in the log of the
+stops has the line on standard error (`bed_truncated` and `output_truncated`: no log, as for
+every stop with status 2; `gsl_handler`: after GSL's message). In `gemma_fast batch` the lines are in the log of the
 job; a job that stops has no log, and its message in the table of jobs is GEMMA's (or the
-`bed_truncated` line).
+`bed_truncated` or `output_truncated` line).
 
 The counts are those of `tests/modes.rs` on the key, which is synthetic and holds no file
-with Windows line ends, no cut `.bed` file and no BIMBAM run of 20,000 SNPs (GEMMA writes
-nothing there, so there was nothing to store). They say that the corrections leave ordinary
+with Windows line ends, no cut `.bed` file, no run on a full disk and no BIMBAM run of
+20,000 SNPs (GEMMA writes nothing there, so there was nothing to store). They say that the corrections leave ordinary
 runs alone, not how often real data meet them. The public campaign does: there
 `failed_fit` and `sqrt_negative` acted, the others did not
 ([VALIDATION.md](VALIDATION.md#the-corrections-on-public-data)).
@@ -433,7 +434,7 @@ of `gemma_fast batch` (`tests/fast.rs`, `tests/batch.rs`). The code is `well_pos
 reckoning of item 9 to the library's steps and show that it sees an ill-conditioned one.
 
 **The evidence.** The exact mode against the default mode with every correction off
-(`GEMMA_FAST_OFF=failed_fit,sqrt_negative,gsl_handler,bed_truncated,last_line,na_cr,lmm_multiple_20000`;
+(`GEMMA_FAST_OFF=failed_fit,sqrt_negative,gsl_handler,bed_truncated,last_line,na_cr,lmm_multiple_20000,output_truncated`;
 the corrections change such rows on purpose and have their own tests), numbers written with
 17 digits. Compared: the exit status, standard output and standard error byte for byte,
 whether a table is written, its rows, every field that is not a number, every `nan` and

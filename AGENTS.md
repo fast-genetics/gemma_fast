@@ -3,7 +3,7 @@
 gemma_fast computes what GEMMA 0.98.5 computes for an association study with a linear mixed
 model (the relationship matrix, its eigendecomposition, the mixed model for one trait and for
 several traits together, the linear model) and writes GEMMA's files, byte for byte with
-`-exact` (by default some last digits can differ and seven errors of GEMMA are corrected, see
+`-exact` (by default some last digits can differ and eight errors of GEMMA are corrected, see
 "The two modes"). Part 1
 is how to use it, part 2 how to work on this repository.
 
@@ -145,7 +145,7 @@ by the release workflow, which runs `selftest` in each.
   (the relationship matrix of `-gk`, `-eigen`, several traits, `-lm`, standard output,
   standard error, the exit status) is GEMMA's bytes unless a correction acted. The log has one more line, `## gemma_fast mode
   = default, ...`.
-* **The default mode corrects seven errors of GEMMA**, each under a name: `failed_fit` (a SNP
+* **The default mode corrects eight errors of GEMMA**, each under a name: `failed_fit` (a SNP
   whose fit failed has `nan`, not the previous SNP's `beta`, `se` or `p_wald`),
   `sqrt_negative` (the root of a negative variance is `nan`), `gsl_handler` (an error of GSL
   stops the run also after a search ran out of steps), `bed_truncated` (a `.bed` file of the
@@ -153,7 +153,10 @@ by the release workflow, which runs `selftest` in each.
   without its newline is read), `na_cr` (a carriage return is not part of a line's last
   field), `lmm_multiple_20000` (the mixed model on BIMBAM files no longer stops at a
   multiple of 20,000 SNPs; this includes 0: where no SNP is left to test, GEMMA stops with
-  status 130 and no table, and the default mode writes a table with its header and no row). When one of them changed what a run writes, the log has a line
+  status 130 and no table, and the default mode writes a table with its header and no row),
+  `output_truncated` (an output file that could not be written whole, on a full disk or over a
+  quota, stops the run with status 2; GEMMA leaves the file cut short and ends with status
+  0). When one of them changed what a run writes, the log has a line
   `## gemma_fast <name> = <text>` and standard error a line `gemma_fast: <name>: <text>`,
   with a count where there is one; a run without such a line is GEMMA's but for the last
   digits above. Tell the user when a run has such a line. In the bundled key three runs of 137
@@ -322,7 +325,8 @@ command of GEMMA.
   or test of a SNP whose first `V_g` or `V_e` is not positive definite, and the
   multivariate null model with `-nri 0` or a value read as 0, see "Things that go wrong"), or, in
   the default mode, the `.bed` file has not the size or the first
-  three bytes of these `.bim` and `.fam` files (`gemma_fast: bed_truncated: ...`).
+  three bytes of these `.bim` and `.fam` files (`gemma_fast: bed_truncated: ...`), or an
+  output file could not be written whole (`gemma_fast: output_truncated: ...`).
 * A run that stops may leave no log and no output file; a file of an earlier run under the
   same prefix is not removed.
 
@@ -410,12 +414,22 @@ in GEMMA's source.
   GEMMA's command line whose standard output or standard error cannot be written goes on
   without it and writes its files, with its usual status; GEMMA does the same with a full
   disk under a stream, and dies of SIGPIPE (a shell reports 141) when the reader of its
-  standard output has gone. **An output file on a full disk** is GEMMA's behaviour in both
-  modes, and it is not safe: the run ends with status 0. For the matrix, `-eigen`, `-lm`
-  and the log gemma_fast prints `error writing file: NAME` (or `error writing log file:
-  NAME`) on standard output, where GEMMA prints nothing; the table of `-lmm` is cut short
-  without a word in both programs. Check the free space before a large run, and the rows
-  of `.assoc.txt` against the number of analysed SNPs that standard output reports.
+  standard output has gone.
+* **An output file that cannot be written whole** (a full disk, a quota, a limit on the
+  size of a file). GEMMA and `-exact`: GEMMA tests an output file only when it opens it. A
+  write that fails later is not noticed: the file (the matrix, the eigenvectors, the table
+  of results, the log) holds what fitted, cut where the first write failed, nothing is
+  printed, and the run ends with status 0; the files after it are empty or missing their
+  end. Default mode (`output_truncated`): the run stops at the first file that could not be
+  written whole, with status 2 and `gemma_fast: output_truncated: FILE could not be written
+  whole (the system's reason); the part that was written is removed. ...`; the files
+  written before it stay, and no log is written. In `batch` such a job is an `error` with
+  this message and has no files, and the other jobs go on. A file that cannot be opened at
+  all (a directory that does not allow it) is GEMMA's line `error writing file: NAME` on
+  standard output and status 0, in both modes. With `-exact`, check the free space before a
+  large run, and the rows of `.assoc.txt` against the number of analysed SNPs that standard
+  output reports. What the system reports only when the file is closed (some network file
+  systems) is not seen by either mode.
 * **An option that needs a value and has none** (the last word, or followed by a word that
   starts with `-`) is skipped without a message. `-maf` after `-notsnp` is ignored.
   `-ksnps` is in GEMMA's help and is not an option.
@@ -476,6 +490,7 @@ in GEMMA's source.
 cargo test --release            # the bundled answer key (tests/key): 137 runs, every byte, three ways; with the other tests about eight minutes on four cores
 cargo test --release --test batch   # gemma_fast batch against the run of each trait, in four ways
 cargo test --release --test streams # closed pipes and a full disk under the streams: a message and a status, never a panic
+cargo test --release --test modes output_truncated   # an output file that cannot be written whole, in both modes
 GEMMA_FAST_ONLY=lmm4_ cargo test --release --test key     # compare only the cases whose name starts so (all are still run)
 GEMMA_FAST_SEED=5 cargo test --release --test fast        # the fast path against the plain path on one random cohort again
 ./examples/run.sh               # the example, compared with GEMMA's stored output
@@ -529,6 +544,7 @@ GEMMA runs on past its failed check: other output, another status.
 | `src/mathfunc.rs`, `src/types.rs` | `mathfunc.cpp`; a matrix as GSL holds one |
 | `src/debug.rs` | `debug.cpp`: what happens when a check fails (the statuses 130 and 2) |
 | `src/out.rs`, `src/fmt.rs` | `std::cout` with its buffer and format state; `%e`, `%f`, `%g` |
+| `src/outfile.rs` | an output file as GEMMA's `ofstream` writes one (tested when it is opened, never after: what a failed write leaves), and the stop of the correction `output_truncated` |
 | `src/help/` | GEMMA's help texts and licence text, as its binary prints them |
 | `src/selftest.rs` | `selftest`: nine cases of the key compiled into the program |
 | `tests/key.rs`, `tests/key/` | the answer key and its comparison, on the plain path, one thread and four; `tests/selftest.rs` |
@@ -635,7 +651,7 @@ From [fast_core](https://github.com/fast-genetics/fast_core), pinned by tag in `
   71,378 in the key, nearly all in the set `wide`).
 * **A correction** of an error of GEMMA is a named entry of `CHANGES` too, whose text starts
   with `correction. ` (a speed-up's with `speed-up. `) and whose name is in `CORRECTIONS`;
-  seven exist. It is checked with `changes::on(name)` at the one place where GEMMA slips,
+  eight exist. It is checked with `changes::on(name)` at the one place where GEMMA slips,
   and it acts in the default mode only: the exact mode does not change by a byte. When it
   changes what a run writes it calls `changes::note(name, count)`, which gives the line of
   the log and of standard error (the text is in `changes::note_lines`); it does not call it
