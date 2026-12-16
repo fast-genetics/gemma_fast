@@ -578,7 +578,10 @@ mode and of the default mode on one thread were run again with the binary of com
 the benchmark and the tables of times were not replaced), and `04_compare.py` gave the
 result above: 679 of 679 outputs of the exact mode identical to GEMMA's, no discrete
 difference between the modes that a correction does not explain, the same counts of the
-corrections (`output_truncated`: 0). The lane on four threads and the lane of the routes
+corrections (`output_truncated`: 0). After the pin of fast_core was raised to 0.27.0 and the
+eigendecomposition moved to `dsyevr_lower_v2` (the same day), the same two lanes were run
+once more with that build, with the same result in every count, and the sweep of odd
+values below was run again. The lane on four threads and the lane of the routes
 were not run again. The bundled key, which compares standard output and standard
 error of every run in every byte, passed after it; the machine was restarted during it, and the cases not yet in the tables of times
 were run after the restart ([BENCHMARKS.md](BENCHMARKS.md), "What ran at once").
