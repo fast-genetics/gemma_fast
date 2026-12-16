@@ -180,10 +180,14 @@ fn many_traits(seed: u64, tag: &str) {
 fn every_job_writes_what_its_run_writes_on_the_bundled_data() {
     let work = work_dir("key");
     let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/key/data");
+    // a link where the system has them, else a copy (as tests/key.rs does)
     #[cfg(unix)]
     std::os::unix::fs::symlink(&data, work.join("data")).unwrap();
     #[cfg(not(unix))]
-    { let _ = data; return; }
+    {
+        std::fs::create_dir_all(work.join("data")).unwrap();
+        for e in std::fs::read_dir(&data).unwrap() { let e = e.unwrap(); std::fs::copy(e.path(), work.join("data").join(e.file_name())).unwrap(); }
+    }
     for (name, args) in [("ks", "-bfile data/small -gk 1"), ("kt", "-bfile data/tall -gk 1"), ("es", "-bfile data/small -k out/ks.cXX.txt -eigen")] {
         let o = command(&work, &[]).args(args.split_whitespace()).args(["-outdir", "out", "-o", name]).output().unwrap();
         assert_eq!(o.status.code(), Some(0), "{args}");
