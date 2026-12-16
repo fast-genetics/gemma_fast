@@ -156,21 +156,25 @@ pub fn stop_notes_to_stderr() {
 
 /// `gemma_fast changes`: the list.
 pub fn print_list() {
-    println!("The changes of the default mode of gemma_fast, in two kinds. A speed-up reaches GEMMA's");
-    println!("answer by another route: the last digits can differ, no test, count or chosen value does.");
-    println!("A correction (marked so) puts right an error of GEMMA; a run in which one acted says so in");
-    println!("its log and on standard error. -exact (or GEMMA_FAST_EXACT=1) turns them all off;");
-    println!("GEMMA_FAST_OFF=name[,name] turns some off.");
-    println!();
+    let mut t = String::new();
+    t.push_str("The changes of the default mode of gemma_fast, in two kinds. A speed-up reaches GEMMA's\n");
+    t.push_str("answer by another route: the last digits can differ, no test, count or chosen value does.\n");
+    t.push_str("A correction (marked so) puts right an error of GEMMA; a run in which one acted says so in\n");
+    t.push_str("its log and on standard error. -exact (or GEMMA_FAST_EXACT=1) turns them all off;\n");
+    t.push_str("GEMMA_FAST_OFF=name[,name] turns some off.\n");
+    t.push('\n');
     for (name, what) in CHANGES {
-        println!("{name}");
+        t.push_str(name);
+        t.push('\n');
         // wrap the description at about 90 columns
         let mut line = String::from("   ");
         for w in what.split(' ') {
-            if line.len() + w.len() > 92 { println!("{line}"); line = String::from("   "); }
+            if line.len() + w.len() > 92 { t.push_str(&line); t.push('\n'); line = String::from("   "); }
             line.push(' ');
             line.push_str(w);
         }
-        println!("{line}");
+        t.push_str(&line);
+        t.push('\n');
     }
+    crate::out::own(&t);
 }

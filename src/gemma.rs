@@ -203,6 +203,7 @@ pub fn run(argv: &[String]) -> i32 {
 
     // `ifstream check_dir(path_out); if (!check_dir) mkdir(path_out, S_IRWXU | S_IRGRP | S_IROTH);`
     if std::fs::File::open(&par.path_out).is_err() {
+        #[cfg_attr(not(unix), allow(unused_mut))]
         let mut d = std::fs::DirBuilder::new();
         #[cfg(unix)]
         { use std::os::unix::fs::DirBuilderExt; d.mode(0o744); }

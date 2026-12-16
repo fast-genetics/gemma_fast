@@ -73,8 +73,8 @@ struct JobRow {
 }
 
 fn usage_error(msg: &str) -> i32 {
-    eprintln!("gemma_fast batch: {msg}");
-    eprint!("{USAGE}");
+    out::err_line(&format!("gemma_fast batch: {msg}"));
+    out::err_text(USAGE);
     2
 }
 
@@ -165,6 +165,7 @@ fn read_job(argv: &[String], pass: &mut GenoPass) -> Result<Param, i32> {
     let mut par = Param::new();
     assign(argv, &mut par);
     if std::fs::File::open(&par.path_out).is_err() {
+        #[cfg_attr(not(unix), allow(unused_mut))]
         let mut d = std::fs::DirBuilder::new();
         #[cfg(unix)]
         { use std::os::unix::fs::DirBuilderExt; d.mode(0o744); }
@@ -343,7 +344,7 @@ pub fn main(argv: &[String]) -> i32 {
             }
         };
         let r = match a {
-            "-h" | "--help" => { print!("{USAGE}"); return 0; }
+            "-h" | "--help" => { out::own(USAGE); return 0; }
             "--traits" => take("--traits", &mut traits),
             "--jobs" => take("--jobs", &mut jobs_file),
             "-o" => take("-o", &mut prefix),
@@ -390,7 +391,7 @@ pub fn main(argv: &[String]) -> i32 {
     let probed = guarded(|| { assign(&probe_argv, &mut probe); Ok(()) });
     if let Err(e) = probed {
         out::capture(false);
-        eprintln!("{}", e.message);
+        out::err_line(&e.message);
         return if e.status == 0 { 2 } else { e.status };
     }
     if ![1, 2, 3, 4, 9].contains(&probe.a_mode) {
@@ -399,7 +400,7 @@ pub fn main(argv: &[String]) -> i32 {
     }
     let path_out = probe.path_out.clone();
     let quiet = debug::is_quiet_mode();
-    let progress = |s: &str| if !quiet { eprintln!("gemma_fast batch: {s}"); };
+    let progress = |s: &str| if !quiet { out::err_line(&format!("gemma_fast batch: {s}")); };
 
     let t_all = Instant::now();
     let mut rows: Vec<JobRow> = jobs.iter().map(|(id, c)| JobRow { id: id.clone(), column: c.clone(), group: 0, group_size: 0, ni_test: 0, n_cvt: 0, ns_test: 0, end: None, warnings: 0 }).collect();
@@ -635,10 +636,10 @@ fn finish(rows: &[JobRow], path_out: &str, prefix: &str, quiet: bool, t_all: Ins
     }
     let table = format!("{}/{}.jobs.tsv", path_out, prefix);
     if std::fs::write(&table, t).is_err() {
-        eprintln!("gemma_fast batch: cannot write {table}");
+        out::err_line(&format!("gemma_fast batch: cannot write {table}"));
         return 2;
     }
-    if !quiet { eprintln!("gemma_fast batch: {} jobs, {} ended with an error; {} ({:.1} s)", rows.len(), failed, table, t_all.elapsed().as_secs_f64()); }
+    if !quiet { out::err_line(&format!("gemma_fast batch: {} jobs, {} ended with an error; {} ({:.1} s)", rows.len(), failed, table, t_all.elapsed().as_secs_f64())); }
     if failed > 0 { 1 } else { 0 }
 }
 

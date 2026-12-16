@@ -982,7 +982,7 @@ pub(crate) fn run(lmm: &Lmm, l: usize, eval: &[f64], utw: &Mat, uty: &[f64], col
     }
     if count_routes() {
         let why: Vec<String> = REASONS.iter().zip(n_gemma).filter(|x| x.1 > 0).map(|(r, n)| format!("{n} {r}")).collect();
-        eprintln!("gemma_fast routes: {l} SNPs, {} by GEMMA's route ({})", n_gemma.iter().sum::<usize>(), why.join(", "));
+        crate::out::err_line(&format!("gemma_fast routes: {l} SNPs, {} by GEMMA's route ({})", n_gemma.iter().sum::<usize>(), why.join(", ")));
     }
     out
 }

@@ -7,8 +7,8 @@ fn main() {
     if argv.len() == 2 && argv[1] == "selftest" {
         let exe = std::env::current_exe().unwrap_or_else(|_| std::path::PathBuf::from(&argv[0]));
         match gemma_fast::selftest::run(&exe) {
-            Ok(line) => { println!("{line}"); std::process::exit(0); }
-            Err(lines) => { println!("{lines}"); std::process::exit(1); }
+            Ok(line) => { gemma_fast::out::own(&format!("{line}\n")); std::process::exit(0); }
+            Err(lines) => { gemma_fast::out::own(&format!("{lines}\n")); std::process::exit(1); }
         }
     }
     // not GEMMA's: the list of the changes of the default mode (src/changes.rs)
@@ -17,12 +17,12 @@ fn main() {
         std::process::exit(0);
     }
     if let Err(n) = gemma_fast::changes::off_setting() {
-        eprintln!("gemma_fast: GEMMA_FAST_OFF names '{n}', which is not a change of the default mode (gemma_fast changes lists them)");
+        gemma_fast::out::err_line(&format!("gemma_fast: GEMMA_FAST_OFF names '{n}', which is not a change of the default mode (gemma_fast changes lists them)"));
         std::process::exit(2);
     }
     // not GEMMA's: the switches of the fast path are environment variables (src/par.rs)
     if let Err(v) = gemma_fast::par::threads_setting() {
-        eprintln!("gemma_fast: GEMMA_FAST_THREADS must be a whole number of at least 1, and is '{v}'");
+        gemma_fast::out::err_line(&format!("gemma_fast: GEMMA_FAST_THREADS must be a whole number of at least 1, and is '{v}'"));
         std::process::exit(2);
     }
     // not GEMMA's: `gemma_fast batch ...`, many phenotype columns in one run (src/batch.rs)
