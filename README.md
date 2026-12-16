@@ -1,16 +1,16 @@
 <h1 align="center">gemma_fast</h1>
 
-<p align="center"><b>Mixed-model association tests, the relationship matrix and its eigendecomposition.<br>GEMMA 0.98.5's output files, byte for byte with <code>-exact</code>, to the last digits by default. Not released. On public data, 4.2 times less CPU time than GEMMA on one thread; the tests of several traits need more than GEMMA's.</b></p>
+<p align="center"><b>Mixed-model association tests, the relationship matrix and its eigendecomposition.<br>GEMMA 0.98.5's output files, byte for byte with <code>-exact</code>, to the last digits by default. Not released. On public data, 4.3 times less CPU time than GEMMA on one thread; the tests of several traits need more than GEMMA's.</b></p>
 
 <p align="center">
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-GPL--3.0-2a78d6"></a>
   <a href="#install"><img alt="platform" src="https://img.shields.io/badge/platform-Linux%20x86--64%20tested-59636e"></a>
-  <a href="docs/VALIDATION.md"><img alt="validated" src="https://img.shields.io/badge/bundled%20key-109%20runs%20identical-1baf7a"></a>
+  <a href="docs/VALIDATION.md"><img alt="validated" src="https://img.shields.io/badge/bundled%20key-137%20runs%20as%20GEMMA-1baf7a"></a>
 </p>
 
-| 4.2 times less CPU time | 0 of 682 | 1 file |
+| 4.3 times less CPU time | 0 of 679 | 1 file |
 |:---:|:---:|:---:|
-| than GEMMA on one thread over 97 command lines on public data, one run each (2.4 times with `-exact`); the tests of several traits need 1.09 to 1.15 times GEMMA's | outputs of the public campaign differ from GEMMA 0.98.5 with `-exact`; 0 of 109 bundled runs | no dependencies; tested on Linux x86-64 only |
+| than GEMMA on one thread over 96 command lines on public data, one run each (2.5 times with `-exact`); the tests of several traits need 1.09 to 1.21 times GEMMA's | outputs of the public campaign differ from GEMMA 0.98.5 with `-exact`; 0 of 137 bundled runs | no dependencies; tested on Linux x86-64 only |
 
 **State: version 0.0.0, nothing released.** gemma_fast is a rewrite in Rust of the parts of
 [GEMMA](https://github.com/genetics-statistics/GEMMA) 0.98.5 that most analyses use: the
@@ -25,10 +25,11 @@ the same bytes, and a default mode that forms some sums of the tests of one trai
 order (the last digits can differ; [the default mode](#default-mode)) and corrects seven
 errors of GEMMA ([errors that are fixed](#errors-that-are-fixed)). The
 exact mode was compared with GEMMA on public data (GEMMA's example of 1,940 mice, and 449
-people with up to 6.7 million SNPs): every one of the 682 outputs of the 97 command lines
-that GEMMA ran is GEMMA's bytes ([docs/VALIDATION.md](docs/VALIDATION.md#the-public-campaign)),
+people with up to 6.7 million SNPs): every one of the 679 outputs of the 96 command lines
+that GEMMA ran and gemma_fast does not refuse is GEMMA's bytes ([docs/VALIDATION.md](docs/VALIDATION.md#the-public-campaign)),
 and the same runs are the benchmark ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)). The other
-steps that make a port worth using are not done: no review by an independent agent, no
+steps that make a port worth using are not done: no review by an independent agent that
+passes (the first one failed; its findings are repaired), no
 repeated runs or charts of the benchmark, no run on another platform. **Until they are, use
 GEMMA itself for results you will publish.**
 
@@ -42,17 +43,17 @@ the clock on four:
 
 | | Cases | GEMMA | `-exact` | default | default, four threads, on the clock |
 |---|---:|---:|---:|---:|---:|
-| The whole campaign | 97 | 8,087 | 3,336 | 1,922 | 1,037 (GEMMA: 8,576) |
-| 449 people, `-lmm` with one trait | 18 | 2,706 | 991 | 466 | 286 |
-| 449 people, 40 and 20 traits in a `batch` | 2 | 4,096 | 1,257 | 489 | 293 |
-| 449 people, `-lmm` with several traits | 5 | 397 | 432 | 431 | 134 |
-| 449 people, `-gk` | 8 | 178 | 150 | 127 | 78 |
-| 449 people, `-lm` | 8 | 119 | 82 | 80 | 52 |
-| 1,940 mice, `-lmm` with one trait | 23 | 234 | 144 | 82 | 61 |
-| 1,940 mice, `-lmm` with several traits | 8 | 115 | 134 | 132 | 44 |
+| The whole campaign | 96 | 8,239 | 3,336 | 1,916 | 1,157 (GEMMA: 8,366) |
+| 449 people, `-lmm` with one trait | 18 | 2,497 | 970 | 491 | 327 |
+| 449 people, 40 and 20 traits in a `batch` | 2 | 4,509 | 1,339 | 472 | 320 |
+| 449 people, `-lmm` with several traits | 5 | 375 | 403 | 408 | 155 |
+| 449 people, `-gk` | 8 | 184 | 146 | 141 | 90 |
+| 449 people, `-lm` | 8 | 109 | 78 | 77 | 61 |
+| 1,940 mice, `-lmm` with one trait | 23 | 221 | 135 | 83 | 65 |
+| 1,940 mice, `-lmm` with several traits | 7 | 108 | 133 | 131 | 47 |
 
 Where GEMMA is as good or better: the tests of several traits on one thread (GEMMA needs
-0.87 and 0.92 of gemma_fast's CPU time), the peak memory of `-gk` and `-lm` on a whole
+0.82 and 0.92 of gemma_fast's CPU time), the peak memory of `-gk` and `-lm` on a whole
 genome (1.5 against 2.0 GB, 3.1 against 3.5 GB), and what is listed in
 [docs/BENCHMARKS.md](docs/BENCHMARKS.md#where-gemma-is-as-good-or-better). GEMMA with
 several threads was not measured.
@@ -129,11 +130,11 @@ message, and the others go on. Inputs, outputs and exit status:
 
 | What was compared with GEMMA 0.98.5 (the static binary of its release) | How much | Different |
 |---|---:|---:|
-| Bundled key, exact mode: exit status, standard output, standard error and every output file, on five synthetic sets (12 to 600 people, 40 to 21,000 SNPs) | 109 runs, 526 outputs | **0** |
-| The default mode against the exact mode: the key with 17 digits, and three simulated cohorts (up to 2,000 people and 200,000 SNPs) | 109 runs, 3 cohorts | last digits, and 2 runs of the key changed by a correction (`sqrt_negative`); no other discrete difference. Also none on 150 random cohorts with the filters off, where a SNP that equals a covariate stops GEMMA in some runs and not in others: 13,800 runs per mode end alike, since such a SNP is computed by GEMMA's own route ([docs/IMPROVED_MODE.md](docs/IMPROVED_MODE.md#where-a-test-is-ill-posed)) |
-| Public data | not done | |
+| Bundled key, exact mode: exit status, standard output, standard error and every output file, on five synthetic sets (12 to 600 people, 40 to 21,000 SNPs) | 137 runs: 126 compared in 614 outputs, 11 on which GEMMA dies or has no defined result and which must be refused | **0** |
+| The default mode against the exact mode: the key with 17 digits, and three simulated cohorts (up to 2,000 people and 200,000 SNPs) | 137 runs, 360 random option sets at every run of the tests, 3 cohorts | last digits within the bounds of [the default mode](#default-mode), and 3 runs of the key changed by a correction (`sqrt_negative`); no other discrete difference. Also none on 150 random cohorts with the filters off, where a SNP that equals a covariate stops GEMMA in some runs and not in others: 13,800 runs per mode end alike, since such a SNP is computed by GEMMA's own route ([docs/IMPROVED_MODE.md](docs/IMPROVED_MODE.md#where-a-test-is-ill-posed)) |
+| Public data, exact mode: 99 command lines on 1,940 mice and on 449 people ([docs/VALIDATION.md](docs/VALIDATION.md#the-public-campaign)) | 679 outputs of the 96 cases that GEMMA ran and gemma_fast does not refuse | **0** |
 | Simulated cohorts of realistic size | not done | |
-| Held-out review by an independent agent | not done | |
+| Held-out review by an independent agent | one, which failed; repaired, not yet repeated | see [docs/VALIDATION.md](docs/VALIDATION.md#the-held-out-review) |
 
 The comparison is on Linux x86-64, with GEMMA held to one thread and to OpenBLAS's Haswell
 kernels (`OPENBLAS_NUM_THREADS=1 OPENBLAS_CORETYPE=Haswell`): GEMMA's own numbers move with
@@ -152,7 +153,7 @@ The default mode corrects seven errors of GEMMA 0.98.5. Each has a name, is list
 `gemma_fast changes` as a correction, and can be switched off alone
 (`GEMMA_FAST_OFF=name[,name]`); `-exact` switches all of them off. When a correction changed
 what a run wrote, the log has a line `## gemma_fast <name> = ...` and standard error a line
-`gemma_fast: <name>: ...`, with a count where there is one. "How often" below is the bundled key (109 runs on
+`gemma_fast: <name>: ...`, with a count where there is one. "How often" below is the bundled key (137 runs on
 synthetic data); on the 99 command lines of the public campaign `failed_fit` acted in 4
 (506 rows), `sqrt_negative` in 15 and the other five in none
 ([docs/VALIDATION.md](docs/VALIDATION.md#the-corrections-on-public-data)). The
@@ -163,21 +164,21 @@ long form of each, with the place in GEMMA's source, is in
 `se` and `p_wald` in variables that outlive a SNP and skips the Wald test when the
 likelihood of a SNP is not a number: with `-lmm 1` the row then holds the `beta` and `se` of
 the SNP before it, with `-lmm 4` its `p_wald`. gemma_fast writes `nan` for what the SNP did
-not compute. In the key: 0 of 109 runs (it needs a fit that fails, which was met with two
+not compute. In the key: 0 of 137 runs (it needs a fit that fails, which was met with two
 people and the filters off).
 
 **`sqrt_negative`: the root of a negative variance.** GEMMA's `safe_sqrt` has a bracket in
 the wrong place and returns the root of the absolute value for every negative number, so a
 standard error whose variance came out negative is printed as an ordinary number.
 gemma_fast returns `nan` for a variance of -0.001 or less, as the function's own last
-branch says. In the key: 2 of 109 runs (`lmm4_tiny_n2`, 2 people, and `lmm4_flat_n3`: `se(pve)` of the null model is
+branch says. In the key: 3 of 137 runs (`lmm4_tiny_n2`, 2 people, and `lmm4_flat_n3` with and without `-region 1`: `se(pve)` of the null model is
 `nan` where GEMMA prints 0.442274).
 
 **`gsl_handler`: errors of GSL ignored after a search ran out of steps.** When Brent's
 search for lambda has not converged after 100 steps, GEMMA leaves its loop without switching
 GSL's error handler back on, and for the rest of the run an error of GSL no longer stops the
 program. gemma_fast stops at such an error, as GEMMA does before that point, and says that
-GEMMA would have gone on. In the key: 0 of 109 runs. No input is known on which Brent's
+GEMMA would have gone on. In the key: 0 of 137 runs. No input is known on which Brent's
 search runs out of steps; the test reaches the place with a switch that shortens the search.
 
 **`bed_truncated`: a `.bed` file of the wrong size.** GEMMA never tests its reads of a `.bed`
@@ -185,27 +186,28 @@ file and does not compare the three bytes at its start: a file that was cut shor
 results for every SNP, those behind the cut decoded from the last byte read, with status 0.
 gemma_fast stops with status 2 and a message that names the size expected and the size
 found, also for a file that is longer than expected or does not start with `6c 1b 01` (PLINK
-refuses these too). In the key: 0 of 109 runs.
+refuses these too). In the key: 0 of 137 runs.
 
 **`last_line`: a genotype file without a final newline.** The pass of GEMMA that filters and
 counts the SNPs of a BIMBAM genotype file drops a last line that does not end in a newline,
 and the SNP is lost without a word. gemma_fast reads it. The other readers of GEMMA
 (phenotypes, covariates, annotation, PLINK's text files) read such a line. In the key: 0 of
-109 runs.
+137 runs.
 
 **`na_cr`: Windows line ends.** Some readers of GEMMA keep the carriage return of a line as
 part of its last field. In a BIMBAM genotype file a missing genotype `NA` of the last person
 is then not missing but the genotype 0, in the SNP filter and in the linear model; in a
 `.bim` file the second allele, and in a `-snps` file every name, ends in a carriage return,
 so that no SNP of a `-snps` list is found. gemma_fast reads these lines without the carriage
-return and counts them. In the key: 0 of 109 runs.
+return and counts them. In the key: 0 of 137 runs.
 
 **`lmm_multiple_20000`: an empty last block.** The mixed model for one trait on BIMBAM files
 works in blocks of 20,000 SNPs and ends with a product over the rest; when the number of
-analysed SNPs is a multiple of 20,000, or 0, the rest is empty, GEMMA's own check of that
+analysed SNPs is a multiple of 20,000, or 0 (no SNP is left to test after the filters or
+of a `-snps` list), the rest is empty, GEMMA's own check of that
 product fails, and the run stops with status 130 and no table of results. gemma_fast skips
 the empty block and writes the table (with no SNP: its header, as GEMMA does with PLINK
-files). In the key: 0 of 109 runs (the key has no such run, because GEMMA writes nothing
+files). In the key: 0 of 137 runs (the key has no such run, because GEMMA writes nothing
 there).
 
 Not corrected, and the same in both modes: with PLINK files `-loco` leaves no chromosome
@@ -220,15 +222,20 @@ maintainers.
 <summary><b>The default mode: faster routes to GEMMA's answer</b></summary>
 
 Each change is named; `gemma_fast changes` lists them, `GEMMA_FAST_OFF=name[,name]` turns
-some off, and `-exact` (or `GEMMA_FAST_EXACT=1`) turns them all off. The three below are
+some off, and `-exact` (or `GEMMA_FAST_EXACT=1`) turns them all off. The two below are
 speed-ups; the corrections are in the section above. The log of a run in the default mode
 names the mode in one line.
 
 | Change | Where | What GEMMA does | What the default mode does | Difference from GEMMA |
 |---|---|---|---|---|
-| `lmm_sums` | `-lmm` with one trait | forms every sum over people of the search for lambda with its own dot product over a table stored by rows, again at every evaluation | all sums of a lambda in one pass over columns stored person after person, in four lanes; the sums at the grid's lambdas without the SNP once per block. A SNP whose test is ill-posed (a pivot below 1e-8 of its sum of squares, a value that is not finite, a decision of the search within rounding, an error of GSL) is computed by GEMMA's own route instead | last digits; lambda within the search's tolerance (1e-5 relative), the statistics by less than 1e-9 relative in the key. No exit status, warning, row or `nan` |
+| `lmm_sums` | `-lmm` with one trait | forms every sum over people of the search for lambda with its own dot product over a table stored by rows, again at every evaluation | all sums of a lambda in one pass over columns stored person after person, in four lanes; the sums at the grid's lambdas without the SNP once per block. A SNP whose test is ill-posed (a pivot below 1e-8 of its sum of squares, a value that is not finite, a decision of the search within rounding, an error of GSL) is computed by GEMMA's own route instead | last digits. Bounds that the tests enforce, relative: lambda 1e-7, `beta` 1e-6 of its `se`, `se`, `p_wald` and `p_score` 1e-6, `logl_H1` 1e-8, `p_lrt` what the difference of the likelihoods allows (a `p_lrt` near 1 moved by up to 2.2e-5 in 1,800 random command lines). No exit status, warning, row or `nan`; no p-value crossed 5e-8 or 0.05 in anything run, but one within about 1e-6 (relative) of a threshold can |
 | `lmm_logdet` | with `lmm_sums` | n logarithms per likelihood | the logarithm of a product kept in range | the last digits of the log-likelihood |
-| `kin_sym` | `-gk 1`, `-gk 2` | the whole product `X X'` of each block, over all 20,000 columns | the tiles on and above the diagonal, over the columns that hold a SNP, and their mirror | none where every block of 20,000 SNPs is full; else the last printed digit of a few elements (16 of 4 million in a cohort of 2,000 people) |
+
+The relationship matrix (`-gk`) is GEMMA's bytes in both modes. Until the held-out review
+the default mode had a third speed-up there (`kin_sym`), which changed the tenth digit of a
+few elements; the multivariate model amplifies such a matrix (three traits, `-lmm 2`: a
+`p_lrt` of 6.7e-4 against 1.1e-3, a `beta` of the other sign, p-values across 0.05), so it
+was removed. What is left of it gives the same bytes and is in both modes.
 
 What was measured, the bounds and the reasons, and the rule by which a SNP goes GEMMA's own
 route: [docs/IMPROVED_MODE.md](docs/IMPROVED_MODE.md).
@@ -258,24 +265,34 @@ The full list, the exit statuses and the things that go wrong: [AGENTS.md](AGENT
 <details>
 <summary><b>How it was validated</b></summary>
 
-The bundled key is 109 command lines on five synthetic sets, run by the pinned binary of
+The bundled key is 137 command lines on five synthetic sets, run by the pinned binary of
 GEMMA 0.98.5 and stored with its exit status, standard output, standard error and every file
 it wrote. `cargo test --release` runs them with gemma_fast three times (the plain path, one
 thread, four threads) and compares every byte (about eight minutes; the largest files by
-size and SHA-256). Thirteen of the cases are command lines on
-which GEMMA stops, with status 1 or, where a check of GEMMA kills the program, 130.
+size and SHA-256). Twelve of the cases are command lines on
+which GEMMA stops, with status 1 or, where a check of GEMMA kills the program, 130. Eleven
+more (`refused_*`) are command lines on which GEMMA dies of a division by zero (`-pace 0`)
+or computes from memory it has not written: of those only GEMMA's exit status is kept, and
+gemma_fast must end with status 2, a line that starts with `gemma_fast:`, and no file.
 
 The public campaign is 99 command lines on public data: 54 on GEMMA's example of 1,940
 mice and 12,226 SNPs, 45 on 449 people of GEUVADIS with genotypes of the 1000 Genomes 30x
-panel (up to 6,671,528 SNPs, 102 expression traits). GEMMA ran 97 of them (one is over an
-hour, one is refused because GEMMA has no defined result on it); with `-exact` all of their
-682 outputs are GEMMA's bytes. The default mode differs from the exact mode in nothing
+panel (up to 6,671,528 SNPs, 102 expression traits). GEMMA ran 98 of them (one is over an
+hour); two of those are refused by gemma_fast because GEMMA has no defined result on
+them, and of the other 96 all 679 outputs are GEMMA's bytes with `-exact`. The default mode differs from the exact mode in nothing
 discrete, and writes the same bytes on four threads as on one (634 of 634 outputs). The
 campaign found four things, all repaired, among them an input on which GEMMA reads memory
 it has not written ([docs/VALIDATION.md](docs/VALIDATION.md#what-the-campaign-found)).
 
-No held-out review has been made. It is required before a release
-([docs/VALIDATION.md](docs/VALIDATION.md), "Not done yet").
+One held-out review has been made, by an agent that did not write the port, and it
+failed: `-pace 0` made the program panic, the default mode's relationship matrix changed
+multivariate results beyond the last digits, and the bounds written here for the default
+mode were exceeded with `-region 1`. All of it is repaired
+([docs/VALIDATION.md](docs/VALIDATION.md#the-held-out-review)); a review that passes is
+required before a release and has not been made. A sweep of odd option values that
+followed it (2,540 command lines against GEMMA) left one difference of the exact mode that
+is not repaired: a multivariate run in which every statistic is NaN prints `nan` in places
+where GEMMA prints `-nan` ([docs/GEMMA_NOTES.md](docs/GEMMA_NOTES.md), 5.8).
 
 </details>
 
@@ -283,8 +300,8 @@ No held-out review has been made. It is required before a release
 <summary><b>Time and memory as the problem grows</b></summary>
 
 On the public data the cost of every analysis grows in proportion to the SNPs, in both
-programs: from 183,388 SNPs to 6.7 million at 449 people, GEMMA's `-lmm 1` needs 121 and
-113 CPU seconds per million SNPs and gemma_fast's 30 and 30. The public data have 449 and
+programs: from 183,388 SNPs to 6.7 million at 449 people, GEMMA's `-lmm 1` needs 112 and
+104 CPU seconds per million SNPs and gemma_fast's 31 and 28. The public data have 449 and
 1,940 people; more people were simulated ([docs/BENCHMARKS.md](docs/BENCHMARKS.md#scaling);
 the numbers of this paragraph from here on are from simulated data, one run each). With
 20,000 simulated SNPs the tests of one trait need 6.9 times less CPU time than GEMMA at 500
@@ -322,7 +339,7 @@ random cohort at every run of the tests.
   product at once, as GEMMA's library does, with the bits of the one-at-a-time form.
 
 What is not done: the tests of several traits spend their time in products of small
-matrices per SNP, which the kernels do little for; on one thread they need 1.09 to 1.15
+matrices per SNP, which the kernels do little for; on one thread they need 1.09 to 1.21
 times GEMMA's CPU time on the public data.
 
 </details>
@@ -333,7 +350,7 @@ times GEMMA's CPU time on the public data.
 - Not released, and not reviewed by an independent agent. The benchmark is one run of each
   command on one machine.
 - Tested on Linux x86-64 only.
-- The tests of several traits need 1.09 to 1.15 times GEMMA's CPU time on one thread
+- The tests of several traits need 1.09 to 1.21 times GEMMA's CPU time on one thread
   (public data); they finish sooner than GEMMA only with threads.
 - `-gk` and `-lm` on a whole genome need more memory than GEMMA (2.0 against 1.5 GB, 3.5
   against 3.1 GB for 6.7 million SNPs and 449 people).

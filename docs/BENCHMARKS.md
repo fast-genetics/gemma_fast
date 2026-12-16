@@ -1,20 +1,22 @@
 # Benchmarks of gemma_fast
 
-**State on 15 December 2026.** The benchmark on public data is made (the sections up to
-"Where GEMMA is as good or better"). Each command was run once, there are no charts, and
-no held-out review has been made; nothing is released. The three earlier timings on
-simulated data, taken while the program was written, follow and are kept for the record:
-where they and the benchmark disagree, the benchmark holds.
+**State on 16 December 2026.** The benchmark on public data is made (the sections up to
+"Where GEMMA is as good or better"), and was made again, whole, after the repairs that
+followed the held-out review. Each command was run once, there are no charts, and the one
+held-out review made so far failed ([VALIDATION.md](VALIDATION.md#the-held-out-review));
+nothing is released. The three earlier timings on simulated data, taken while the program
+was written, follow and are kept for the record: where they and the benchmark disagree,
+the benchmark holds.
 
-In short, on one thread against GEMMA on one thread, in CPU time: the 97 cases of the
-public campaign that both programs ran took GEMMA 8,087 CPU seconds, `gemma_fast -exact`
-3,336 (2.4 times less) and `gemma_fast` in its default mode 1,922 (4.2 times less). Most of
-that is the tests of one trait (5.8 times less on the human data, 2.9 times on the mice)
-and many traits in one `gemma_fast batch` (8.4 and 3.6 times less). The relationship
-matrix, the eigendecomposition and the linear model need 1.3 to 1.7 times less. The tests
-of several traits need more CPU time than GEMMA's on one thread (GEMMA's is 0.87 and 0.92
-of gemma_fast's), and finish sooner only with threads. On four threads the campaign took
-1,037 seconds on the clock against GEMMA's 8,576.
+In short, on one thread against GEMMA on one thread, in CPU time: the 96 cases of the
+public campaign that both programs ran took GEMMA 8,239 CPU seconds, `gemma_fast -exact`
+3,336 (2.5 times less) and `gemma_fast` in its default mode 1,916 (4.3 times less). Most of
+that is the tests of one trait (5.1 times less on the human data, 2.7 times on the mice)
+and many traits in one `gemma_fast batch` (9.6 and 3.4 times less). The relationship
+matrix, the eigendecomposition and the linear model need 1.1 to 1.9 times less, the same
+in both modes. The tests of several traits need more CPU time than GEMMA's on one thread
+(GEMMA's is 0.82 and 0.92 of gemma_fast's), and finish sooner only with threads. On four
+threads the campaign took 1,157 seconds on the clock against GEMMA's 8,366.
 
 ## The benchmark on public data
 
@@ -38,55 +40,72 @@ static binary can use several threads in its matrix products; that was not measu
 its results then have other last digits.
 
 **What ran at once.** The three programs on one thread ran side by side, one lane each, on
-the four cores, so up to three commands at a time (after two repairs of the program, the
-cases concerned were run again with two lanes or one). The CPU times are from those runs. A
+the four cores, so up to three commands at a time. The CPU times are from those runs. A
 lane that shared a core for a while has a longer time on the clock than the command has
 alone, so for one thread read the CPU seconds. The runs of gemma_fast on four threads were
 made afterwards, one command at a time with nothing else running; of those read the
-seconds on the clock. GEMMA's seconds on the clock are from its lane, and are within 6% of
-its CPU seconds in total.
+seconds on the clock.
+
+**What was not even.** The virtual machine was restarted during the campaign (15 to 16
+December 2026). The default mode's lane on one thread and all but the last two cases of
+the other two lanes were run before the restart; the two batches of the 449 people
+(`g22_batch40`, `gb_batch20`) of GEMMA and of the exact mode, and every run on four
+threads, were made after it. While those batches ran, other one-thread work of the
+validation ran on the free cores. `g22_batch40` took GEMMA 4,175 CPU seconds here and
+3,795 in the campaign of the day before, on the same data (the exact mode 1,228 and
+1,153), so GEMMA's total, half of which is that case, is uncertain by about 5%, and the
+default mode's gain in the two batches, whose own times are from before the restart, is
+overstated by up to 10%. The four-thread runs took 12%
+more time on the clock in total than the day before (1,157 against 1,037 seconds), with
+the same program for everything but the tests of one trait. Differences of that size
+between the two days are the machine, not the program.
 
 **What is counted.** A case counts if all three programs ran it and ended with the same
-status: 97 of the 99. Not counted: `gg_lmm4_c`, which GEMMA was not given (below), and
-`g6_mv2_mhc`, which gemma_fast refuses because GEMMA has no defined result there
-([VALIDATION.md](VALIDATION.md#what-the-campaign-found)). A case of `gemma_fast batch` is
-one command for gemma_fast and one run per trait for GEMMA, whose times are added.
+status: 96 of the 99. Not counted: `gg_lmm4_c`, which GEMMA was not given (below), and
+`g6_mv2_mhc` and `m_mv4_n1356`, which gemma_fast refuses because GEMMA has no defined
+result there ([VALIDATION.md](VALIDATION.md#what-the-campaign-found)). A case of
+`gemma_fast batch` is one command for gemma_fast and one run per trait for GEMMA, whose
+times are added.
 
 ### Totals
 
-**The whole campaign** (97 cases, 165 runs of GEMMA)
+**The whole campaign** (96 cases, 164 runs of GEMMA)
 
 | | CPU seconds | GEMMA's CPU time over it | seconds on the clock | GEMMA's over it | largest peak memory, MB |
 |---|---:|---:|---:|---:|---:|
-| GEMMA 0.98.5, one thread | 8,087 | | 8,576 | | 3,204 |
-| gemma_fast `-exact`, one thread | 3,336 | 2.42 | 3,425 | 2.50 | 3,498 |
-| gemma_fast, one thread | 1,922 | 4.21 | 2,025 | 4.23 | 3,497 |
-| gemma_fast, four threads | 2,150 | 3.76 | 1,037 | 8.27 | 3,607 |
+| GEMMA 0.98.5, one thread | 8,239 | | 8,366 | | 3,204 |
+| gemma_fast `-exact`, one thread | 3,336 | 2.47 | 3,435 | 2.44 | 3,498 |
+| gemma_fast, one thread | 1,916 | 4.30 | 2,005 | 4.17 | 3,498 |
+| gemma_fast, four threads | 2,440 | 3.38 | 1,157 | 7.23 | 3,607 |
 
-**The 449 people** (43 cases, 101 runs of GEMMA): GEMMA 7,529 CPU seconds, `-exact` 2,930
-(2.57 times less), the default mode 1,614 (4.66 times less). **The mice** (54 cases, 64
-runs of GEMMA): GEMMA 558, `-exact` 407 (1.37), the default mode 308 (1.81).
+**The 449 people** (43 cases, 101 runs of GEMMA): GEMMA 7,712 CPU seconds, `-exact` 2,954
+(2.61 times less), the default mode 1,609 (4.79 times less). **The mice** (53 cases, 63
+runs of GEMMA): GEMMA 527, `-exact` 381 (1.38), the default mode 307 (1.72).
 
-Half of GEMMA's total is one case, the 40 traits of `g22_batch40`. Without the four batch
-cases: GEMMA 3,882 CPU seconds, `-exact` 2,020 (1.92 times less), the default mode 1,403
-(2.77 times less).
+More than half of GEMMA's total is one case, the 40 traits of `g22_batch40`. Without the
+four batch cases: GEMMA 3,621 CPU seconds, `-exact` 1,943 (1.86 times less), the default
+mode 1,412 (2.56 times less).
 
 ### By analysis
 
 | Data | Analysis | Cases | GEMMA: CPU s | `-exact`: CPU s | default: CPU s | GEMMA's CPU over default's | default, four threads: on the clock, s | GEMMA's clock over it | peak MB: GEMMA, default (largest) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| mice | `-gk` | 11 | 70.9 | 47.5 | 42.0 | 1.69 | 26.8 | 2.7 | 979, 220 |
-| mice | `-eigen` | 3 | 23.2 | 18.1 | 18.5 | 1.26 | 17.6 | 1.3 | 64, 89 |
-| mice | `-lmm`, one trait | 23 | 234.3 | 144.1 | 81.5 | 2.88 | 61.1 | 3.9 | 433, 226 |
-| mice | `-lmm`, several traits | 8 | 115.4 | 134.3 | 131.8 | 0.87 | 44.1 | 2.6 | 326, 304 |
-| mice | `-lm` | 7 | 5.4 | 3.3 | 3.6 | 1.50 | 2.4 | 2.3 | 37, 86 |
-| mice | `batch`, 6 traits | 2 | 109.2 | 59.3 | 30.7 | 3.56 | 24.2 | 4.6 | 433, 238 |
-| 449 people | `-gk` | 8 | 177.9 | 149.5 | 126.8 | 1.40 | 77.8 | 2.3 | 1,540, 2,047 |
-| 449 people | `-eigen` | 2 | 33.0 | 18.4 | 20.8 | 1.59 | 18.6 | 1.8 | 1,540, 2,047 |
-| 449 people | `-lmm`, one trait | 18 | 2,706.2 | 991.1 | 466.4 | 5.80 | 285.5 | 9.8 | 3,204, 2,680 |
-| 449 people | `-lmm`, several traits | 5 | 397.0 | 431.7 | 431.3 | 0.92 | 133.7 | 3.4 | 303, 290 |
-| 449 people | `-lm` | 8 | 118.6 | 82.0 | 80.2 | 1.48 | 52.2 | 2.3 | 3,062, 3,497 |
-| 449 people | `batch`, 40 and 20 traits | 2 | 4,096.3 | 1,256.9 | 488.5 | 8.39 | 292.8 | 15.1 | 243, 140 |
+| mice | `-gk` | 11 | 64.5 | 38.3 | 40.5 | 1.59 | 28.4 | 2.3 | 980, 220 |
+| mice | `-eigen` | 3 | 19.7 | 17.9 | 17.8 | 1.11 | 18.4 | 1.1 | 65, 90 |
+| mice | `-lmm`, one trait | 23 | 221.3 | 134.9 | 82.9 | 2.67 | 65.0 | 4.6 | 434, 226 |
+| mice | `-lmm`, several traits | 7 | 107.6 | 133.2 | 130.5 | 0.82 | 47.4 | 2.4 | 328, 304 |
+| mice | `-lm` | 7 | 4.9 | 3.1 | 3.7 | 1.33 | 2.3 | 2.2 | 37, 86 |
+| mice | `batch`, 6 traits | 2 | 109.4 | 53.7 | 31.9 | 3.43 | 24.1 | 4.6 | 434, 238 |
+| 449 people | `-gk` | 8 | 184.3 | 145.5 | 140.9 | 1.31 | 89.5 | 2.1 | 1,540, 2,047 |
+| 449 people | `-eigen` | 2 | 37.8 | 19.4 | 19.8 | 1.91 | 19.5 | 1.9 | 1,540, 2,047 |
+| 449 people | `-lmm`, one trait | 18 | 2,496.9 | 969.5 | 491.1 | 5.08 | 326.5 | 7.7 | 3,204, 2,695 |
+| 449 people | `-lmm`, several traits | 5 | 375.1 | 402.9 | 407.8 | 0.92 | 155.2 | 2.4 | 304, 291 |
+| 449 people | `-lm` | 8 | 109.0 | 78.3 | 77.4 | 1.41 | 60.8 | 1.8 | 3,062, 3,498 |
+| 449 people | `batch`, 40 and 20 traits | 2 | 4,508.5 | 1,338.8 | 471.8 | 9.56 | 320.3 | 14.2 | 243, 140 |
+
+`-gk`, `-eigen`, `-lm` and the tests of several traits are the same code in both modes
+since the default mode's own relationship matrix was removed; where their two columns
+differ, by up to 8% on the mice, that is the machine.
 
 Every case, with its seconds on the clock, CPU seconds and peak memory for each program:
 `python3 validation/public/05_tables.py docs/results/public/times.tsv cases`.
@@ -97,37 +116,39 @@ Seconds on the clock / CPU seconds / peak memory in MB.
 
 | Case | What | GEMMA | `-exact` | default | default, four threads |
 |---|---|---:|---:|---:|---:|
-| `gg_gk1` | the whole genome, 6,671,528 SNPs: the relationship matrix | 139 / 137 / 1,540 | 118 / 117 / 2,047 | 98 / 97 / 2,047 | 58 / 99 / 2,047 |
-| `gg_lmm1` | the whole genome, `-lmm 1` | 780 / 755 / 3,204 | 314 / 311 / 2,680 | 201 / 199 / 2,680 | 119 / 229 / 2,695 |
-| `gg_lmm4_c` | the whole genome, `-lmm 4` with six covariates | not run: about 7,250 CPU s, **an estimate** | 2,339 / 2,225 / 2,680 | 572 / 564 / 2,681 | 228 / 617 / 2,696 |
-| `gg_lm1_c` | the whole genome, `-lm 1` with covariates | 96 / 95 / 3,062 | 65 / 64 / 3,498 | 89 / 64 / 3,497 | 41 / 66 / 3,607 |
-| `g6_lmm4_c` | chromosome 6 with the MHC, 786,418 SNPs, a trait of the MHC, `-lmm 4` with covariates | 875 / 849 / 537 | 276 / 274 / 357 | 82 / 81 / 357 | 41 / 87 / 372 |
-| `g6_lmm1_n102` | the same SNPs, the other trait of the MHC, `-lmm 1` | 148 / 128 / 537 | 70 / 69 / 357 | 48 / 48 / 357 | 39 / 63 / 372 |
-| `g6_lm1_mhc` | the 54,947 SNPs of the MHC, `-lm 1` | 10.6 / 10.4 / 395 | 7.8 / 7.7 / 433 | 7.9 / 7.0 / 433 | 4.7 / 7.3 / 494 |
-| `g22_lmm4_c` | chromosome 22, 183,388 SNPs, `-lmm 4` with covariates | 201 / 199 / 243 | 68 / 67 / 88 | 16 / 16 / 88 | 6.3 / 17 / 100 |
-| `g22_batch40` | 40 traits on chromosome 22, `-lmm 1` with covariates | 4,105 / 3,795 / 243 (40 runs) | 1,163 / 1,153 / 117 | 444 / 441 / 118 | 250 / 456 / 118 |
-| `gb_batch20` | 20 traits, 47,601 SNPs from BIMBAM files, `-lmm 4` | 304 / 302 / 184 (20 runs) | 105 / 104 / 140 | 47 / 47 / 140 | 43 / 89 / 149 |
-| `gt_mv4_n12` | two traits together, 254,822 SNPs, `-lmm 4` | 218 / 159 / 303 | 182 / 162 / 290 | 180 / 162 / 290 | 52 / 193 / 311 |
-| `g22_mv1_n123_c` | three traits together with covariates, chromosome 22 | 40 / 39 / 226 | 58 / 57 / 210 | 59 / 58 / 210 | 15 / 59 / 223 |
-| `m_mv1_n146_c` | three traits of the mice together with covariates | 47 / 46 / 171 | 66 / 66 / 122 | 66 / 65 / 122 | 18 / 69 / 130 |
-| `m_batch6` | the six traits of the mice, each with its own missing values | 55 / 55 / 430 (6 runs) | 27 / 27 / 106 | 12 / 12 / 104 | 8.8 / 17 / 127 |
+| `gg_gk1` | the whole genome, 6,671,528 SNPs: the relationship matrix | 142 / 141 / 1,540 | 114 / 113 / 2,047 | 114 / 110 / 2,047 | 68 / 117 / 2,047 |
+| `gg_lmm1` | the whole genome, `-lmm 1` | 693 / 692 / 3,204 | 295 / 295 / 2,680 | 186 / 186 / 2,695 | 134 / 259 / 2,695 |
+| `gg_lmm4_c` | the whole genome, `-lmm 4` with six covariates | not run: about 6,860 CPU s, **an estimate** | 2,053 / 2,047 / 2,680 | 570 / 568 / 2,681 | 274 / 705 / 2,698 |
+| `gg_lm1_c` | the whole genome, `-lm 1` with covariates | 87 / 87 / 3,062 | 63 / 62 / 3,498 | 63 / 62 / 3,498 | 49 / 77 / 3,607 |
+| `g6_lmm4_c` | chromosome 6 with the MHC, 786,418 SNPs, a trait of the MHC, `-lmm 4` with covariates | 796 / 793 / 537 | 259 / 258 / 357 | 97 / 96 / 357 | 47 / 101 / 372 |
+| `g6_lmm1_n102` | the same SNPs, the other trait of the MHC, `-lmm 1` | 120 / 120 / 537 | 68 / 68 / 357 | 54 / 53 / 357 | 45 / 73 / 371 |
+| `g6_lm1_mhc` | the 54,947 SNPs of the MHC, `-lm 1` | 9.5 / 9.4 / 395 | 6.9 / 6.9 / 433 | 6.9 / 6.9 / 433 | 4.8 / 7.7 / 494 |
+| `g22_lmm4_c` | chromosome 22, 183,388 SNPs, `-lmm 4` with covariates | 190 / 189 / 243 | 72 / 72 / 88 | 19 / 19 / 88 | 7.8 / 21 / 101 |
+| `g22_batch40` | 40 traits on chromosome 22, `-lmm 1` with covariates | 4,208 / 4,175 / 243 (40 runs) | 1,242 / 1,228 / 118 | 424 / 423 / 117 | 276 / 510 / 118 |
+| `gb_batch20` | 20 traits, 47,601 SNPs from BIMBAM files, `-lmm 4` | 336 / 334 / 184 (20 runs) | 113 / 111 / 140 | 48 / 48 / 140 | 44 / 92 / 149 |
+| `gt_mv4_n12` | two traits together, 254,822 SNPs, `-lmm 4` | 156 / 156 / 304 | 146 / 146 / 291 | 157 / 156 / 291 | 62 / 232 / 312 |
+| `g22_mv1_n123_c` | three traits together with covariates, chromosome 22 | 37 / 37 / 226 | 54 / 54 / 210 | 55 / 55 / 210 | 16 / 62 / 222 |
+| `m_mv1_n146_c` | three traits of the mice together with covariates | 45 / 44 / 172 | 102 / 67 / 122 | 92 / 64 / 122 | 20 / 76 / 130 |
+| `m_batch6` | the six traits of the mice, each with its own missing values | 54 / 54 / 431 (6 runs) | 25 / 24 / 106 | 19 / 13 / 106 | 9.2 / 18 / 129 |
 
 GEMMA was not given `gg_lmm4_c`: no run of the original over about an hour was made. The
-estimate is its 199.2 CPU seconds for the same command on chromosome 22 (`g22_lmm4_c`)
-times 36.4, the ratio of the SNPs. GEMMA's CPU time per SNP for this analysis was 1.09 ms
-on chromosome 22 and 1.08 ms on chromosome 6 (`g6_lmm4_c`, another trait). It is an
+estimate is its 188.7 CPU seconds for the same command on chromosome 22 (`g22_lmm4_c`)
+times 36.4, the ratio of the SNPs. GEMMA's CPU time per SNP for this analysis was 1.03 ms
+on chromosome 22 and 1.01 ms on chromosome 6 (`g6_lmm4_c`, another trait). It is an
 estimate, not a measurement, and it is in no total.
 
 ### Threads
 
-The four-thread runs are the default mode. Over the 97 cases they took 1,037 seconds on the
-clock, against 2,025 for the default mode on one thread and 8,576 for GEMMA, with 12% more
-CPU time than on one thread. Where threads help little:
+The four-thread runs are the default mode. Over the 96 cases they took 1,157 seconds on the
+clock, against 2,005 for the default mode on one thread and 8,366 for GEMMA, with 27% more
+CPU time than on one thread (the one-thread lane was run before the restart of the
+machine and the four-thread runs after it, see "What was not even"; the day before, on
+one machine state, it was 12% more). Where threads help little:
 
-* **The whole genome.** `gg_lmm1` takes 119 seconds with four threads and 201 with one:
+* **The whole genome.** `gg_lmm1` takes 134 seconds with four threads and 186 with one:
   reading 6.7 million SNPs from the fileset and writing as many rows run on one thread.
-* **Batches.** `g22_batch40` 250 seconds against 444; `gb_batch20` 43 against 47, with
-  nearly twice the CPU time (89 against 47 CPU seconds). In that case the genotypes are
+* **Batches.** `g22_batch40` 276 seconds against 424; `gb_batch20` 44 against 48, with
+  nearly twice the CPU time (92 against 48 CPU seconds). In that case the genotypes are
   read from a gzip file on one thread, and many SNPs go GEMMA's own route, in their turn
   ([IMPROVED_MODE.md](IMPROVED_MODE.md#where-a-test-is-ill-posed)). Four threads are not
   worth their CPU time there.
@@ -143,13 +164,13 @@ proportion to the number of SNPs, in both programs. CPU seconds on one thread:
 
 | Analysis | SNPs | GEMMA | `-exact` | default | per million SNPs: GEMMA, default |
 |---|---:|---:|---:|---:|---:|
-| `-gk 1` | 183,388 | 3.9 | 3.3 | 3.0 | 21, 16 |
-| `-gk 1` | 786,418 | 15.5 | 12.9 | 11.7 | 20, 15 |
-| `-gk 1` | 6,671,528 | 137 | 117 | 97.5 | 21, 15 |
-| `-lmm 1` | 183,388 | 22.2 | 8.5 | 5.4 | 121, 30 |
-| `-lmm 1` | 6,671,528 | 755 | 311 | 199 | 113, 30 |
-| `-lmm 4`, six covariates | 183,388 | 199 | 67.3 | 15.8 | 1,086, 86 |
-| `-lmm 4`, six covariates | 6,671,528 | about 7,250, **an estimate** | 2,225 | 564 | (GEMMA's is the estimate), 85 |
+| `-gk 1` | 183,388 | 4.2 | 3.2 | 3.0 | 23, 16 |
+| `-gk 1` | 786,418 | 18.3 | 13.3 | 12.8 | 23, 16 |
+| `-gk 1` | 6,671,528 | 141 | 113 | 110 | 21, 16 |
+| `-lmm 1` | 183,388 | 20.6 | 11.5 | 5.6 | 112, 31 |
+| `-lmm 1` | 6,671,528 | 692 | 295 | 186 | 104, 28 |
+| `-lmm 4`, six covariates | 183,388 | 189 | 72.1 | 18.6 | 1,029, 102 |
+| `-lmm 4`, six covariates | 6,671,528 | about 6,860, **an estimate** | 2,047 | 568 | (GEMMA's is the estimate), 85 |
 
 The cases are `g22_gk1`, `g6_gk1`, `gg_gk1`, `g22_lmm1`, `gg_lmm1`, `g22_lmm4_c` and
 `gg_lmm4_c`. Peak memory on the whole genome is in "The hard cases": it grows with the
@@ -285,13 +306,16 @@ again, and that was not measured at such a size.
 GEMMA here is GEMMA 0.98.5 on one thread with the Haswell kernels. Its static binary can use
 several threads in its matrix products; that was not measured.
 
-* **The tests of several traits on one thread.** On the public data GEMMA needs 0.87 (mice)
-  and 0.92 (people) of gemma_fast's CPU time; in single cases 0.67 to 0.70 (`g22_mv1_n123_c`,
-  `m_mv1_n146_c`: three traits with covariates). On the simulated cohorts of two traits
+* **The tests of several traits on one thread.** On the public data GEMMA needs 0.82 (mice)
+  and 0.92 (people) of gemma_fast's CPU time; in single cases 0.68 to 0.72 (`g22_mv1_n123_c`,
+  `m_mv1_n146_c`, `gb_mv4_n1to4_snps22`: three and four traits). On the simulated cohorts of two traits
   0.72 to 0.82. gemma_fast finishes sooner only with threads, at their cost in CPU time.
 * **A multivariate run that gemma_fast refuses.** On `g6_mv2_mhc` GEMMA stops with status
-  130 after 205 CPU seconds; gemma_fast stops with status 2 after 1,056, at the SNP on which
+  130 after 193 CPU seconds; gemma_fast stops with status 2 after 1,008, at the SNP on which
   GEMMA has no defined result. GEMMA is sooner at saying no, for another reason.
+* **The score test alone on the mice.** `m_lmm3` (`-lmm 3`, 12,226 SNPs): GEMMA 2.5 CPU
+  seconds, the default mode 3.0, the exact mode 3.1. The test needs no search for lambda,
+  which is where the gain of the other tests is.
 * **Peak memory on a whole genome.** `-gk` and `-eigen`: GEMMA 1,540 MB, gemma_fast 2,047.
   `-lm`: 3,062 against 3,498 (3,607 on four threads). In small runs of `-lm` and `-eigen`
   gemma_fast's peak is also above GEMMA's (86 against 37 MB, 89 against 64 MB on the mice),
@@ -302,12 +326,14 @@ several threads in its matrix products; that was not measured.
 * **The tests of one trait with many people and few SNPs.** The gain shrinks from 6.9 times
   at 500 simulated people to 1.9 times at 8,000 (simulated, 20,000 SNPs).
 * **A trait of which the relationship matrix explains nothing.** In `g22_lmm4_s_n50` a
-  quarter of the SNPs go GEMMA's own route after the trial, and the default mode needs 20.8
-  CPU seconds where the exact mode needs 19.5 (GEMMA: 48.3). The default mode is not always
+  quarter of the SNPs go GEMMA's own route after the trial, and the default mode needs 23.4
+  CPU seconds where the exact mode needs 21.5 (GEMMA: 45.4). The same holds for
+  `gb_lmm2_snps22` (2.7 against 2.3; GEMMA 4.2) and for any run with `-region 1` or `2`,
+  where most SNPs go GEMMA's route. The default mode is not always
   the cheaper of the two.
-* **Threads where the time is not in the tests.** `gb_batch20` on four threads: 43 seconds
-  on the clock for 89 CPU seconds, against 47 for 47 on one. The whole genome: 119 seconds
-  against 201 (`gg_lmm1`). `-eigen` not at all.
+* **Threads where the time is not in the tests.** `gb_batch20` on four threads: 44 seconds
+  on the clock for 92 CPU seconds, against 48 for 48 on one. The whole genome: 134 seconds
+  against 186 (`gg_lmm1`). `-eigen` not at all.
 * **One run each.** A difference of a few percent in any row of this document is not
   established.
 
@@ -369,6 +395,12 @@ release). The machine was quiet: one command at a time, nothing else running.
   relationship matrix of `wide`; the tests of one trait differ in the last digits, as the
   default mode does by design ([IMPROVED_MODE.md](IMPROVED_MODE.md)), and so does the
   relationship matrix of `tall`, whose last block of 20,000 SNPs is not full (`kin_sym`).
+* **What no longer holds.** `kin_sym`, the default mode's own product for the relationship
+  matrix, was removed on 16 December 2026 ([IMPROVED_MODE.md](IMPROVED_MODE.md#the-relationship-matrix-is-not-changed)):
+  the rows "default mode" of the column `-gk 1` below, the row "bytes of the default mode"
+  for it, and the 16 % and 29 % further down are of that change and are not what the
+  program does now. `-gk` is now the same code in both modes, GEMMA's bytes; its current
+  cost is in the benchmark above.
 
 The table as a file: [`validation/bench/third_measurement.tsv`](../validation/bench/third_measurement.tsv).
 Each cell: seconds on the clock / CPU seconds / peak memory in MB.
@@ -645,16 +677,16 @@ are compared. Indicative, not a benchmark.
 | the same: "time on optimization" | 86.0 s | 13.2 s |
 | `-lmm 4`, `tall`, four threads: CPU seconds | 716 | 661 |
 | the same: "time on optimization" | 65.4 s | 12.7 s |
-| `-gk 1`, `wide`, four threads: CPU seconds | 124 | 79 |
-| `-gk 1`, `tall`, four threads: CPU seconds | 616 | 269 |
+| `-gk 1`, `wide`, four threads: CPU seconds | 124 | 79 (with `kin_sym`, removed since) |
+| `-gk 1`, `tall`, four threads: CPU seconds | 616 | 269 (with `kin_sym`, removed since) |
 
 The search for lambda and the tests are 5 to 7 times faster in the default mode. Before the
 new kernels the run of one trait as a whole gained only 8 % to 24 % of its CPU time, because
 the rotation of the genotypes, the same in both modes, was most of it. With them the
 rotation no longer dominates: in the third measurement, on four threads, the default mode
 needed 18.9 CPU s where the exact mode needed 67.7 (`wide`), and 27.5 where it needed 81.9
-(`tall`). The relationship matrix needs 36 % to 56 %
-less CPU time. The default mode's results differ from the exact mode's in the last digits
+(`tall`). The relationship matrix needed 36 % to 56 %
+less CPU time with `kin_sym`, which is removed: `-gk` now costs the same in both modes. The default mode's results differ from the exact mode's in the last digits
 only (IMPROVED_MODE.md has every comparison).
 
 ## Running it again
