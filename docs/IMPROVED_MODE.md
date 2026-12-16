@@ -270,7 +270,7 @@ environment and the bounds applied row by row.
 
 ### Simulated cohorts
 
-Cohorts from `validation/bench/make_bench_data.py` (relatives, two populations, three
+Cohorts from `validation/synthetic/make_bench_data.py` (relatives, two populations, three
 traits, three covariates, 0.5 % of the genotypes missing; generated, not stored): `-lmm 4`
 with the first trait and the covariates on the matrix GEMMA wrote, both modes, 17 digits.
 Largest relative difference per column (here relative to the value itself, `beta` too):

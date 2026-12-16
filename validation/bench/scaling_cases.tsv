@@ -1,5 +1,5 @@
-# The cases of the scaling runs on simulated cohorts (scaling.sh; the format of validation/public/cases.tsv).
-# The tests of two traits are on every fifth SNP (make_bench_data.py writes the list).
+# The cases of the scaling runs on simulated cohorts (validation/bench/scaling.sh; the format of validation/public/cases.tsv).
+# The tests of two traits are on every fifth SNP (validation/synthetic/make_bench_data.py writes the list).
 case	data	kind	gemma	arguments
 n500_gk1	sim	gk	run	-bfile data/n500 -gk 1
 n500_lmm4	sim	lmm	run	-bfile data/n500 -k output/n500_gk1.cXX.txt -c data/n500.covar.txt -lmm 4

@@ -4,13 +4,29 @@
 its own (no numpy), the same files on every machine. Nothing here is real data, and nothing
 it writes belongs in the repository.
 
-    python3 validation/bench/make_bench_data.py OUTDIR NAME PEOPLE SNPS [SEED]
+    python3 validation/synthetic/make_bench_data.py OUTDIR NAME PEOPLE SNPS [SEED]
 
 Writes OUTDIR/NAME.bed, .bim, .fam (three traits in columns 6 to 8), NAME.covar.txt
 (intercept, age, sex) and NAME.snps_mv.txt (every 5th SNP, for the multivariate test, whose
 cost per SNP is too high to time on all of them). People are founders of two populations
 and children of two earlier people; a few SNPs are causal for each trait; 0.5% of the
 genotypes and 1% of the phenotypes are missing.
+
+The cohorts of the benchmark are listed in scaling_cohorts.tsv beside this file (name,
+people, SNPs, seed), and the SHA-256 of each fileset in scaling_cohorts.sha256;
+validation/bench/scaling.sh makes them, checks the hashes and runs them.
+
+Why this script and not the reference simulator of the port-tool skill (simulate.py): this
+one was written first, and every committed result on simulated data (docs/results/scaling,
+the three earlier measurements of docs/BENCHMARKS.md, the hashes beside this file) is of
+its cohorts; another generator would make other cohorts and leave those numbers without
+their data. It uses no library, so its files do not depend on a version of numpy, whose
+stream is not promised across versions. What it does not do, and the reference does: more
+than two populations, admixture, another frequency spectrum, a share of missing genotypes
+that can be set, linkage disequilibrium. The loci here are independent, which the analyses
+of this tool sum over; the benchmark varies the people and the SNPs and nothing else, and
+says so (docs/BENCHMARKS.md, "Scaling"). New cohorts for a new question are to be made
+with the reference simulator, copied here as simulate.py, not by extending this script.
 """
 import os, sys
 
