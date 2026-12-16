@@ -541,7 +541,7 @@ A correction acted when the log of the default mode's run has its line. In the 9
 | `failed_fit` | 4 | 506 rows | `g22_lmm1_own` (12 rows), `g6_lmm4_c` (52), `g6_lmm1_n102` (131), and 11 of the 40 jobs of `g22_batch40` (311) |
 | `sqrt_negative` | 15 | 42 | 10 cases of the tests of one trait and the two batches of `geuv`: `se(pve)` of the null model, the root of a negative variance, is `nan` (traits of which the matrix explains nothing); `g22_mv1_n123_c`, `gb_mv4_n1to4_snps22` and the run that is refused: standard errors of `Vg` and `Ve` |
 | `gsl_handler`, `bed_truncated`, `last_line`, `na_cr`, `lmm_multiple_20000` | 0 | 0 | the inputs of the campaign are well-formed, and no case has a multiple of 20,000 SNPs analysed |
-| `output_truncated` | not run | | added after the campaign; it acts only where a write to an output file fails |
+| `output_truncated` | 0 | 0 | added after the first campaign and counted in the lanes run again on 16 December 2026; it acts only where a write to an output file fails |
 
 `failed_fit` is the one that matters to a reader of GEMMA's tables: in those 506 rows GEMMA
 writes the `beta` and `se` (or, with `-lmm 4`, the `p_wald`) of the SNP before, beside a
@@ -568,13 +568,18 @@ that is in its table of times. On the machine of [BENCHMARKS.md](BENCHMARKS.md) 
 lanes took about two and a half hours on the clock (GEMMA's lane is the longest), the runs
 on four threads about 45 minutes. Last run on 15 and 16 December 2026, with the result
 above. Two changes to `src/` were made after it (the last before them is the commit
-`d8d51f8`), and the campaign was not run again: how the program
-writes to standard error and writes the text of `changes`, `selftest` and `batch -h`
-(`src/out.rs` and the lines that call it; "Streams that cannot be written"), and how an
-output file is written (`src/outfile.rs` and the writers that call it: the same bytes
-through one routine that remembers a failed write, and the correction `output_truncated`).
-Neither touches arithmetic; the second touches every output file, and the rule of
-[AGENTS.md](../AGENTS.md) asks for the campaign after it, which is still to be run. The bundled key, which compares standard output and standard
+`d8d51f8`): how the program writes to standard error and writes the text of `changes`,
+`selftest` and `batch -h` (`src/out.rs` and the lines that call it; "Streams that cannot
+be written"), and how an output file is written (`src/outfile.rs` and the writers that
+call it: the same bytes through one routine that remembers a failed write, and the
+correction `output_truncated`). After both, on 16 December 2026, the lanes of the exact
+mode and of the default mode on one thread were run again with the binary of commit
+`214c6f5` against GEMMA's stored lane (two runs at once, so their times are not those of
+the benchmark and the tables of times were not replaced), and `04_compare.py` gave the
+result above: 679 of 679 outputs of the exact mode identical to GEMMA's, no discrete
+difference between the modes that a correction does not explain, the same counts of the
+corrections (`output_truncated`: 0). The lane on four threads and the lane of the routes
+were not run again. The bundled key, which compares standard output and standard
 error of every run in every byte, passed after it; the machine was restarted during it, and the cases not yet in the tables of times
 were run after the restart ([BENCHMARKS.md](BENCHMARKS.md), "What ran at once").
 
@@ -754,8 +759,9 @@ What the first release does not have. None of it is hidden by a number above.
   check of the two recipes. The recipe of the original's container
   (`container/original/`) has not been built: the key was made with the executable run
   directly.
-* **The public campaign after the last two changes to `src/`**: not run again ("Running the
-  campaign" says which changes; the bundled key passed after both).
+* **The public campaign after the last two changes to `src/`**: the lanes of the two modes
+  on one thread were run again and compared; the lane on four threads and the lane of the
+  routes were not ("Running the campaign").
 * **The public campaign in CI.** It needs 30 GB of downloads and hours of GEMMA; it is run
   by hand ("Running the campaign"), not by a workflow.
 * **Gaps of the key that are known:** no case with a truncated or malformed fileset, with
