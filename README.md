@@ -331,8 +331,11 @@ mode were exceeded with `-region 1`. All of it is repaired
 ([docs/VALIDATION.md](docs/VALIDATION.md#the-held-out-review)); the same reviewer then ran
 its unchanged set again, and all 551 calls passed in both modes. A sweep of odd option values that
 followed it (2,540 command lines against GEMMA) left one difference of the exact mode that
-is not repaired: a multivariate run in which every statistic is NaN prints `nan` in places
-where GEMMA prints `-nan` ([docs/GEMMA_NOTES.md](docs/GEMMA_NOTES.md), 5.8).
+is not repaired: in a run whose results are all NaN (the multivariate model with `-lmax` of
+1e11 or more, `nan` or `inf`; also `-eigen` with a matrix file that holds `nan` or `inf`,
+which the sweep does not hold) the exact mode gives NaN wherever GEMMA gives NaN and can
+differ in its sign (`nan` against `-nan`). No number is affected
+([docs/GEMMA_NOTES.md](docs/GEMMA_NOTES.md), 5.8).
 
 </details>
 

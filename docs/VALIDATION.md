@@ -5,8 +5,8 @@ exist: the bundled one (137 runs on synthetic data) and a campaign on public dat
 command lines on 1,940 mice and on 449 people with up to 6.7 million SNPs). In the exact
 mode both pass in every byte on Linux x86-64: of the public campaign, all 679 outputs of
 the 96 cases that GEMMA ran and gemma_fast does not refuse. One difference of the exact
-mode is known and not repaired, in a run that holds nothing but NaN (the sign of the NaN;
-"The held-out review", the sweep). The campaign found four things that the bundled key had not,
+mode is known and not repaired: in a run whose results are all NaN it gives NaN wherever
+GEMMA gives NaN and can differ in its sign ("The held-out review", the sweep). The campaign found four things that the bundled key had not,
 all repaired ("What the campaign found"). One held-out review was made, on 15 and 16 December 2026: its first run failed on 1 of 551
 calls in each mode and showed three errors of the documents; after the repairs the same
 reviewer ran its unchanged set again, and every call passed ("The held-out review"). What
@@ -711,8 +711,12 @@ there, where GEMMA ended with status 0 on numbers it took from memory it had not
 ([GEMMA_NOTES.md](GEMMA_NOTES.md), 5.7). The 6 with another sign of NaN are the
 multivariate model with `-lmax 99999999999`, `nan` or `inf`, in both formats: every
 statistic of such a run is NaN, and gemma_fast prints `nan` in places where GEMMA prints
-`-nan`. This is a difference of the exact mode that is not repaired: it comes from the
-shared eigenvalue routine given a matrix of NaN ([GEMMA_NOTES.md](GEMMA_NOTES.md), 5.8).
+`-nan`, and in standard output also `-nan` where GEMMA prints `nan`. This is a difference
+of the exact mode that is not repaired: NaN wherever GEMMA gives NaN, the sign not always
+GEMMA's, no number affected. It has more than one cause (the shared eigenvalue routine
+given a matrix of NaN, and the arithmetic of the EM steps on NaNs of both signs), and a
+second route to it is outside the sweep: `-eigen` with a matrix file that holds `nan` or
+`inf`, run by hand on 16 December 2026 ([GEMMA_NOTES.md](GEMMA_NOTES.md), 5.8).
 What the sweep found before the repairs, beside the panic: the null model of the
 multivariate fit went on with zeros where GEMMA reads unwritten memory, and `-nri 0`
 printed standard errors GEMMA has no defined value for; both are refused now.
@@ -737,8 +741,10 @@ What the first release does not have. None of it is hidden by a number above.
   time on the public data (products of small matrices per SNP).
 * **The other platforms.** Not run: `cargo check` for the three targets, nothing more
   ("Platforms"). No binary is released for them.
-* **The sign of NaN in the exact mode**, in a multivariate run in which every statistic is
-  NaN ("The held-out review", the sweep).
+* **The sign of NaN in the exact mode**, in a run whose results are all NaN: the
+  multivariate model with `-lmax` of 1e11 or more, `nan` or `inf`, and `-eigen` with a
+  matrix file that holds `nan` or `inf`. NaN wherever GEMMA gives NaN, `nan` against
+  `-nan` in places; no number is affected ("The held-out review", the sweep).
 * **An output file that cannot be opened** is GEMMA's line on standard output and status 0
   in both modes; the default mode stops only where a file that was opened could not be
   written whole (`output_truncated`). A failure that the system reports only when the file

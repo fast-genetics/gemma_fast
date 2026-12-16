@@ -15,10 +15,14 @@ original"): `report` where GEMMA gives a wrong number or a wrong selection witho
 without a warning on input reachable through documented options, or where a documented
 feature cannot run at all. Nothing has been filed. For the marks, the source of GEMMA's
 default branch was read at commit `ce5e778` (10 December 2025, 38 commits after `v0.98.5`,
-the head on 15 December 2026): every error below is unchanged there. GEMMA's issues and pull
-requests were searched on 15 December 2026 through GitHub's search (the issues themselves
-could not be opened from the session that wrote this, only the search results with the
-first lines of each).
+the head on 16 December 2026, read from a full clone of that day): every error below is
+unchanged there, the lines of 5.7 included; where a line number has moved, the note gives
+the one of the tag. Two things that are not errors differ at that commit: `-eigen` goes
+through `EigenDecomp_Zeroed` (1.2), and the rule that sets a small `P_yy` to a floor was
+changed. No release was made after 0.98.5. GEMMA's issues and pull requests, open and
+closed, were searched on 15 and 16 December 2026 through GitHub's search, which returns
+the text of each issue; the comments under an issue could not be read from the session
+that wrote this, and GEMMA's mailing list was not searched.
 
 ## 1. What a result rests on
 
@@ -37,7 +41,8 @@ its argument `flag_largematrix` is 1 and `dsyevr` (all eigenvalues, `ABSTOL` 1e-
 therefore not the ones `-lmm -k` computes for itself, and they are written with 10
 significant digits: `-lmm -d -u` gives other last digits than `-lmm -k`. `EigenDecomp_Zeroed`
 sets eigenvalues below 1e-10 to 0 and warns when more than one is negative. [key:
-`lmm4_small_du` against `lmm4_small`]
+`lmm4_small_du` against `lmm4_small`] (At `ce5e778` `-eigen` calls `EigenDecomp_Zeroed` with
+the flag 0, so the two are one there; this note is about 0.98.5.)
 
 **1.3 The numbers of the input.** Text is read with `strtok` and the C library's `atof`,
 `atoi`, `atol`: a field that is not a number reads as 0, a number followed by other
@@ -87,8 +92,12 @@ skipped without a stop, and no run of ours shows a wrong result that follows fro
 **2.5 `-ksnps` is in the help and is not an option.** `PrintHelp` lists it (`gemma.cpp`,
 line 468); `Assign` has no branch for it, so it is an "unrecognized option", status 1. [key: `err_ksnps_unrecognised`]
 **Upstream:** report. An option that the help lists cannot run at all: every call stops
-(the second kind of the rule). No issue on it was found (searched: `ksnps`; the hits, issue
-202 and pull request 63, are about other things). It is the least of the reports.
+(the second kind of the rule), and it is what a user who reads the help writes. It is not
+only a line of the help: the code that would serve it is there (`param.cpp`, line 158,
+reads `file_ksnps` into the set that `BimbamKin` filters by) and nothing sets
+`file_ksnps`. The manual does not name the option. No issue on it was found (searched:
+`ksnps`; the hits, issue 202 and pull request 63, are about other things). It is the
+least of the reports.
 
 **2.6 `-lmm 9` is taken.** The number after `-lmm` is added to 0 without a check of its
 range; 9 is the mode `M_LMM9` (the score and likelihood ratio tests, no file columns of its
@@ -311,10 +320,14 @@ An input that makes a fit fail: two people, three traits and a matrix from the s
 that of `rs350`, beside `-nan inf` for `beta` and `se` and 1.000000e+00 for `p_lrt`.
 [run; test `failed_fit_what_a_snp_did_not_compute_is_nan`]
 **Upstream:** report. A row holds the effect or the p-value of another SNP, without a stop
-or a warning (the first kind of the rule). It was met only with two people and the filters
-off, which the report must say. No issue on it was found (searched: `same beta consecutive
-SNPs`, `identical beta se`, `nan p_wald`; the open issue 280 on identical p-values at the
-end of a run uses `-lmm 4` on a fileset, and whether this is its cause is not known).
+or a warning (the first kind of the rule). The trigger is realistic: in the public
+campaign (1000 Genomes genotypes, GEUVADIS expression traits, the default filters) it
+changed 506 rows in 4 of 99 command lines. The small example above needs two people and
+the filters off, which the report must say beside that count. No issue on it was found
+(searched: `same beta`, `identical`, `nan p_wald`, `previous SNP`; the open issue 280 on
+identical p-values at the end of a run uses `-lmm 4` on a fileset, and whether this is its
+cause is not known; the open issue 273 shows a row with `nan` from `-lmm 2`, which carries
+nothing).
 **Default mode (`failed_fit`).** What the SNP did not compute is `nan`: `beta` and `se` with
 `-lmm 1`, `p_wald` with `-lmm 4`. Every other field of the row, and every other row, is the
 exact mode's. The run says in how many rows this changed what is written (a SNP after
@@ -404,26 +417,43 @@ gemma_fast refuses the run with status 2 (`gemma_fast: the multivariate null mod
 a Newton-Raphson step (-nri 0): ...`). A value of `-nri` from 1 to 9 gives the tests of the
 SNPs no step (GEMMA divides it by 10 there), which reads nothing unwritten, and runs as
 GEMMA. [runs; the key's `refused_mv1_small_nri0`]
-**Upstream:** `report`: a wrong row without a stop or a warning. Not filed; GEMMA's default
-branch was not read for this note.
+**Upstream:** report. A row or a standard error that depends on what the heap held, with
+status 0 and no warning (the first kind of the rule); it was met on public data (the case
+`g6_mv2_mhc`). At `ce5e778` the lines 2608 to 2760 of `mvlmm.cpp` are those of the tag.
+No issue names the cause (searched: `uninitialized`, `valgrind`, `MphNR`, `positive
+definite`, `not reproducible`; the closed issues 45, 58 and 61 are about NaN and a
+singular `V_e` in the multivariate model and may be the same thing seen from outside).
 
-**5.8 The sign of NaN in a multivariate run that holds nothing but NaN.** `-lmax` of 1e11
-or more, `nan` or `inf` with two traits makes the variance components of the one-trait
-start NaN (`CalcLambda`), and from there every number of the null model and of the table.
-GEMMA ends with status 0 and prints `-nan` for most of them and `nan` for a few, the same
-way in every run seen. gemma_fast prints `nan` in some places where GEMMA prints `-nan`:
-the same lines, the same columns, NaN where GEMMA has NaN, the sign not always. The cause
-was followed to one call: `EigenProc` hands LAPACK's `dsyevr` a 2 x 2 matrix whose four
-elements are NaN with the sign bit clear; the library in GEMMA returns the eigenvalues
-(-NaN, NaN) and the vectors (NaN, NaN, NaN, -NaN), the shared routine of fast_core
-(`fast_openblas::v039::syevr`) returns (NaN, NaN) and (-NaN, NaN, NaN, NaN). A NaN's sign
-on x86-64 follows the place of each operand in each instruction, which the port of that
-routine does not follow for an input that is NaN; its key holds finite matrices. This is
-the one place known where the exact mode does not write GEMMA's bytes, and it is not
-repaired: a successor of the routine belongs to fast_core, with a key of NaN inputs. No
-finite result is touched: a run reaches it only when the matrix is NaN already.
-[`validation/sweep/odd_values.py`, which lists these command lines apart as "identical but
-for the sign of NaN"; no bundled case, because the key compares every byte]
+**5.8 The sign of NaN in a run whose results are all NaN.** Two routes are known to give
+such a run with status 0. The first is the multivariate model (`-n` with two traits or
+more, `-lmm 1`, `2` or `4`) with `-lmax` of 1e11 or more, `nan` or `inf`: the variance
+components of the one-trait start are NaN (`CalcLambda`), and from there every number of
+the null model and of the table. The second is `-eigen` with a matrix file that holds
+`nan` or `inf`: every eigenvalue and every element of the eigenvectors is NaN. GEMMA
+prints some of these as `-nan` and some as `nan`, the same way in every run seen. In the
+exact mode gemma_fast gives NaN wherever GEMMA gives NaN, in the same lines and columns,
+and can differ in its sign: `nan` where GEMMA has `-nan`, and `-nan` where GEMMA has
+`nan`. No number is affected: a run reaches this only when its results are NaN already,
+and the status and every other byte are GEMMA's. On the set `small` (16 December 2026):
+`-lmm 4 -n 1 2 -lmax 1e11` has 2,076 `-nan` and 692 `nan` in GEMMA's table and 2,768 `nan`
+in the exact mode's; `-eigen` with one `nan` in the matrix has 76 `-nan` and 65 `nan` in
+GEMMA's eigenvalues and 67 and 74 in the exact mode's.
+
+The cause is in more than one place. A NaN's sign on x86-64 follows the place of each
+operand in each instruction, which a port that keeps the order of the operations does not
+keep. In the multivariate model: `EigenProc` hands LAPACK's `dsyevr` a 2 x 2 matrix of NaN,
+and the shared routine of fast_core (`fast_openblas::v039::syevr`) does not return the
+library's signs for it; above that call the arithmetic of the EM steps on NaNs of both
+signs differs too (the `V_e` that enters the fourth eigen-decomposition is all NaN with
+the sign clear here and all NaN with the sign set in GEMMA). Under `-eigen` it is `dsyev`
+(`fast_openblas::v039::syev`) for a matrix of order 3 or more that holds NaN or an
+infinity. The keys of both routines hold finite matrices. This is the one kind of run
+known in which the exact mode does not write GEMMA's bytes, and it is not repaired. An
+earlier form of this note said that the difference had been followed to the one call of
+`dsyevr`; that was incomplete.
+[`validation/sweep/odd_values.py`, which lists the multivariate command lines apart as
+"identical but for the sign of NaN"; runs of 16 December 2026 for `-eigen`, which the
+sweep does not hold; no bundled case, because the key compares every byte]
 
 ## 6. The log
 
@@ -464,4 +494,4 @@ everything that gemma_fast refuses with status 2 (2.3, 2.6, 2.7, 3.6, 5.6, 5.7),
 in both modes.
 
 To be reported to GEMMA's maintainers (the mark `report` above; nothing is filed yet), the
-silent wrong results first: 5.3, 5.7, 3.1, 3.2, 3.4, 5.4, 4.2 with 5.1, then 2.5.
+silent wrong results first: 5.3, 5.7, 3.1, 3.2, 3.4, 5.4, 4.2 with 5.1, 2.8, then 2.5.

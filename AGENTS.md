@@ -25,7 +25,7 @@ matrix, `-eigen` and `-lm` 1.1 to 1.9 times less, and the tests of several trait
 the documents; after the repairs all 551 pass in both modes. Known and open: the benchmark
 is one run of each command (its charts are made from those); no test was run on another
 platform than Linux x86-64 (the code is compile-checked for the other three); and the exact
-mode differs from GEMMA in the sign of NaN in one kind of run ("The two modes"). The matrix
+mode can differ from GEMMA in the sign of NaN in runs whose results are all NaN ("The two modes"). The matrix
 kernels are those of fast_core 0.26.0 (see `Cargo.toml` for the pin). The
 proposal and the measurements of GEMMA's cost are in [fast-genetics/skills, issue 55](https://github.com/fast-genetics/skills/issues/55).
 
@@ -166,9 +166,10 @@ by the release workflow, which runs `selftest` in each.
   errors included. Use it to reproduce an analysis made with GEMMA, and to compare with
   GEMMA. "GEMMA" here means the static Linux binary of GEMMA's release 0.98.5, run with
   `OPENBLAS_NUM_THREADS=1 OPENBLAS_CORETYPE=Haswell`. One exception is known and not
-  repaired: a multivariate run in which every statistic is NaN (`-lmax` of 1e11 or more,
-  `nan` or `inf`) prints `nan` in places where GEMMA prints `-nan`
-  (`docs/GEMMA_NOTES.md`, 5.8).
+  repaired: in a run whose results are all NaN (the multivariate model with `-lmax` of 1e11
+  or more, `nan` or `inf`; `-eigen` with a matrix file that holds `nan` or `inf`) the exact
+  mode gives NaN wherever GEMMA gives NaN and can differ in its sign (`nan` against
+  `-nan`). No number is affected (`docs/GEMMA_NOTES.md`, 5.8).
 * The changes of the default mode have names: `gemma_fast changes` lists them, the
   speed-ups (`lmm_sums`, `lmm_logdet`) and the corrections, each marked as what it
   is; `GEMMA_FAST_OFF=name[,name]` turns some off (an unknown name: status 2). What each
