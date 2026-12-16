@@ -7,9 +7,10 @@ mode both pass in every byte on Linux x86-64: of the public campaign, all 679 ou
 the 96 cases that GEMMA ran and gemma_fast does not refuse. One difference of the exact
 mode is known and not repaired, in a run that holds nothing but NaN (the sign of the NaN;
 "The held-out review", the sweep). The campaign found four things that the bundled key had not,
-all repaired ("What the campaign found"). One held-out review was made, on 15 December 2026, and failed; what it found and how it
-was repaired is in "The held-out review". A review that passes is required before a
-release and has not been made; what else is missing is listed at the end.
+all repaired ("What the campaign found"). One held-out review was made, on 15 and 16 December 2026: its first run failed on 1 of 551
+calls in each mode and showed three errors of the documents; after the repairs the same
+reviewer ran its unchanged set again, and every call passed ("The held-out review"). What
+is still missing is listed at the end.
 
 ## The original, pinned
 
@@ -565,10 +566,65 @@ GEMMA=/path/to/gemma-0.98.5 OUT=docs/results/scaling bash validation/bench/scali
 
 ## The held-out review
 
-On 15 December 2026 an agent that had not written the port tested it on a set of its own.
-The developers have not seen that set; the findings were passed on in words. **The review
-failed**: one failure and three errors of the documents. Each is repaired at its cause,
-and the review is to be repeated.
+On 15 December 2026 an agent that had not written the port, running on another model than
+the one that wrote it, tested it on a set of its own, following the organisation's
+[`review-port` skill](https://github.com/fast-genetics/skills/blob/main/plugins/fast-genetics/skills/review-port/SKILL.md).
+The review was directed by the session that ported the tool, for the maintainer who
+directs the port; the names of the two models and of the harness are for the maintainer to
+add here. The reviewer fixed its set, and the hash of its manifest was posted in
+[fast-genetics/skills, issue 55](https://github.com/fast-genetics/skills/issues/55), before
+it had opened the port's tests, validation, documents (beyond the sections of `AGENTS.md`
+on using the tool) or source, and before it ran the tool. The developers did not see the
+set before the repairs; the findings were passed on in words.
+
+**The set.** 551 calls (`validation/heldout/2026-12-15/calls.json`; manifest SHA-256
+`ac1b99b032e041099fda47fc27108a6327316f56560435b21f9516bfa727dd89`): the help texts (17),
+`-gk` (23), `-eigen` (9), `-lmm` with one trait (41) and with several (14), `-lm` (12),
+chained runs (7), `batch` (11), hard input (15), input GEMMA stops on (26), 364 option
+sets drawn at random from a seed, 5 options documented as not ported, 3 inputs documented
+as undefined in GEMMA and 4 calls outside what the documents list. The data: 1000 Genomes
+phase 3, chromosome 21 (661, 489 and 2,504 people, up to 60,000 SNPs, as PLINK and as
+BIMBAM) with simulated phenotypes, and simulated cohorts of 12 to 500 people from the
+reviewer's own seeds. GEMMA ran 546 of the calls, twice, with the same bytes both times
+(about 2,700 seconds); the other 5 are the refusals. None of the calls is a run of the
+bundled key: the reviewer wrote them on data of its own before it could read the key. What is compared: exit
+status, standard output and error, every file, and the log without the lines on the
+machine, the date and the timings (the rules are the docstring of `common.py`).
+
+**The two runs.** The tool at commit `5e753ea` for the first, at `a4e9378` for the second.
+
+| Run | Mode | Identical | Differing as documented | Failing |
+|---|---|---:|---:|---:|
+| first, 15 December | `-exact` | 550 | 0 | 1 |
+| first, 15 December | default | 461 | 89 | 1 |
+| after the repairs, 16 December | `-exact` | 551 | 0 | 0 |
+| after the repairs, 16 December | default | 495 | 56 | 0 |
+
+The first-run result was posted in the issue before anything was repaired. The 56
+differences of the default mode in the second run: 12 calls in which a correction acted
+and said so (`bed_truncated` 4, `last_line` 2, `na_cr` 2, `lmm_multiple_20000` 2,
+`failed_fit` 2), 1 refusal of an analysis mode outside the documents, and 43 tests of one
+trait whose last digits differ by `lmm_sums` and `lmm_logdet`. The reviewer ran its 318
+calls with tests of one trait again with 17 digits and held them to the bounds of
+`tests/modes.rs`: none was exceeded (largest: lambda 7.4e-10, `beta` 3.6e-8 of its `se`,
+`se` 1.1e-8, `p_wald` 2.8e-8, `p_score` 1.1e-7, `logl_H1` 1.4e-9, `p_lrt` 1.2e-6 for p up
+to 0.5 and 1.4e-4 for a p near 1), and no p-value crossed 0.05 or 5e-8. These bounds are of
+the doubles: in a printed table of seven digits a value can move by one unit of its last
+digit while its bound holds. Time over the set on four cores: `-exact` 776 and 819
+seconds, default 643 and 674.
+
+**What the reviewer could not confirm, and what it did not test.** The refusals of the
+multivariate null model rest on a reading of GEMMA's source: the reviewer's one call near
+them gives GEMMA's bytes, and it could not show the read of unwritten memory from outside.
+Not in its set: `-nri 0`, `-lmin 0` in the multivariate model, `-pace 0` on BIMBAM files
+with fewer than 50 SNPs, numbers of threads other than the default, and any platform but
+Linux x86-64. The difference in the sign of NaN (below) was confirmed outside the set;
+none of the 551 calls reaches it.
+
+**To run it again:** `validation/heldout/2026-12-15/README.md`. The set is spent: it is
+part of the public key now, and a later review makes its own.
+
+**What the first run found**, each repaired at its cause:
 
 1. **`-pace 0` made the program panic** (a division by zero in Rust, status 101) in `-lm`,
    `-lmm` and the multivariate model. GEMMA divides by the pace too and dies of SIGFPE
@@ -627,8 +683,8 @@ printed standard errors GEMMA has no defined value for; both are refused now.
 Each of these is required by the organisation's method before a release
 ([port-tool](https://github.com/fast-genetics/skills/blob/main/plugins/fast-genetics/skills/port-tool/SKILL.md)).
 
-* **A held-out review that passes.** One was made and failed ("The held-out review");
-  after the repairs it has to be made again, on a set the developers have not seen.
+* **The names of the models and the harness** that ported and that reviewed, in "The
+  held-out review": for the maintainer to add.
 * **The benchmark's repeats and charts.** The benchmark ([BENCHMARKS.md](BENCHMARKS.md))
   has one run of each command and no chart; GEMMA on several threads was not measured.
 * **Cohorts of realistic size on public data.** None exist to download; the public data

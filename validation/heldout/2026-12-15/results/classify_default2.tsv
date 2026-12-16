@@ -1,0 +1,543 @@
+help_none	help	SAME
+help_h	help	SAME
+help_h1	help	SAME
+help_h2	help	SAME
+help_h3	help	SAME
+help_h4	help	SAME
+help_h5	help	SAME
+help_h6	help	SAME
+help_h7	help	SAME
+help_h8	help	SAME
+help_h9	help	SAME
+help_h10	help	SAME
+help_h11	help	SAME
+help_h12	help	SAME
+help_h13	help	SAME
+help_h14	help	SAME
+help_license	help	SAME
+gk1_kg	gk	SAME
+gk2_kg	gk	SAME
+gk1_kg_n4	gk	SAME
+gk1_kg_filters	gk	SAME
+gk2_kg_hwe	gk	SAME
+gk1_kg_snps	gk	SAME
+gk1_kg_covar	gk	SAME
+gk1_sas	gk	SAME
+gk2_sas_gz	gk	SAME
+gk1_sim1	gk	SAME
+gk2_sim1_bimbam	gk	SAME
+gk1_sim1_loco2	gk	SAME
+gk1_sim1_bfile_loco	gk	SAME
+gk1_sim2_bimbam	gk	SAME
+gk1_sim3	gk	SAME
+gk2_sim3_maf	gk	SAME
+gk1_sim3_notsnp	gk	SAME
+gk1_tiny	gk	SAME
+gk1_kg_perm	gk	SAME
+eigen_kg_c	eigen	SAME
+eigen_kg_s_n4	eigen	SAME
+eigen_kg_indep_gz	eigen	SAME
+eigen_kg_km2	eigen	SAME
+eigen_sas	eigen	SAME
+eigen_sim1	eigen	SAME
+eigen_tiny	eigen	SAME
+lmm1_kg	lmm	SAME
+lmm2_kg	lmm	SAME
+lmm3_kg	lmm	SAME
+lmm4_kg	lmm	SAME
+lmm4_kg_covar	lmm	SAME
+lmm4_kg_n3_binary	lmm	SAME
+lmm1_kg_n4_missing	lmm	SAME
+lmm4_kg_n5_strong	lmm	output/kgstrong.assoc.txt: numbers 2 (maxabs 3e-07) rel[p_lrt:3e-07] nanpattern 0 text 0
+lmm4_kg_du	lmm	SAME
+lmm2_kg_du_n4	lmm	SAME
+lmm1_kg_indep_du	lmm	SAME
+lmm4_kg_km2	lmm	output/kgk3.assoc.txt: numbers 6 (maxabs 1e-07) rel[p_lrt:1.6e-07] nanpattern 0 text 0
+lmm3_kg_kgz	lmm	SAME
+lmm1_kg_r2	lmm	SAME
+lmm1_kg_r2_off	lmm	SAME
+lmm4_kg_lambda	lmm	SAME
+lmm4_kg_outdir_silence	lmm	SAME
+lmm1_kg_pace	lmm	SAME
+lmm4_sas	lmm	output/sas.assoc.txt: numbers 1 (maxabs 1e-07) rel[p_lrt:1e-07] nanpattern 0 text 0
+lmm4_sas_gz_covar_n2	lmm	SAME
+lmm1_sas_du_n2	lmm	SAME
+lmm4_sas_swapped	lmm	output/sasswap.assoc.txt: numbers 1 (maxabs 1e-07) rel[p_lrt:1e-07] nanpattern 0 text 0
+lmm4_sim1_covar	lmm	SAME
+lmm4_sim1_bimbam	lmm	SAME
+lmm4_sim1_loco2	chain	SAME
+lmm1_sim1_bfile_loco	lmm	SAME
+lmm1_sim1_du	lmm	SAME
+lmm4_sim1_n5_missing	lmm	SAME
+lmm4_sim3	lmm	output/s3.assoc.txt: numbers 1 (maxabs 1e-07) rel[p_lrt:1e-07] nanpattern 0 text 0
+lmm4_sim3_maf0	lmm	output/s3maf0.assoc.txt: numbers 1 (maxabs 1e-07) rel[p_lrt:1e-07] nanpattern 0 text 0
+lmm4_sim3_notsnp	lmm	SAME
+lmm4_tiny	lmm	SAME
+lmm4_kg_perm_k	lmm	SAME
+lmm1_sim2_20000	lmm	status 130->0 ;; stdout differs ;; stderr notes: gemma_fast: lmm_multiple_20000: 20000 SNPs were analysed, a multiple of 20,000: the empty last block was skipp ;; stderr differs beyond gemma_fast lines
+lmm1_sim2_20001	lmm	SAME
+lmm4_sim2_all	lmm	output/s2all.assoc.txt: numbers 7 (maxabs 1e-06) rel[l_remle:7.1e-07,p_lrt:1.6e-07,p_score:1.2e-07] nanpattern 0 text 0
+lmm1_sas_crlf	hard	stderr notes: gemma_fast: na_cr: 16 lines of the input ended in a carriage return that GEMMA takes as part of the last field ;; output/crlf.assoc.txt: numbers 2 (maxabs 1) rel[n_miss:0.091,af:0.0022] nanpattern 0 text 0 ;; ## gemma_fast na_cr = 16 lines of the input ended in a carriage return that GEMMA takes as part of the last field (an NA there is then not missing, a name anoth
+lmm1_sas_nolast	hard	stdout differs ;; stderr notes: gemma_fast: last_line: the last line of the genotype file has no line end: its SNP was read, where GEMMA leave ;; output/nolast.assoc.txt: rows 2903 vs 2904 ;; ## gemma_fast last_line = the last line of the genotype file has no line end: its SNP was read, where GEMMA leaves it out ;; output/nolast.log.txt: '## number of total SNPs/var = 2999'->'## number of total SNPs/var = 3000' | '## number of analyzed SNPs/var = 2901'->'## number of analyzed SNPs/var = 2902'
+gk1_sas_nolast	hard	stdout differs ;; stderr notes: gemma_fast: last_line: the last line of the genotype file has no line end: its SNP was read, where GEMMA leave ;; output/nolast.cXX.txt: numbers 239121 (maxabs 0.001) rel[0.006941777718:2,-0.004556660392:2,0.0009483268349:2,0.003281984439:2,0.02819295145:2,-0.008084378264:2,-0.004899725665:1.9,-0.01450650267:1.9,0.006386669933:1.9,-0.005136809368:1.9,-0.001810393406:1.9,0.003113335168:1.9,0.006085096232:1.9,-0.01016816609:1.9,0.01606268721:1.9,-0.02762052035:1.9,-0.01286525941:1.9,0.01150342929:1.9,-0.006924714775:1.9,0.00364972206:1.9,0.01518484523:1.9,0.0256616138:1.9,0.01059947648:1.9,0.007333639257:1.9,-0.00393621683:1.9,-0.00254710561:1.9,-0.02343782787:1.9,-0.0001849970548:1.9,-0.01266477867:1.9,-0.02466631212:1.9,-0.006063960678:1.9,0.004711683716:1.8,-0.005102376653:1.8,0.01496795381:1.8,-0.007044615789:1.8,0.01051931368:1.8,-0.005438278318:1.8,0.02698056948:1.8,-0.003157539297:1.8,0.02499125712:1.8,0.006965169767:1.8,-0.009201489458:1.8,-0.01633887834:1.8,-0.01960865215:1.8,0.008215455154:1.8,-0.01522416372:1.8,-0.002972186675:1.8,-0.02128132954:1.8,0.01145038931:1.8,-0.001768915769:1.8,-0.003970971645:1.8,0.001731229973:1.8,-0.02166365667:1.8,0.003481995997:1.8,-0.0100601159:1.8,0.009289427456:1.8,0.01871813538:1.8,-0.00698983046:1.8,-0.002785117005:1.8,0.005545640383:1.8,0.006058711409:1.7,-0.006919627894:1.7,0.006935785238:1.7,-0.03241537415:1.7,0.01512380182:1.7,-0.009411126083:1.7,0.006542792554:1.7,0.01521156128:1.7,-0.01121376435:1.7,-0.01660920895:1.7,-0.01591001879:1.7,-0.0128104303:1.7,-0.009401342058:1.7,-0.02587980269:1.7,-0.005867589928:1.7,-0.001797322454:1.7,0.001100417561:1.7,-0.0132048917:1.7,0.01388261854:1.7,0.02406109038:1.6,-0.01211695469:1.6,0.2190905968:1.6,2.628377897e-05:1.6,0.01410138668:1.6,0.002736522931:1.6,0.01174786919:1.6,0.00755615862:1.6,0.001615446077:1.6,0.01284562411:1.6,0.02717425093:1.6,-0.001022545662:1.6,0.02150465478:1.6,0.0004275459523:1.6,-0.003502951746:1.6,0.00126436011:1.6,0.008500166891:1.6,-0.02135420857:1.6,-0.007905732403:1.6,-0.005351871426:1.6,-0.01177366169:1.6,-0.009254141899:1.6,-0.03881694836:1.5,-0.003783232469:1.5,-0.0146240571:1.5,0.01138772005:1.5,-0.004987931915:1.5,-0.002185916266:1.5,0.02910207471:1.5,-0.001148962319:1.5,-0.009177944922:1.5,0.007339748219:1.5,0.001375896969:1.5,-0.01136433498:1.5,0.01549352594:1.5,0.008555484545:1.5,-0.002612288546:1.5,0.02695154203:1.5,0.00879734941:1.5,-0.0174289512:1.5,-0.007876780227:1.5,-0.01425666672:1.5,0.01070577612:1.5,0.0007904012729:1.4,-0.01782173829:1.4,0.01001741302:1.4,0.01021926997:1.4,0.004249827729:1.4,-0.02394694417:1.4,-0.008256550434:1.4,0.007639950609:1.4,-0.007500513457:1.4,-0.01143436644:1.4,-0.004395770973:1.4,-0.01673278746:1.4,0.01032409399:1.4,0.012901095:1.4,0.009686522489:1.4,0.009503072854:1.4,-0.00222745593:1.4,0.002299926929:1.4,0.0173599691:1.4,-0.01629533073:1.4,0.01099965059:1.4,-0.01091854146:1.4,0.008155244349:1.4,-0.004703902855:1.4,0.001103165483:1.4,0.01929926558:1.4,0.008067879267:1.4,0.0031176675:1.4,0.004762360613:1.4,0.005750218269:1.4,0.006417062111:1.4,0.01043741862:1.4,-0.007750008881:1.4,0.005106599554:1.4,-0.005121182832:1.4,-0.00280010567:1.3,0.03126657885:1.3,-0.01663023922:1.3,-0.0001345056567:1.3,0.00792845982:1.3,0.009086521215:1.3,0.005751198107:1.3,0.003958841521:1.3,0.01004267236:1.3,0.01899903566:1.3,-0.009520784548:1.3,-0.008877832782:1.3,0.008015003616:1.3,0.02794347719:1.3,0.01320975903:1.3,-0.02116446589:1.3,0.001384350648:1.3,-0.01827502589:1.3,0.001259339555:1.3,0.01200027469:1.3,-0.01485385002:1.3,-0.01582408693:1.3,0.007820211484:1.3,0.0003544568971:1.3,-0.01370238944:1.3,-0.008658359613:1.3,0.00960310198:1.3,-0.00274884343:1.3,0.006840810941:1.3,-0.01321942752:1.2,0.01190274248:1.2,-0.01418927212:1.2,-0.009071046795:1.2,0.01310100157:1.2,-0.02491048887:1.2,-0.002126152353:1.2,-0.03227769847:1.2,0.01187036904:1.2,-0.005591748455:1.2,0.01963641647:1.2,0.01300471086:1.2,-0.005899954582:1.2,-0.00557106296:1.2,-0.001506996927:1.2,0.01208835368:1.2,0.006671601352:1.2,0.01386912095:1.2,0.001402800365:1.2,-0.009871946291:1.2,-0.009085859854:1.2,0.003465792487:1.2,-0.02113490611:1.2,-0.01107059669:1.2,0.006724384447:1.2,0.01452275843:1.2,0.01318530627:1.1,0.003736998647:1.1,0.01029043049:1.1,-0.01130896019:1.1,0.004396052497:1.1,-0.02248488973:1.1,-0.005996382287:1.1,-0.003924385203:1.1,0.01066451182:1.1,0.00400385843:1.1,-0.006499236365:1.1,0.002101477226:1.1,-0.01021286518:1.1,0.002322827375:1.1,0.0112882186:1.1,-0.008607916009:1.1,-0.005435567266:1.1,0.01946196989:1.1,0.008265872384:1.1,-0.01405454706:1.1,-0.003084435109:1.1,-0.02533328217:1.1,-0.02359165168:1.1,0.0153906536:1.1,0.002299304962:1.1,0.004753786043:1.1,0.004730449621:1,0.006610675527:1,0.009551745377:1,0.001281680357:1,0.01740992307:1,0.02374648423:1,-0.001555117049:1,-0.04109687538:1,-0.01061431159:1,0.002872141142:1,-0.01005858389:1,0.01150782121:1,0.005838614518:1,0.01836264878:1,-0.03019128867:1,0.00539022156:0.99,0.001477185152:0.99,-0.005199601861:0.99,0.01293376949:0.98,-0.01196302177:0.98,-0.01849616276:0.98,0.01022293756:0.98,-0.006849057227:0.96,-0.0001598019386:0.96,-0.01829661741:0.95,0.009920550792:0.94,-0.008102689762:0.94,-0.01494061178:0.94,0.001163797248:0.94,-0.001183912013:0.94,0.02639943712:0.93,-0.008875236364:0.93,-0.009490884569:0.93,-0.004139830111:0.93,0.012438771:0.93,-0.007309370887:0.92,-0.02557773888:0.91,0.002672441526:0.91,0.003547566618:0.9,-0.01722749322:0.9,-0.00817901094:0.9,0.0001585041611:0.9,-0.01355679731:0.9,-0.007581700934:0.9,-0.008694768984:0.89,-0.02163100958:0.89,-0.006319343795:0.89,-0.009128532378:0.89,0.002514881063:0.89,0.01314113725:0.88,-0.01538492557:0.88,-0.00609680514:0.88,0.004397239147:0.88,-0.01579818223:0.88,-0.007988046554:0.88,0.008996812918:0.87,-0.003963351086:0.86,0.01795121586:0.86,-0.01265045451:0.85,-0.001162565184:0.84,0.00830081342:0.84,-0.005579349167:0.84,-0.007528403691:0.83,-0.003433426066:0.83,0.003095783256:0.83,-0.02132140709:0.83,-0.001558616001:0.83,0.01514411327:0.8,0.006561970131:0.8,-0.00220203544:0.8,-0.01481431371:0.8,0.006187173039:0.8,0.003331331506:0.79,-0.0001081362225:0.79,0.001963513704:0.79,0.01669755903:0.79,0.002768596845:0.79,-0.009764972059:0.79,-0.001089883791:0.79,0.01588042391:0.78,0.02824555658:0.78,0.01027975075:0.78,0.005384691412:0.78,0.04079981687:0.77,-0.003596199527:0.77,-0.003829985684:0.77,-0.0176411399:0.76,0.0111792431:0.76,0.02237270985:0.75,0.001687663567:0.75,0.0123140506:0.74,-0.005069382525:0.74,0.02287209981:0.74,-0.02404430861:0.74,-0.01432277942:0.74,0.0114055429:0.74,-0.001752461705:0.73,0.009441738122:0.73,-0.007632488507:0.73,0.008814842058:0.72,0.01349594561:0.72,0.01162225146:0.72,0.00466655416:0.72,0.002482042651:0.72,-0.01285261777:0.72,-0.0005879410866:0.7,-0.01524382891:0.7,-0.02380201689:0.7,0.0007104154781:0.69,-0.0008454938833:0.69,-0.0105916367:0.68,-0.02728973068:0.68,-0.01161553719:0.67,0.01436437895:0.67,-0.01437891675:0.67,-0.03341651436:0.66,0.007282900565:0.65,-0.01467198486:0.65,-0.02095510929:0.65,0.01638874253:0.65,-0.002337687464:0.65,0.004614326641:0.65,-0.006239375755:0.64,0.002205839156:0.64,0.001877375524:0.64,0.008429099951:0.64,-0.01772676028:0.64,-0.001663163907:0.64,0.004095874494:0.64,-0.002294416049:0.63,-0.006591758365:0.63,-0.002763494413:0.63,-0.003577687317:0.63,0.0007245013597:0.63,0.001850657685:0.62,-0.01273619309:0.62,-0.01456381332:0.62,-0.01590821045:0.61,-0.003887237741:0.61,-0.001182885032:0.61,-0.006845174891:0.6,0.003202100064:0.59,0.0006321545408:0.58,-0.004237419467:0.58,0.03126821679:0.58,0.008969466441:0.58,-0.005404932037:0.58,-0.006208621199:0.57,-0.01948880814:0.57,-0.007170491673:0.56,0.02633146726:0.56,0.02096700606:0.56,0.01814241894:0.56,0.002001334407:0.55,-0.02519278511:0.55,0.003934400283:0.55,-0.01031199316:0.55,0.005733104705:0.54,-0.01039423704:0.53,-0.0005945318353:0.53,0.02062034669:0.53,0.005553949976:0.53,-0.004606941042:0.53,0.005461842341:0.52,0.01204305649:0.52,0.002576096819:0.52,-0.009064696021:0.52,0.0002469960266:0.51,-0.01178655379:0.5,0.001969137286:0.5,-0.003879177865:0.5,-0.00244110752:0.49,-0.007964076911:0.49,0.002872733733:0.49,-0.01157975919:0.49,0.02069988097:0.47,-0.00712350916:0.47,0.01729100093:0.47,-0.006996889752:0.47,-0.001747962814:0.47,0.002468084934:0.47,0.004806951897:0.47,0.007006102164:0.46,0.008893032554:0.46,-0.007638935605:0.45,0.01372331036:0.44,0.001164439341:0.44,0.009274083278:0.44,-0.008548211356:0.44,0.01958216392:0.44,0.001643390214:0.44,-0.01565821221:0.43,-0.0169031618:0.43,0.009848637262:0.43,-0.01645771431:0.42,0.0006490874211:0.42,0.005846147165:0.42,0.01721748846:0.41,0.02730685866:0.41,0.01022286474:0.41,-0.01124930946:0.41,0.01246296925:0.4,-0.001144564907:0.4,-0.01265436006:0.4,-8.456860255e-05:0.4,-0.001983151736:0.39,0.02817647184:0.39,-0.01298016469:0.39,-0.009186336654:0.38,0.02215262037:0.38,0.003523007839:0.38,0.00269086017:0.38,0.01689350956:0.38,0.003599408711:0.38,-0.004355542194:0.38,-0.009936228511:0.36,0.007880553794:0.35,-0.005327028106:0.35,0.01286868974:0.35,-0.01014341937:0.35,0.01675880296:0.35,-0.003699364888:0.35,-0.002425141018:0.34,-0.01234179399:0.34,0.01202039001:0.34,-0.006741308575:0.34,-0.02207257064:0.33,-0.01386271158:0.32,-0.01921520891:0.32,-0.001080506165:0.3,-0.009313818778:0.29,0.01228459555:0.28,0.02176285381:0.27,0.002109396788:0.26,0.03269459068:0.26,-0.0005825384114:0.26,-0.008747964828:0.25,-0.01695533108:0.24,0.002870273629:0.24,-0.005183968626:0.23,-0.01751230588:0.23,0.0006546672375:0.23,0.003812188048:0.22,0.001964386087:0.22,-0.002702520442:0.21,-0.03908438276:0.21,-0.003816980625:0.21,-0.00972151307:0.19,-0.003001959383:0.18,-0.009280245919:0.14,0.00218344385:0.13] nanpattern 0 text 0 ;; ## gemma_fast last_line = the last line of the genotype file has no line end: its SNP was read, where GEMMA leaves it out ;; output/nolast.log.txt: '## number of total SNPs/var = 2999'->'## number of total SNPs/var = 3000' | '## number of analyzed SNPs/var = 2901'->'## number of analyzed SNPs/var = 2902'
+lmm4_kg_extreme	hard	SAME
+lmm4_kg_extreme_n2	hard	SAME
+lmm4_kg_const	hard	SAME
+lmm1_kg_dupnames	hard	SAME
+lmm1_kg_dupnames_snps	hard	SAME
+gk1_kg_dupnames	hard	SAME
+lmm1_kg_maf_all_out	hard	SAME
+gk1_kg_allmiss	error	SAME
+lmm1_kg_allmiss	error	SAME
+gk1_kg_cut	hard	status 0->2 ;; stdout differs ;; stderr notes: gemma_fast: bed_truncated: in/kg_cut.bed has 4145003 bytes; 3 + 25000 SNPs x 166 bytes (661 people) = 4150003  ;; stderr differs beyond gemma_fast lines ;; output/cut.cXX.txt missing ;; output/cut.log.txt missing
+lmm1_kg_cut	hard	status 0->2 ;; stdout differs ;; stderr notes: gemma_fast: bed_truncated: in/kg_cut.bed has 4145003 bytes; 3 + 25000 SNPs x 166 bytes (661 people) = 4150003  ;; stderr differs beyond gemma_fast lines ;; output/cut.assoc.txt missing ;; output/cut.log.txt missing
+lm1_kg_cut	hard	status 0->2 ;; stdout differs ;; stderr notes: gemma_fast: bed_truncated: in/kg_cut.bed has 4145003 bytes; 3 + 25000 SNPs x 166 bytes (661 people) = 4150003  ;; stderr differs beyond gemma_fast lines ;; output/cut.assoc.txt missing ;; output/cut.log.txt missing
+gk1_kg_magic	hard	status 0->2 ;; stdout differs ;; stderr notes: gemma_fast: bed_truncated: in/kg_magic.bed does not start with the three bytes 6c 1b 01 of a PLINK .bed file w ;; stderr differs beyond gemma_fast lines ;; output/magic.cXX.txt missing ;; output/magic.log.txt missing
+err_unknown_option	error	SAME
+err_maf_range	error	SAME
+err_miss_range	error	SAME
+err_lambda_order	error	SAME
+err_pnr_range	error	SAME
+err_no_bfile	error	SAME
+err_no_geno	error	SAME
+err_no_pheno	error	SAME
+err_no_kinship	error	SAME
+err_no_covar	error	SAME
+err_no_snps_file	error	SAME
+err_no_anno	error	SAME
+err_kinship_size	error	SAME
+err_eigen_two_traits	error	SAME
+err_loco_without_a	error	SAME
+err_pheno_column	error	SAME
+err_eigen_other_people	error	SAME
+err_km2_bimbam	error	SAME
+err_no_relatedness	error	SAME
+err_gk_value	error	SAME
+err_lmm_value	error	SAME
+err_lm_value	error	SAME
+err_mv_singular	error	SAME
+mv1_sim1	mvlmm	SAME
+mv2_sim1	mvlmm	SAME
+mv3_sim1	mvlmm	SAME
+mv4_sim1_three	mvlmm	SAME
+mv4_sim1_crt	mvlmm	SAME
+mv1_sim1_covar_missing	mvlmm	SAME
+mv4_sim1_du	mvlmm	SAME
+mv2_kg	mvlmm	SAME
+mv4_kg_n1_4	mvlmm	SAME
+mv1_sas_gz	mvlmm	SAME
+mv4_tiny	mvlmm	SAME
+mv1_kg_strong	mvlmm	SAME
+lm1_kg	lm	SAME
+lm2_kg	lm	SAME
+lm3_kg	lm	SAME
+lm4_kg	lm	SAME
+lm4_kg_covar_n4	lm	SAME
+lm1_kg_n5_strong	lm	SAME
+lm4_sas_gz	lm	SAME
+lm2_sim1_bimbam	lm	SAME
+lm4_sim3_filters	lm	SAME
+lm4_tiny	lm	SAME
+lm1_sas_crlf	hard	stderr notes: gemma_fast: na_cr: 16 lines of the input ended in a carriage return that GEMMA takes as part of the last field ;; output/lmcrlf.assoc.txt: numbers 6 (maxabs 1) rel[p_wald:0.098,n_mis:0.083,beta:0.023,af:0.0022,n_obs:0.0022,se:0.002] nanpattern 0 text 0 ;; ## gemma_fast na_cr = 16 lines of the input ended in a carriage return that GEMMA takes as part of the last field (an NA there is then not missing, a name anoth
+rand00_kg_lmm	random	SAME
+rand01_sim1b_lm	random	SAME
+rand02_sim1b_lm	random	SAME
+rand03_sim3_lmm	random	SAME
+rand04_kg_lmm	random	output/r4.assoc.txt: numbers 1 (maxabs 1e-07) rel[p_lrt:1.8e-07] nanpattern 0 text 0
+rand05_kg_lmm	random	SAME
+rand06_sim1b_lmm	random	SAME
+rand07_sim3_lmm	random	SAME
+rand08_sim1b_lmm	random	output/r8.assoc.txt: numbers 1 (maxabs 1e-07) rel[p_lrt:1e-07] nanpattern 0 text 0
+rand09_sim1b_lm	random	SAME
+rand10_kg_lmm	random	SAME
+rand11_sim1b_lm	random	SAME
+rand12_sim3_lmm	random	SAME
+rand13_sim1_lm	random	SAME
+rand14_sim3_lmm	random	SAME
+rand15_sim1b_lmm	random	SAME
+rand16_kg_lmm	random	SAME
+rand17_sim1_lmm	random	SAME
+rand18_sim3_lmm	random	SAME
+rand19_sas_lmm	random	SAME
+rand20_sim1b_lm	random	SAME
+rand21_kg_lmm	random	SAME
+rand22_kg_lmm	random	SAME
+rand23_kg_lmm	random	SAME
+rand24_sas_lmm	random	SAME
+rand25_sim1_lmm	random	SAME
+rand26_sim1_lmm	random	SAME
+rand27_sim1b_lmm	random	SAME
+rand28_kg_lm	random	SAME
+rand29_sim1_lmm	random	SAME
+rand30_sim1_lm	random	SAME
+rand31_sim3_lmm	random	SAME
+rand32_kg_lmm	random	output/r32.assoc.txt: numbers 1 (maxabs 1e-07) rel[p_lrt:1e-07] nanpattern 0 text 0
+rand33_sas_lmm	random	SAME
+rand34_sim3_lm	random	SAME
+rand35_sas_lm	random	SAME
+rand36_kg_lmm	random	SAME
+rand37_sim1_lmm	random	SAME
+rand38_sim1_lmm	random	SAME
+rand39_sim3_lmm	random	SAME
+rand40_kg_lmm	random	SAME
+rand41_kg_lmm	random	output/r41.assoc.txt: numbers 10 (maxabs 5e-07) rel[p_lrt:5e-07] nanpattern 0 text 0
+rand42_sim1_lm	random	SAME
+rand43_sas_lmm	random	SAME
+chain_sas_gk2	chain	SAME
+chain_sas_eigen	chain	SAME
+chain_sas_lmm	chain	SAME
+chain_sim3_gk1	chain	SAME
+chain_sim3_eigen	chain	SAME
+chain_sim3_mv	chain	SAME
+batch_kg_traits	batch	b1_2.assoc.txt: numbers 1 (maxabs 1e-07) rel[p_lrt:1.2e-07] nanpattern 0 text 0 ;; b1_3.assoc.txt: numbers 3 (maxabs 1e-07) rel[p_lrt:1e-07] nanpattern 0 text 0 ;; b1_4.assoc.txt: numbers 1 (maxabs 1e-07) rel[p_lrt:1e-07] nanpattern 0 text 0 ;; b1_5.assoc.txt: numbers 2 (maxabs 1e-07) rel[p_lrt:1e-07] nanpattern 0 text 0
+batch_sim1_jobs	batch	SAME
+batch_kg_du_filters	batch	SAME
+batch_sas_missing_column	batch	SAME
+ul_lmm9	unlisted	SAME
+ul_lmm5	unlisted	status 1->2 ;; stdout differs ;; stderr notes: gemma_fast: the analysis mode 5 of GEMMA is not ported
+err_ksnps_unrecognized	error	SAME
+ul_nofpe	unlisted	SAME
+ul_sim2_lmm_loco	unlisted	SAME
+big_gk1	gk	SAME
+big_gk2	gk	SAME
+big_eigen	eigen	SAME
+big_lmm4	lmm	output/big.assoc.txt: numbers 1 (maxabs 1e-07) rel[p_wald:1.4e-07] nanpattern 0 text 0
+big_lmm1_du	lmm	SAME
+big_lmm2_n3	lmm	output/big3.assoc.txt: numbers 24 (maxabs 1e-07) rel[p_lrt:7.2e-07] nanpattern 0 text 0
+big_lm4	lm	SAME
+big_mv4	mvlmm	SAME
+batch_big_traits	batch	SAME
+rgk00_sim3	random	SAME
+rgk00_sim3_eigen	random	SAME
+rgk00_sim3_lmm	random	SAME
+rgk01_sim1	random	SAME
+rgk01_sim1_eigen	random	SAME
+rgk01_sim1_lmm	random	SAME
+rgk02_sas	random	SAME
+rgk03_big	random	SAME
+rgk03_big_eigen	random	SAME
+rgk03_big_lmm	random	output/g3.assoc.txt: numbers 3 (maxabs 1e-07) rel[p_lrt:2e-07] nanpattern 0 text 0
+rgk04_sim1	random	SAME
+rgk04_sim1_eigen	random	SAME
+rgk04_sim1_lmm	random	SAME
+rgk05_sim1b	random	SAME
+rgk05_sim1b_eigen	random	SAME
+rgk05_sim1b_lmm	random	SAME
+rgk06_sim3	random	SAME
+rgk07_sim1	random	SAME
+rgk07_sim1_eigen	random	SAME
+rgk07_sim1_lmm	random	SAME
+rgk08_sas	random	SAME
+rgk08_sas_eigen	random	SAME
+rgk08_sas_lmm	random	SAME
+rgk09_sim3	random	SAME
+rgk09_sim3_eigen	random	SAME
+rgk09_sim3_lmm	random	SAME
+rgk10_kg	random	SAME
+rgk10_kg_eigen	random	SAME
+rgk10_kg_lmm	random	output/g10.assoc.txt: numbers 5 (maxabs 1e-07) rel[p_lrt:1.5e-07] nanpattern 0 text 0
+rgk11_kg	random	SAME
+rgk12_sim1	random	SAME
+rgk13_sim1	random	SAME
+rgk13_sim1_eigen	random	SAME
+rgk13_sim1_lmm	random	SAME
+rgk14_sim1	random	SAME
+rgk15_big	random	SAME
+rgk15_big_eigen	random	SAME
+rgk15_big_lmm	random	output/g15.assoc.txt: numbers 1 (maxabs 1e-07) rel[p_lrt:1e-07] nanpattern 0 text 0
+rnd00_sim3_lmm	random	SAME
+rnd01_sas_lm	random	SAME
+rnd02_kg_lmm	random	SAME
+rnd03_sim3_lm	random	SAME
+rnd04_sas_lmm	random	SAME
+rnd05_sim1b_lmm	random	SAME
+rnd06_big_lmm	random	SAME
+rnd07_sim1_lmm	random	SAME
+rnd08_big_lm	random	SAME
+rnd09_big_lmm	random	SAME
+rnd10_big_lmm	random	output/s10.assoc.txt: numbers 2 (maxabs 1e-07) rel[p_lrt:1e-07] nanpattern 0 text 0
+rnd11_sim3_lm	random	SAME
+rnd12_sim1_lmm	random	SAME
+rnd13_sim3_lmm	random	SAME
+rnd14_sim3_lmm	random	output/s14.assoc.txt: numbers 1 (maxabs 1e-07) rel[p_lrt:1e-07] nanpattern 0 text 0
+rnd15_sas_lmm	random	SAME
+rnd16_sas_lm	random	SAME
+rnd17_kg_lmm	random	SAME
+rnd18_kg_lmm	random	output/s18.assoc.txt: numbers 1 (maxabs 1e-07) rel[p_lrt:1e-07] nanpattern 0 text 0
+rnd19_sim3_lmm	random	output/s19.assoc.txt: numbers 1 (maxabs 1e-07) rel[p_lrt:1e-07] nanpattern 0 text 0
+rnd20_big_lmm	random	output/s20.assoc.txt: numbers 1 (maxabs 1e-08) rel[p_lrt:5.2e-07] nanpattern 0 text 0
+rnd21_big_lmm	random	SAME
+rnd22_kg_lmm	random	stderr notes: gemma_fast: failed_fit: 1319 SNPs with a search for lambda that failed: what such a SNP did not compute is nan ;; output/s22.assoc.txt: numbers 0 (maxabs 0) rel[] nanpattern 2638 text 0 ;; ## gemma_fast failed_fit = 1319 SNPs with a search for lambda that failed: what such a SNP did not compute is nan (beta and se with -lmm 1, p_wald with -lmm 4),
+rnd23_sim1_lmm	random	SAME
+rnd24_sim1b_lmm	random	SAME
+rnd25_big_lmm	random	output/s25.assoc.txt: numbers 397 (maxabs 5.2e-06) rel[p_lrt:5.2e-06,p_score:6.8e-07] nanpattern 0 text 0
+rnd26_sim3_lm	random	SAME
+rnd27_big_lmm	random	output/s27.assoc.txt: numbers 4 (maxabs 1e-08) rel[beta:5e-07,se:1.2e-07] nanpattern 0 text 0
+rnd28_sas_lmm	random	SAME
+rnd29_sim3_lmm	random	SAME
+rnd30_sim1_lmm	random	SAME
+rnd31_sim1_lmm	random	SAME
+rnd32_big_lmm	random	SAME
+rnd33_big_lmm	random	output/s33.assoc.txt: numbers 14248 (maxabs 0.00014) rel[p_lrt:0.00014,logl_H1:1.2e-07] nanpattern 0 text 0
+rnd34_sim1b_lmm	random	SAME
+rnd35_sas_lmm	random	SAME
+rnd36_sim3_lmm	random	SAME
+rnd37_sas_lm	random	SAME
+rnd38_sas_lmm	random	SAME
+rnd39_sim1b_lmm	random	SAME
+rnd40_big_lmm	random	SAME
+rnd41_sim1_lmm	random	SAME
+rnd42_sim1_lmm	random	SAME
+rnd43_kg_lmm	random	SAME
+rnd44_sas_lmm	random	SAME
+rnd45_kg_lmm	random	SAME
+rnd46_kg_lmm	random	SAME
+rnd47_kg_lm	random	SAME
+rnd48_sas_lmm	random	SAME
+rnd49_sim3_lmm	random	SAME
+rnd50_sim1_lmm	random	SAME
+rnd51_sim1b_lmm	random	SAME
+rnd52_sim3_lmm	random	output/s52.assoc.txt: numbers 1 (maxabs 1e-07) rel[p_lrt:1e-07] nanpattern 0 text 0
+rnd53_sim3_lmm	random	SAME
+rnd54_sim3_lmm	random	SAME
+rnd55_sas_lm	random	SAME
+rnd56_sim1_lm	random	SAME
+rnd57_sim1_lmm	random	SAME
+rnd58_sim3_lmm	random	SAME
+rnd59_sim3_lm	random	SAME
+rnd60_sim3_lmm	random	SAME
+rnd61_sim1b_lm	random	SAME
+rnd62_kg_lmm	random	stderr notes: gemma_fast: failed_fit: 1 SNP with a search for lambda that failed: what such a SNP did not compute is nan (be ;; output/s62.assoc.txt: numbers 4 (maxabs 2e-07) rel[p_lrt:2e-07] nanpattern 1 text 0 ;; ## gemma_fast failed_fit = 1 SNP with a search for lambda that failed: what such a SNP did not compute is nan (beta and se with -lmm 1, p_wald with -lmm 4), whe
+rnd63_sim1b_lmm	random	SAME
+rnd64_sim3_lmm	random	SAME
+rnd65_sim3_lmm	random	SAME
+rnd66_sim3_lmm	random	output/s66.assoc.txt: numbers 1 (maxabs 1e-07) rel[p_lrt:1e-07] nanpattern 0 text 0
+rnd67_kg_lm	random	SAME
+rnd68_sim3_lmm	random	SAME
+rnd69_sim1b_lmm	random	SAME
+rmv00_kg	random	SAME
+rmv01_big	random	SAME
+rmv02_sas	random	SAME
+rmv03_kg	random	SAME
+rmv04_sas	random	SAME
+rmv05_sim1	random	SAME
+rmv06_sim1	random	SAME
+rmv07_sim1	random	SAME
+rmv08_kg	random	SAME
+rmv09_sim3	random	SAME
+rmv10_big	random	SAME
+rmv11_sim3	random	SAME
+rmv12_sim1	random	SAME
+rmv13_sim3	random	SAME
+rmv14_sas	random	SAME
+rmv15_sim3	random	SAME
+rmv16_sas	random	SAME
+rmv17_sim3	random	SAME
+rmv18_sim3	random	SAME
+rmv19_sas	random	SAME
+rmv20_big	random	SAME
+rmv21_sim1	random	SAME
+rmv22_kg	random	SAME
+rmv23_kg	random	SAME
+rbatch0_sim1b	batch	SAME
+rbatch1_kg	batch	SAME
+rbatch2_sim1b	batch	SAME
+rbatch3_sim3	batch	rb3_1.assoc.txt: numbers 1 (maxabs 1e-07) rel[p_lrt:1e-07] nanpattern 0 text 0
+rbatch4_sim1	batch	SAME
+all_gk1	gk	SAME
+all_gk2	gk	SAME
+all_eigen	eigen	SAME
+all_lmm4_covar	lmm	output/all.assoc.txt: numbers 2 (maxabs 1e-07) rel[p_lrt:1.3e-07] nanpattern 0 text 0
+all_lmm1_du_n2	lmm	SAME
+all_lmm2_s	lmm	SAME
+all_lm4	lm	SAME
+all_mv1	mvlmm	SAME
+batch_all	batch	ba_2.assoc.txt: numbers 1 (maxabs 1e-07) rel[p_lrt:1e-07] nanpattern 0 text 0
+rnx00_sim3_lmm	random	SAME
+rnx01_big_lmm	random	output/t1.assoc.txt: numbers 56 (maxabs 1e-06) rel[p_lrt:1e-06] nanpattern 0 text 0
+rnx02_sim3_lmm	random	SAME
+rnx03_sim1_lmm	random	SAME
+rnx04_sim3_lm	random	SAME
+rnx05_kg_lmm	random	output/t5.assoc.txt: numbers 1 (maxabs 1e-11) rel[beta:1.3e-07] nanpattern 0 text 0
+rnx06_sim1b_lm	random	SAME
+rnx07_kg_lmm	random	SAME
+rnx08_kg_lmm	random	SAME
+rnx09_sim3_lmm	random	SAME
+rnx10_sim3_lmm	random	output/t10.assoc.txt: numbers 1 (maxabs 1e-07) rel[p_lrt:1e-07] nanpattern 0 text 0
+rnx11_kg_lmm	random	SAME
+rnx12_sim1_lmm	random	SAME
+rnx13_sim1b_lmm	random	SAME
+rnx14_sim1b_lmm	random	SAME
+rnx15_big_lmm	random	SAME
+rnx16_kg_lmm	random	SAME
+rnx17_big_lmm	random	SAME
+rnx18_big_lmm	random	SAME
+rnx19_sim1b_lm	random	SAME
+rnx20_kg_lmm	random	SAME
+rnx21_sim1_lmm	random	SAME
+rnx22_sas_lmm	random	SAME
+rnx23_sas_lmm	random	status 130->0 ;; stdout differs ;; stderr notes: gemma_fast: lmm_multiple_20000: no SNP was analysed: the empty block of the tests was skipped and the table ha ;; stderr differs beyond gemma_fast lines
+rnx24_big_lmm	random	output/t24.assoc.txt: numbers 166 (maxabs 1e-06) rel[p_lrt:1e-06,p_score:5.4e-07] nanpattern 0 text 0
+rnx25_sim1b_lmm	random	SAME
+rnx26_big_lmm	random	output/t26.assoc.txt: numbers 23 (maxabs 1e-07) rel[p_lrt:8.4e-07] nanpattern 0 text 0
+rnx27_sim1_lmm	random	SAME
+rnx28_sim1b_lmm	random	SAME
+rnx29_sim1_lmm	random	SAME
+rnx30_kg_lmm	random	SAME
+rnx31_sim1_lmm	random	SAME
+rnx32_sas_lmm	random	SAME
+rnx33_sim3_lmm	random	SAME
+rnx34_sim1_lmm	random	SAME
+rnx35_sim1b_lmm	random	SAME
+rnx36_kg_lmm	random	SAME
+rnx37_sas_lmm	random	SAME
+rnx38_sim1b_lmm	random	SAME
+rnx39_sim1_lmm	random	SAME
+rnx40_kg_lmm	random	SAME
+rnx41_kg_lmm	random	SAME
+rnx42_kg_lmm	random	SAME
+rnx43_sim1_lmm	random	SAME
+rnx44_kg_lm	random	SAME
+rnx45_sim3_lmm	random	SAME
+rnx46_sim1_lmm	random	SAME
+rnx47_sim1_lm	random	SAME
+rnx48_sim3_lm	random	SAME
+rnx49_sim1b_lmm	random	SAME
+rnx50_sas_lmm	random	output/t50.assoc.txt: numbers 14 (maxabs 1e-07) rel[beta:4e-07,p_score:3.5e-07,se:1.4e-07] nanpattern 0 text 0
+rnx51_sim1_lmm	random	SAME
+rnx52_big_lm	random	SAME
+rnx53_sim1_lmm	random	SAME
+rnx54_sim1b_lmm	random	SAME
+rnx55_sim1b_lmm	random	SAME
+rnx56_kg_lmm	random	SAME
+rnx57_kg_lm	random	SAME
+rnx58_sim1_lmm	random	SAME
+rnx59_sim1_lmm	random	SAME
+rnx60_kg_lmm	random	SAME
+rnx61_sas_lmm	random	SAME
+rnx62_kg_lm	random	SAME
+rnx63_sas_lmm	random	SAME
+rnx64_sim1_lmm	random	SAME
+rnx65_kg_lmm	random	SAME
+rnx66_sim1_lmm	random	SAME
+rnx67_sas_lmm	random	SAME
+rnx68_sim1_lmm	random	SAME
+rnx69_sim3_lmm	random	SAME
+rnx70_sim1b_lmm	random	SAME
+rnx71_sas_lmm	random	SAME
+rnx72_sim1_lmm	random	SAME
+rnx73_sim1b_lmm	random	SAME
+rnx74_kg_lmm	random	output/t74.assoc.txt: numbers 1 (maxabs 1e-09) rel[beta:1e-07] nanpattern 0 text 0
+rnx75_sim1_lmm	random	SAME
+rnx76_sim3_lmm	random	SAME
+rnx77_sim1b_lmm	random	SAME
+rnx78_sim1_lmm	random	SAME
+rnx79_sim3_lmm	random	SAME
+rnx80_sim1b_lmm	random	SAME
+rnx81_sim1b_lmm	random	SAME
+rnx82_big_lmm	random	SAME
+rnx83_kg_lmm	random	SAME
+rnx84_sim1b_lmm	random	SAME
+rnx85_sim3_lmm	random	SAME
+rnx86_sas_lmm	random	SAME
+rnx87_sim1_lmm	random	SAME
+rnx88_sim1_lmm	random	SAME
+rnx89_sim3_lmm	random	SAME
+rmx00_sas	random	SAME
+rmx01_sim1	random	SAME
+rmx02_sim1	random	SAME
+rmx03_sim1	random	SAME
+rmx04_sas	random	SAME
+rmx05_kg	random	SAME
+rmx06_sim3	random	SAME
+rmx07_sas	random	SAME
+rmx08_sim3	random	SAME
+rmx09_sas	random	SAME
+rmx10_sim3	random	SAME
+rmx11_kg	random	SAME
+rmx12_kg	random	SAME
+rmx13_sas	random	SAME
+rmx14_sas	random	SAME
+rmx15_sim3	random	SAME
+rq00_kg_lmm	random	SAME
+rq01_sas_lmm	random	SAME
+rq02_sim1b_lmm	random	SAME
+rq03_sas_lmm	random	SAME
+rq04_sim1b_lmm	random	SAME
+rq05_sim1b_lmm	random	SAME
+rq06_sim1b_lmm	random	SAME
+rq07_sim1b_lmm	random	SAME
+rq08_sim3_lmm	random	SAME
+rq09_sim3_lmm	random	SAME
+rq10_big_lmm	random	SAME
+rq11_kg_lmm	random	output/q11.assoc.txt: numbers 1 (maxabs 1e-07) rel[p_lrt:1e-07] nanpattern 0 text 0
+rq12_sim1_lmm	random	SAME
+rq13_big_lmm	random	SAME
+rq14_sim1b_lmm	random	SAME
+rq15_big_lmm	random	SAME
+rq16_sim1_lmm	random	SAME
+rq17_big_lmm	random	output/q17.assoc.txt: numbers 1 (maxabs 1e-07) rel[p_lrt:1e-07] nanpattern 0 text 0
+rq18_sas_lmm	random	SAME
+rq19_all_lmm	random	SAME
+rq20_sim1_lmm	random	SAME
+rq21_sim1b_lmm	random	SAME
+rq22_sim1b_lmm	random	SAME
+rq23_sim3_lm	random	SAME
+rq24_sas_lmm	random	SAME
+rq25_big_lm	random	SAME
+rq26_sas_lmm	random	SAME
+rq27_kg_lmm	random	SAME
+rq28_kg_lmm	random	output/q28.assoc.txt: numbers 1 (maxabs 1e-07) rel[p_lrt:1.3e-07] nanpattern 0 text 0
+rq29_big_lmm	random	SAME
+rq30_sim3_lmm	random	SAME
+rq31_sas_lmm	random	SAME
+rq32_big_lm	random	SAME
+rq33_all_lmm	random	SAME
+rq34_all_lmm	random	SAME
+rq35_kg_lmm	random	SAME
+rq36_sim1b_lmm	random	SAME
+rq37_sim1b_lm	random	SAME
+rq38_sim1_lmm	random	SAME
+rq39_sim3_lm	random	SAME
+rq40_sim3_lmm	random	SAME
+rq41_sim3_lmm	random	SAME
+rq42_sim1b_lmm	random	SAME
+rq43_sim3_lmm	random	SAME
+rq44_all_lmm	random	output/q44.assoc.txt: numbers 8 (maxabs 2e-07) rel[p_lrt:2e-07] nanpattern 0 text 0
+rq45_sas_lm	random	SAME
+rq46_all_lm	random	SAME
+rq47_big_lmm	random	SAME
+rq48_sas_lmm	random	SAME
+rq49_sim1b_lmm	random	SAME
+rq50_sim1_lmm	random	SAME
+rq51_kg_lmm	random	SAME
+rq52_big_lmm	random	SAME
+rq53_big_lmm	random	output/q53.assoc.txt: numbers 1 (maxabs 1e-07) rel[p_lrt:1e-07] nanpattern 0 text 0
+rq54_kg_lmm	random	SAME
+rq55_sim1b_lm	random	SAME
+rq56_all_lmm	random	SAME
+rq57_kg_lmm	random	output/q57.assoc.txt: numbers 1 (maxabs 1e-07) rel[p_lrt:1e-07] nanpattern 0 text 0
+rq58_sas_lmm	random	SAME
+rq59_kg_lmm	random	SAME
+rq60_sas_lmm	random	SAME
+rq61_sas_lm	random	SAME
+rq62_sim1b_lmm	random	SAME
+rq63_sim3_lmm	random	SAME
+rq64_all_lm	random	SAME
+rq65_big_lmm	random	SAME
+rq66_sim1_lmm	random	SAME
+rq67_sim3_lmm	random	SAME
+rq68_sas_lmm	random	SAME
+rq69_sim3_lm	random	SAME
+rmq00_big	random	SAME
+rmq01_sim3	random	SAME
+rmq02_sim3	random	SAME
+rmq03_sim3	random	SAME
+rmq04_kg	random	SAME
+rmq05_big	random	SAME
+rmq06_sim1	random	SAME
+rmq07_sim3	random	SAME
+rmq08_big	random	SAME
+rmq09_sim3	random	SAME
+rmq10_sim1	random	SAME
+rmq11_sas	random	SAME

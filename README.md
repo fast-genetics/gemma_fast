@@ -134,7 +134,7 @@ message, and the others go on. Inputs, outputs and exit status:
 | The default mode against the exact mode: the key with 17 digits, and three simulated cohorts (up to 2,000 people and 200,000 SNPs) | 137 runs, 360 random option sets at every run of the tests, 3 cohorts | last digits within the bounds of [the default mode](#default-mode), and 3 runs of the key changed by a correction (`sqrt_negative`); no other discrete difference. Also none on 150 random cohorts with the filters off, where a SNP that equals a covariate stops GEMMA in some runs and not in others: 13,800 runs per mode end alike, since such a SNP is computed by GEMMA's own route ([docs/IMPROVED_MODE.md](docs/IMPROVED_MODE.md#where-a-test-is-ill-posed)) |
 | Public data, exact mode: 99 command lines on 1,940 mice and on 449 people ([docs/VALIDATION.md](docs/VALIDATION.md#the-public-campaign)) | 679 outputs of the 96 cases that GEMMA ran and gemma_fast does not refuse | **0** |
 | Simulated cohorts of realistic size | not done | |
-| Held-out review by an independent agent | one, which failed; repaired, not yet repeated | see [docs/VALIDATION.md](docs/VALIDATION.md#the-held-out-review) |
+| Held-out review by an independent agent: 551 calls of its own ([docs/VALIDATION.md](docs/VALIDATION.md#the-held-out-review)) | first run: 1 failing in each mode; after the repairs, the same set again | **0** |
 
 The comparison is on Linux x86-64, with GEMMA held to one thread and to OpenBLAS's Haswell
 kernels (`OPENBLAS_NUM_THREADS=1 OPENBLAS_CORETYPE=Haswell`): GEMMA's own numbers move with
@@ -284,12 +284,13 @@ discrete, and writes the same bytes on four threads as on one (634 of 634 output
 campaign found four things, all repaired, among them an input on which GEMMA reads memory
 it has not written ([docs/VALIDATION.md](docs/VALIDATION.md#what-the-campaign-found)).
 
-One held-out review has been made, by an agent that did not write the port, and it
-failed: `-pace 0` made the program panic, the default mode's relationship matrix changed
+One held-out review has been made, by an agent that did not write the port, on 551 calls
+of its own. Its first run failed on 1 call in each mode (550 of 551 identical to GEMMA
+with `-exact`) and showed three errors of the documents: `-pace 0` made the program panic, the default mode's relationship matrix changed
 multivariate results beyond the last digits, and the bounds written here for the default
 mode were exceeded with `-region 1`. All of it is repaired
-([docs/VALIDATION.md](docs/VALIDATION.md#the-held-out-review)); a review that passes is
-required before a release and has not been made. A sweep of odd option values that
+([docs/VALIDATION.md](docs/VALIDATION.md#the-held-out-review)); the same reviewer then ran
+its unchanged set again, and all 551 calls passed in both modes. A sweep of odd option values that
 followed it (2,540 command lines against GEMMA) left one difference of the exact mode that
 is not repaired: a multivariate run in which every statistic is NaN prints `nan` in places
 where GEMMA prints `-nan` ([docs/GEMMA_NOTES.md](docs/GEMMA_NOTES.md), 5.8).

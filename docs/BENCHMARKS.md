@@ -2,9 +2,8 @@
 
 **State on 16 December 2026.** The benchmark on public data is made (the sections up to
 "Where GEMMA is as good or better"), and was made again, whole, after the repairs that
-followed the held-out review. Each command was run once, there are no charts, and the one
-held-out review made so far failed ([VALIDATION.md](VALIDATION.md#the-held-out-review));
-nothing is released. The three earlier timings on simulated data, taken while the program
+followed the held-out review. Each command was run once, there are no charts, and
+nothing is released (the held-out review: [VALIDATION.md](VALIDATION.md#the-held-out-review)). The three earlier timings on simulated data, taken while the program
 was written, follow and are kept for the record: where they and the benchmark disagree,
 the benchmark holds.
 

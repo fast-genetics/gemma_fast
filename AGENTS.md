@@ -20,8 +20,8 @@ command): over the campaign one thread needs 2.5 times less CPU time than GEMMA 
 `-exact` and 4.3 times less in the default mode; the tests of one trait 2.7 and 5.1 times
 less (mice, people), many traits in a batch 3.4 and 9.6 times less, the relationship
 matrix, `-eigen` and `-lm` 1.1 to 1.9 times less, and the tests of several traits 1.09 to
-1.21 times more than GEMMA. Not done: a held-out review that passes (the first one found a panic and three errors of
-the documents, repaired since), repeated runs and charts of the
+1.21 times more than GEMMA. A held-out review by an independent agent (551 calls of its own) failed on 1 call in its first run and found three errors of
+the documents; after the repairs all 551 pass in both modes. Not done: repeated runs and charts of the
 benchmark, a run on another platform. The matrix kernels are those of fast_core 0.26.0
 (see `Cargo.toml` for the pin). Until the other steps are done, use GEMMA for results
 that are to be published. The
@@ -65,9 +65,9 @@ of GEMMA is added to this tool, not made as a new one. The method is the
 
 ## When to use it, and when GEMMA is fine
 
-* **For results to be published: GEMMA, for now.** gemma_fast is not released, and the
-  one held-out review made so far failed (its findings are repaired, the review is to be
-  repeated; [docs/VALIDATION.md](docs/VALIDATION.md#the-held-out-review)). On public data (one machine, one run of each command;
+* **For results to be published: GEMMA, for now.** gemma_fast is not released. Its
+  held-out review passed on the second run, after repairs
+  ([docs/VALIDATION.md](docs/VALIDATION.md#the-held-out-review)). On public data (one machine, one run of each command;
   [docs/BENCHMARKS.md](docs/BENCHMARKS.md)) it needs less CPU time than GEMMA on one thread
   in everything but the tests of several traits: the tests of one trait 2.7 times less on
   1,940 mice and 5.1 times less on 449 people (1.6 and 2.6 times with `-exact`), the
@@ -423,8 +423,7 @@ in GEMMA's source.
 
 ## Do not
 
-* Do not use it for results today in place of GEMMA: it is unreleased, and the held-out
-  review has not passed yet.
+* Do not use it for results today in place of GEMMA: it is unreleased.
 * Do not expect BSLMM, variance components, prediction or the debug options.
 * Do not expect `-loco` to do anything with PLINK files.
 * Do not pass a VCF, BGEN or PGEN file: GEMMA reads none, and neither does this.
