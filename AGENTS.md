@@ -21,8 +21,8 @@ command): over the campaign one thread needs 2.5 times less CPU time than GEMMA 
 less (mice, people), many traits in a batch 3.4 and 9.6 times less, the relationship
 matrix, `-eigen` and `-lm` 1.1 to 1.9 times less, and the tests of several traits 1.09 to
 1.21 times more than GEMMA. A held-out review by an independent agent (551 calls of its own) failed on 1 call in its first run and found three errors of
-the documents; after the repairs all 551 pass in both modes. Not done: repeated runs and charts of the
-benchmark, a run on another platform. The matrix kernels are those of fast_core 0.26.0
+the documents; after the repairs all 551 pass in both modes. Not done: a release, repeated
+runs of the benchmark (its charts are made from one run of each command), a run on another platform. The matrix kernels are those of fast_core 0.26.0
 (see `Cargo.toml` for the pin). Until the other steps are done, use GEMMA for results
 that are to be published. The
 proposal and the measurements of GEMMA's cost are in [fast-genetics/skills, issue 55](https://github.com/fast-genetics/skills/issues/55).
@@ -507,14 +507,14 @@ GEMMA runs on past its failed check: other output, another status.
 | `tests/batch.rs` | `gemma_fast batch` against the run of each job |
 | `tests/modes.rs` | the whole key in the default mode against the exact mode: what may differ, by how much, that nothing discrete does but where a named correction acted (`CORRECTED` lists the cases); the switches of the modes; one test per correction on input it makes itself; random cohorts with a SNP whose test is ill-posed, on which the two modes must end alike |
 | `tests/common/cohort.rs` | the random cohort that `tests/batch.rs` and `tests/modes.rs` share |
-| `validation/bench/` | timings on simulated data: `make_bench_data.py`, `run_bench.sh`, `timed.py`, `many_traits.py`, and the tables `first_measurement.tsv`, `second_measurement.tsv`, `third_measurement.tsv` |
+| `validation/bench/` | timings on simulated data: `make_bench_data.py`, `run_bench.sh`, `timed.py`, `many_traits.py`, and the tables `first_measurement.tsv`, `second_measurement.tsv`, `third_measurement.tsv`; `plot_bench.py`, which draws the charts of `docs/img` from the tables of `docs/results` (it needs matplotlib and runs no benchmark) |
 | `validation/public/` | the public campaign, in the order it is run: `01_download.sh` (the mouse example of GEMMA, the GEUVADIS expression table, the 1000 Genomes 30x panel; `downloads.sha256`), `02_prepare.sh` (the files of the cases; `prepared.sha256`), `cases.tsv`, `03_campaign.py` (GEMMA, `-exact` and the default mode over the cases, timed), `04_compare.py` (the comparison, and `--plant` to show that it finds a difference), `05_tables.py` (the tables of the benchmark) |
 | `validation/bench/scaling.sh`, `scaling_cohorts.tsv`, `scaling_cases.tsv`, `scaling_cohorts.sha256` | the simulated cohorts of the benchmark's scaling, through the same campaign and comparison |
 | `docs/results/` | the result tables of the public campaign (`public/`) and of the simulated cohorts (`scaling/`): times, counts, no per-variant result |
 | `validation/key/` | what makes the key: `make_data.py` (the synthetic sets), `extra_inputs.py`, `log_filter.py`, `make_key.sh` |
 | `examples/` | a runnable example with GEMMA's output |
 | `container/` | the recipes of the tool's images; `container/original/` the recipe of the original. None is built |
-| `docs/` | VALIDATION (the bundled key, the public campaign), BENCHMARKS (the benchmark on public data and simulated cohorts; three earlier measurements), IMPROVED_MODE, GEMMA_NOTES; `releases/` is empty until a first version |
+| `docs/` | VALIDATION (the bundled key, the public campaign), BENCHMARKS (the benchmark on public data and simulated cohorts; three earlier measurements), IMPROVED_MODE, GEMMA_NOTES; `img/` the charts of the README and of BENCHMARKS, each in a light and a dark version, never edited by hand; `releases/` is empty until a first version |
 
 From [fast_core](https://github.com/fast-genetics/fast_core), pinned by tag in `Cargo.toml`:
 `fast_openblas::v039` (OpenBLAS 0.3.9's kernels and the LAPACK it bundles), `fast_gsl::v26`
@@ -635,8 +635,13 @@ From [fast_core](https://github.com/fast-genetics/fast_core), pinned by tag in `
   --release --tests --target aarch64-apple-darwin` (and `x86_64-pc-windows-msvc`, `aarch64-unknown-linux-gnu`), after
   `rustup target add`. That is weaker than running the tests there.
 * **CI:** `ci.yml` runs the secret scan, the build, `selftest` and the key on Linux x86-64,
-  once per pull request and on main. It has not run yet. There is no `release.yml` so far: it is
+  once per pull request and on main (about eleven minutes a run). There is no `release.yml` so far: it is
   added from the template of the port-tool skill with the first release.
+* **Benchmark charts:** after a new run of the public campaign or of the simulated cohorts
+  has replaced the tables of `docs/results`, run `python3 validation/bench/plot_bench.py`
+  and commit `docs/img` with the tables; the numbers in the alternative texts and captions
+  of the README and of `docs/BENCHMARKS.md` are then to be read again. A chart says how
+  often each command was run.
 * **Releasing:** raise `version` in `Cargo.toml` and add `docs/releases/vX.Y.Z.md` in a pull
   request; the release is made when it is merged. Not before the steps listed in
   `docs/VALIDATION.md` under "Not done yet". See [CONTRIBUTING.md](CONTRIBUTING.md) and the
@@ -644,7 +649,7 @@ From [fast_core](https://github.com/fast-genetics/fast_core), pinned by tag in `
 
 ## What must never be written here
 
-This repository is public, or will be made public with its whole history at once: every
+This repository is public, with its whole history: every
 commit of every branch, commit messages, branch names, release files, container images, CI
 logs, and the text of issues, pull requests and their comments. A session that has worked on
 a cluster or with private data knows things that must not arrive here. Before every commit,

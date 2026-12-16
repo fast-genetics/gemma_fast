@@ -685,8 +685,9 @@ Each of these is required by the organisation's method before a release
 
 * **The names of the models and the harness** that ported and that reviewed, in "The
   held-out review": for the maintainer to add.
-* **The benchmark's repeats and charts.** The benchmark ([BENCHMARKS.md](BENCHMARKS.md))
-  has one run of each command and no chart; GEMMA on several threads was not measured.
+* **The benchmark's repeats.** The benchmark ([BENCHMARKS.md](BENCHMARKS.md)) has one run
+  of each command, and its charts are drawn from those; GEMMA on several threads was not
+  measured.
 * **Cohorts of realistic size on public data.** None exist to download; the public data
   have 449 and 1,940 people. Simulated cohorts go to 8,000 people ("Simulated cohorts").
   Nothing was run with tens of thousands of people.
@@ -698,7 +699,8 @@ Each of these is required by the organisation's method before a release
   time on the public data (products of small matrices per SNP).
 * **The other platforms.** Not run.
 * **The container images.** Recipes only; none was built.
-* **CI.** The workflows are written and have not run.
+* **A release workflow.** `ci.yml` runs on every pull request and on main and has passed
+  there; there is no `release.yml` yet, and no release.
 * **The public campaign in CI.** It needs 30 GB of downloads and hours of GEMMA; it is run
   by hand ("Running the campaign"), not by a workflow.
 * **Gaps of the key that are known:** no case with a truncated or malformed fileset, with
