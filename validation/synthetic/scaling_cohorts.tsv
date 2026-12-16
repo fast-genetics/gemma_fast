@@ -1,5 +1,5 @@
 # The simulated cohorts of the scaling section of docs/BENCHMARKS.md (make_bench_data.py NAME PEOPLE SNPS SEED).
-# scaling.sh makes them and checks the SHA-256 of the three files of each fileset against scaling_cohorts.sha256.
+# validation/bench/scaling.sh makes them and checks the SHA-256 of the three files of each fileset against scaling_cohorts.sha256.
 name	people	snps	seed
 n500	500	20000	21
 n1000	1000	20000	22

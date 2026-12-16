@@ -1,8 +1,8 @@
 # gemma_fast, built from source. From the repository root:
 #   docker build -f container/Dockerfile -t gemma_fast .
 #   docker run --rm -v "$PWD":/data -w /data gemma_fast -bfile mydata -gk 1 -o mydata
-# Not built yet: no container tool was at hand when this recipe was written. The first build
-# is that of the first release (.github/workflows/release.yml, job container).
+# The image of a release is built this way, run once (selftest) and pushed by
+# .github/workflows/release.yml (job container); nobody builds it by hand.
 FROM rust:1-bookworm AS build
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./

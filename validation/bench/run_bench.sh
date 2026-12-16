@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Times GEMMA 0.98.5 and gemma_fast on one simulated set (validation/bench/make_bench_data.py),
+# Times GEMMA 0.98.5 and gemma_fast on one simulated set (validation/synthetic/make_bench_data.py),
 # one run at a time, and compares every result file of gemma_fast with GEMMA's.
 #
 #   GEMMA=/path/to/gemma-0.98.5 GEMMA_FAST=target/release/gemma_fast \

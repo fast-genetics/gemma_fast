@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """A .fam file with K traits that share the missing values of the first: trait 1 as it is,
 traits 2 to K the values of trait 1 shuffled among the people who have it (seed 7). For the
-timing of `gemma_fast batch` on a set of validation/bench/make_bench_data.py.
+timing of `gemma_fast batch` on a set of validation/synthetic/make_bench_data.py.
 
     python3 validation/bench/many_traits.py DATA/wide.fam WORK/bwide.fam 10
 

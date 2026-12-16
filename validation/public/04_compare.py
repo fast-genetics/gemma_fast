@@ -44,7 +44,7 @@ import argparse, itertools, math, os, re, shutil, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DROP = ("## Build profile", "## GCC version", "## OpenBlas", "##   arch", "##   threads", "##   parallel type", "## Date")
-CORRECTIONS = ("failed_fit", "sqrt_negative", "gsl_handler", "bed_truncated", "last_line", "na_cr", "lmm_multiple_20000")
+CORRECTIONS = ("failed_fit", "sqrt_negative", "gsl_handler", "bed_truncated", "last_line", "na_cr", "lmm_multiple_20000", "output_truncated")
 LAMBDA_APART = 1e-3
 NOT_NUMBERS = ("chr", "rs", "ps", "n_miss", "n_mis", "n_obs", "allele1", "allele0")
 

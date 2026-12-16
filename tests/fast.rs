@@ -171,7 +171,7 @@ fn kinds(assoc: &[u8]) -> String {
 
 /// The corrections of the default mode, for `GEMMA_FAST_OFF`: without them the default mode
 /// is the speed-ups alone, which change no discrete outcome.
-const CORRECTIONS: &str = "failed_fit,sqrt_negative,gsl_handler,bed_truncated,last_line,na_cr,lmm_multiple_20000";
+const CORRECTIONS: &str = "failed_fit,sqrt_negative,gsl_handler,bed_truncated,last_line,na_cr,lmm_multiple_20000,output_truncated";
 
 /// The tests of one trait in the default mode with the corrections off (`got`, the speed-ups
 /// alone) against the exact mode (`exact`): the same exit status, standard output and standard
@@ -215,7 +215,11 @@ fn compare(work: &Path, seed: u64, cases: &[(&str, &str, i32)], mode: Mode) {
             assert_eq!(code, "Some(2)", "seed {seed}: {name}");
             assert!(String::from_utf8_lossy(&plain["stderr"]).starts_with("gemma_fast: bed_truncated: "), "seed {seed}: {name}");
         } else {
-        assert!(code == "Some(0)" || (status < 0 && code == "Some(130)"), "seed {seed}: {name}: gemma {args}: status {code}\n{}", String::from_utf8_lossy(&plain["stderr"]));
+        // or, in the multivariate model, as the refusal of a null model in which GEMMA reads
+        // memory it has not written (docs/GEMMA_NOTES.md, 5.7), which a random cohort can meet
+        // as well: status 2 on every path, which the comparison below holds
+        let refused = code == "Some(2)" && name.starts_with("mv") && String::from_utf8_lossy(&plain["stderr"]).starts_with("gemma_fast: the multivariate null model");
+        assert!(code == "Some(0)" || (status < 0 && (code == "Some(130)" || refused)), "seed {seed}: {name}: gemma {args}: status {code}\n{}", String::from_utf8_lossy(&plain["stderr"]));
         if code == "Some(0)" && !args.contains("-gk") { assert!(plain.contains_key(".assoc.txt"), "seed {seed}: {name}: no table of results"); }
         }
         // the tests of one trait: the speed-ups of the default mode leave every discrete outcome

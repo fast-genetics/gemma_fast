@@ -1,16 +1,16 @@
 # Validation of gemma_fast
 
-**State on 16 December 2026: version 0.0.0, nothing released.** Two tiers of the answer key
+**State on 16 December 2026, for the first release (0.1.0).** Two tiers of the answer key
 exist: the bundled one (137 runs on synthetic data) and a campaign on public data (99
 command lines on 1,940 mice and on 449 people with up to 6.7 million SNPs). In the exact
 mode both pass in every byte on Linux x86-64: of the public campaign, all 679 outputs of
 the 96 cases that GEMMA ran and gemma_fast does not refuse. One difference of the exact
-mode is known and not repaired, in a run that holds nothing but NaN (the sign of the NaN;
-"The held-out review", the sweep). The campaign found four things that the bundled key had not,
+mode is known and not repaired: in a run whose results are all NaN it gives NaN wherever
+GEMMA gives NaN and can differ in its sign ("The held-out review", the sweep). The campaign found four things that the bundled key had not,
 all repaired ("What the campaign found"). One held-out review was made, on 15 and 16 December 2026: its first run failed on 1 of 551
 calls in each mode and showed three errors of the documents; after the repairs the same
 reviewer ran its unchanged set again, and every call passed ("The held-out review"). What
-is still missing is listed at the end.
+is known and open is listed at the end.
 
 ## The original, pinned
 
@@ -145,6 +145,36 @@ beside it with the same operations, tested against it; the shared routines are t
 four platforms in fast_core, so the same bytes are expected there; that is not a
 measurement.
 
+## Streams that cannot be written
+
+`tests/streams.rs`: standard output and standard error as a pipe whose reader has gone and,
+on Linux, as `/dev/full`, which refuses every write as a full disk does. The program's own
+commands (`changes`, `selftest`, `batch -h`), whose result is their text, end with
+`gemma_fast: cannot write to standard output: ...` and status 2; a run of GEMMA's command
+line (`-gk`, `-lmm`, `-lm`, a run that GEMMA's check stops, a batch) ends with the status
+it has with readers and writes the same files. No run ends with a panic. Before 16 December
+2026 these commands ended with a panic (status 101), which the held-out set and the key
+had not met.
+
+**An output file that cannot be written whole.** GEMMA's behaviour was taken from the pinned
+binary on 16 December 2026 by three routes, on the set `small` of the key, for `-gk 1`,
+`-eigen`, `-lmm 4` from a fileset and from BIMBAM files, `-lm 4` and two traits together:
+the output directory on a file system of 64 kB and of 16 kB that fills during the run (a
+`tmpfs` with a size limit, mounted for this), a limit of 8,192 bytes on the size of a file
+with its signal ignored (`trap '' XFSZ; ulimit -f 16`, where a write beyond the limit fails
+with "File too large" after the part that fits; without the `trap` the program dies of
+SIGXFSZ, which is another thing), and the output file as a link to `/dev/full`. In all of
+them GEMMA ended with status 0, printed nothing about the file, and left it cut where the
+first write failed (65,536, 16,384 and 8,192 bytes; later files empty). The exact mode gave
+the same status, the same standard output and standard error (but for the lines that name
+the program) and the same bytes of every file but the log in each of these runs; before
+that day it printed `error writing file: NAME` where GEMMA prints nothing. The default mode
+stops (`output_truncated`). `tests/modes.rs` holds both modes to this with the limit on the
+size of a file and with `/dev/full`
+(`output_truncated_a_file_that_cannot_be_written_whole_stops_the_run`); the file system
+that fills is not in a test, because mounting one needs rights a test does not have, and no
+case of the key stores GEMMA's output there.
+
 ## The fast path against the plain path
 
 The program has two paths that must write the same bytes: the plain one
@@ -196,7 +226,7 @@ that place only with a switch that shortens the search (`GEMMA_FAST_TEST_BRENT_S
 ## The default mode against the exact mode
 
 The default mode ([IMPROVED_MODE.md](IMPROVED_MODE.md)) forms some sums in another order and
-corrects seven errors of GEMMA; the exact mode is what the key holds. What is checked:
+corrects eight errors of GEMMA; the exact mode is what the key holds. What is checked:
 
 * **The key in both modes** (`tests/modes.rs`): all 137 cases, `.assoc.txt` with 17 digits.
   Everything but `.assoc.txt` and the line of the log that names
@@ -511,6 +541,7 @@ A correction acted when the log of the default mode's run has its line. In the 9
 | `failed_fit` | 4 | 506 rows | `g22_lmm1_own` (12 rows), `g6_lmm4_c` (52), `g6_lmm1_n102` (131), and 11 of the 40 jobs of `g22_batch40` (311) |
 | `sqrt_negative` | 15 | 42 | 10 cases of the tests of one trait and the two batches of `geuv`: `se(pve)` of the null model, the root of a negative variance, is `nan` (traits of which the matrix explains nothing); `g22_mv1_n123_c`, `gb_mv4_n1to4_snps22` and the run that is refused: standard errors of `Vg` and `Ve` |
 | `gsl_handler`, `bed_truncated`, `last_line`, `na_cr`, `lmm_multiple_20000` | 0 | 0 | the inputs of the campaign are well-formed, and no case has a multiple of 20,000 SNPs analysed |
+| `output_truncated` | 0 | 0 | added after the first campaign and counted in the lanes run again on 16 December 2026; it acts only where a write to an output file fails |
 
 `failed_fit` is the one that matters to a reader of GEMMA's tables: in those 506 rows GEMMA
 writes the `beta` and `se` (or, with `-lmm 4`, the `p_wald`) of the SNP before, beside a
@@ -536,7 +567,23 @@ python3 validation/public/05_tables.py docs/results/public/times.tsv totals     
 that is in its table of times. On the machine of [BENCHMARKS.md](BENCHMARKS.md) the three
 lanes took about two and a half hours on the clock (GEMMA's lane is the longest), the runs
 on four threads about 45 minutes. Last run on 15 and 16 December 2026, with the result
-above; the machine was restarted during it, and the cases not yet in the tables of times
+above. Two changes to `src/` were made after it (the last before them is the commit
+`d8d51f8`): how the program writes to standard error and writes the text of `changes`,
+`selftest` and `batch -h` (`src/out.rs` and the lines that call it; "Streams that cannot
+be written"), and how an output file is written (`src/outfile.rs` and the writers that
+call it: the same bytes through one routine that remembers a failed write, and the
+correction `output_truncated`). After both, on 16 December 2026, the lanes of the exact
+mode and of the default mode on one thread were run again with the binary of commit
+`214c6f5` against GEMMA's stored lane (two runs at once, so their times are not those of
+the benchmark and the tables of times were not replaced), and `04_compare.py` gave the
+result above: 679 of 679 outputs of the exact mode identical to GEMMA's, no discrete
+difference between the modes that a correction does not explain, the same counts of the
+corrections (`output_truncated`: 0). After the pin of fast_core was raised to 0.27.0 and the
+eigendecomposition moved to `dsyevr_lower_v2` (the same day), the same two lanes were run
+once more with that build, with the same result in every count, and the sweep of odd
+values below was run again. The lane on four threads and the lane of the routes
+were not run again. The bundled key, which compares standard output and standard
+error of every run in every byte, passed after it; the machine was restarted during it, and the cases not yet in the tables of times
 were run after the restart ([BENCHMARKS.md](BENCHMARKS.md), "What ran at once").
 
 ## Simulated cohorts
@@ -544,7 +591,7 @@ were run after the restart ([BENCHMARKS.md](BENCHMARKS.md), "What ran at once").
 The public data have at most 1,940 people. For the benchmark's scaling
 ([BENCHMARKS.md](BENCHMARKS.md#scaling)) eight simulated cohorts were run through the same
 campaign and comparison: 500 to 8,000 people at 20,000 SNPs, and 40,000 to 160,000 SNPs at
-1,000 people (`validation/bench/scaling_cohorts.tsv`: the seeds; `make_bench_data.py` makes
+1,000 people (`validation/synthetic/scaling_cohorts.tsv`: the seeds; `make_bench_data.py` makes
 them, and `scaling_cohorts.sha256` holds the hashes of the filesets), with `-gk 1`, `-lmm 4`
 with two covariates, `-lmm 4` on two traits for every fifth SNP, and `-lm 4`: 32 cases
 (`validation/bench/scaling_cases.tsv`). Simulated data are no public campaign; they are
@@ -672,16 +719,19 @@ there, where GEMMA ended with status 0 on numbers it took from memory it had not
 ([GEMMA_NOTES.md](GEMMA_NOTES.md), 5.7). The 6 with another sign of NaN are the
 multivariate model with `-lmax 99999999999`, `nan` or `inf`, in both formats: every
 statistic of such a run is NaN, and gemma_fast prints `nan` in places where GEMMA prints
-`-nan`. This is a difference of the exact mode that is not repaired: it comes from the
-shared eigenvalue routine given a matrix of NaN ([GEMMA_NOTES.md](GEMMA_NOTES.md), 5.8).
+`-nan`, and in standard output also `-nan` where GEMMA prints `nan`. This is a difference
+of the exact mode that is not repaired: NaN wherever GEMMA gives NaN, the sign not always
+GEMMA's, no number affected. It has more than one cause (the shared eigenvalue routine
+given a matrix of NaN, and the arithmetic of the EM steps on NaNs of both signs), and a
+second route to it is outside the sweep: `-eigen` with a matrix file that holds `nan` or
+`inf`, run by hand on 16 December 2026 ([GEMMA_NOTES.md](GEMMA_NOTES.md), 5.8).
 What the sweep found before the repairs, beside the panic: the null model of the
 multivariate fit went on with zeros where GEMMA reads unwritten memory, and `-nri 0`
 printed standard errors GEMMA has no defined value for; both are refused now.
 
-## Not done yet
+## Known and open
 
-Each of these is required by the organisation's method before a release
-([port-tool](https://github.com/fast-genetics/skills/blob/main/plugins/fast-genetics/skills/port-tool/SKILL.md)).
+What the first release does not have. None of it is hidden by a number above.
 
 * **The names of the models and the harness** that ported and that reviewed, in "The
   held-out review": for the maintainer to add.
@@ -697,13 +747,29 @@ Each of these is required by the organisation's method before a release
   synthetic input that reaches either was found.
 * **Speed of the multivariate model on one thread.** It needs 1.09 to 1.21 times GEMMA's CPU
   time on the public data (products of small matrices per SNP).
-* **The other platforms.** Not run.
-* **The container images.** Recipes only; none was built.
-* **A release workflow.** `ci.yml` runs on every pull request and on main and has passed
-  there; there is no `release.yml` yet, and no release.
+* **The other platforms.** Not run: `cargo check` for the three targets, nothing more
+  ("Platforms"). No binary is released for them.
+* **The sign of NaN in the exact mode**, in a run whose results are all NaN: the
+  multivariate model with `-lmax` of 1e11 or more, `nan` or `inf`, and `-eigen` with a
+  matrix file that holds `nan` or `inf`. NaN wherever GEMMA gives NaN, `nan` against
+  `-nan` in places; no number is affected ("The held-out review", the sweep).
+* **An output file that cannot be opened** is GEMMA's line on standard output and status 0
+  in both modes; the default mode stops only where a file that was opened could not be
+  written whole (`output_truncated`). A failure that the system reports only when the file
+  is closed is seen by neither mode ([AGENTS.md](../AGENTS.md#things-that-go-wrong)).
+* **The images of the release** are built, and `selftest` is run in each, by the release
+  workflow; before the first release no image had been built, so its run is the first
+  check of the two recipes. The recipe of the original's container
+  (`container/original/`) has not been built: the key was made with the executable run
+  directly.
+* **The public campaign after the last two changes to `src/`**: the lanes of the two modes
+  on one thread were run again and compared; the lane on four threads and the lane of the
+  routes were not ("Running the campaign").
 * **The public campaign in CI.** It needs 30 GB of downloads and hours of GEMMA; it is run
   by hand ("Running the campaign"), not by a workflow.
 * **Gaps of the key that are known:** no case with a truncated or malformed fileset, with
   Windows line ends, with a file that lacks its final newline, with exactly 20,000 analysed
-  SNPs, with gzip-compressed input, or with a SNP whose fit fails; the text of GSL's error
-  messages is reproduced for the errors the key meets, not for all GSL can raise.
+  SNPs, with gzip-compressed input, or with a SNP whose fit fails (the tests of the
+  corrections make such input themselves, `tests/modes.rs`, but GEMMA's output on it is not
+  stored); the text of GSL's error messages is reproduced for the errors the key meets, not
+  for all GSL can raise.

@@ -3,6 +3,7 @@
 <p align="center"><b>Mixed-model association tests, the relationship matrix and its eigendecomposition.<br>GEMMA 0.98.5's output files, byte for byte with <code>-exact</code> and to the last digits by default, at 4.3× less CPU time.</b></p>
 
 <p align="center">
+  <a href="https://github.com/fast-genetics/gemma_fast/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/fast-genetics/gemma_fast?color=2a78d6"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-GPL--3.0-2a78d6"></a>
   <a href="#install"><img alt="platform" src="https://img.shields.io/badge/platform-Linux%20x86--64%20tested-59636e"></a>
   <a href="docs/VALIDATION.md"><img alt="validated" src="https://img.shields.io/badge/bundled%20key-137%20runs%20as%20GEMMA-1baf7a"></a>
@@ -12,17 +13,17 @@
 |:---:|:---:|:---:|
 | less CPU time than GEMMA on one thread, over 96 command lines on public data, one run each (2.5× with `-exact`); the tests of several traits need 1.09 to 1.21 times GEMMA's | outputs of the public campaign differ from GEMMA 0.98.5 with `-exact`; 0 of 137 bundled runs | no dependencies; tested on Linux x86-64 only |
 
-**State: version 0.0.0, nothing released.** gemma_fast is a rewrite in Rust of the parts of
+gemma_fast is a rewrite in Rust of the parts of
 [GEMMA](https://github.com/genetics-statistics/GEMMA) 0.98.5 that most analyses use: the
 relationship matrix (`-gk 1`, `-gk 2`), its eigendecomposition (`-eigen`), the linear mixed
 model for one trait and for several traits together (`-lmm 1` to `4`), and the linear model
 (`-lm 1` to `4`), from PLINK or BIMBAM files, with GEMMA's own command line. The method is
 unchanged: every sum is formed in the order in which GEMMA's binary forms it (OpenBLAS 0.3.9
 with its Haswell kernels on one thread, LAPACK, GSL 2.6, glibc 2.31), so in the exact mode
-(`-exact`) the files are the same bytes. What exists so far is the exact port, a first fast
+(`-exact`) the files are the same bytes. It holds the exact port, a fast
 path beside it (threads over the SNPs, and less work in the tests of one trait), which writes
 the same bytes, and a default mode that forms some sums of the tests of one trait in another
-order (the last digits can differ; [the default mode](#default-mode)) and corrects seven
+order (the last digits can differ; [the default mode](#default-mode)) and corrects eight
 errors of GEMMA ([errors that are fixed](#errors-that-are-fixed)). The
 exact mode was compared with GEMMA on public data (GEMMA's example of 1,940 mice, and 449
 people with up to 6.7 million SNPs): every one of the 679 outputs of the 96 command lines
@@ -30,10 +31,10 @@ that GEMMA ran and gemma_fast does not refuse is GEMMA's bytes ([docs/VALIDATION
 and the same runs are the benchmark ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)). A review by
 an independent agent on 551 calls of its own failed on 1 call in its first run and passed
 on its second, after the repairs ([docs/VALIDATION.md](docs/VALIDATION.md#the-held-out-review)).
-What is still not done: a release (no binary, no container image), repeated runs of the
-benchmark (each command was run once), and a run on another platform
-([docs/VALIDATION.md](docs/VALIDATION.md#not-done-yet)). **Until there is a release, use
-GEMMA itself for results you will publish.**
+What is known and open: the benchmark is one run of each command, no test was run on
+another platform than Linux x86-64, and the tests of several traits are not faster than
+GEMMA on one thread ([docs/VALIDATION.md](docs/VALIDATION.md#known-and-open)). For a single
+small run GEMMA itself is fine.
 
 It covers these parts, not all of GEMMA:
 [what is here and what is not](AGENTS.md#what-of-the-original-is-here-and-what-is-not).
@@ -68,7 +69,7 @@ the clock on four:
 | 449 people, `-gk` | 8 | 184 | 146 | 141 | 90 |
 | 449 people, `-lm` | 8 | 109 | 78 | 77 | 61 |
 | 1,940 mice, `-lmm` with one trait | 23 | 221 | 135 | 83 | 65 |
-| 1,940 mice, `-lmm` with several traits | 7 | 108 | 133 | 131 | 47 |
+| 1,940 mice, `-lmm` with several traits | 7 | 108 | 133 | 130 | 47 |
 
 Where GEMMA is as good or better: the tests of several traits on one thread (GEMMA needs
 0.82 and 0.92 of gemma_fast's CPU time), the peak memory of `-gk` and `-lm` on a whole
@@ -78,8 +79,14 @@ several threads was not measured.
 
 ## Install
 
-No binary and no container image is released. Build from source, which needs a Rust
-toolchain (1.89 or newer):
+```bash
+curl -L -o gemma_fast https://github.com/fast-genetics/gemma_fast/releases/latest/download/gemma_fast-x86_64-linux
+chmod +x gemma_fast && ./gemma_fast selftest
+```
+
+One file, nothing else to install: Linux on Intel or AMD, glibc 2.17 or newer, the reference
+platform, where the files are identical to GEMMA 0.98.5's with `-exact`. On other systems
+build it from source, which needs a Rust toolchain (1.89 or newer) and a few minutes:
 
 ```bash
 git clone https://github.com/fast-genetics/gemma_fast && cd gemma_fast
@@ -101,8 +108,10 @@ The program has no code that only one architecture can run (the AVX2 sums of the
 mode have a portable form beside them that gives the same bits), and takes every other sum
 and every maths function from [fast_core](https://github.com/fast-genetics/fast_core), which
 is tested on all four platforms. That the other three give the same bytes is expected, not measured:
-run `selftest` there. The recipes of the container images are in `container/`; none has
-been built.
+run `selftest` there. Containers: `docker run ghcr.io/fast-genetics/gemma_fast:latest` (or
+`apptainer pull docker://ghcr.io/fast-genetics/gemma_fast:latest`), or the Apptainer image
+of the release, `gemma_fast-X.Y.Z-x86_64.sif`; both are built from source by the release
+workflow, which runs `selftest` in each.
 
 ## Quick start
 
@@ -124,7 +133,7 @@ stored output: `./examples/run.sh`.
 There are two modes. The default one reaches GEMMA's answer by faster routes: GEMMA's method,
 with some sums formed in another order, so that the last digits of some numbers of
 `.assoc.txt` can differ from GEMMA's (in the bundled key by at most 1e-5 relative in lambda,
-far less in the statistics; see [the default mode](#default-mode)). It also corrects seven errors of
+far less in the statistics; see [the default mode](#default-mode)). It also corrects eight errors of
 GEMMA, each under a name of its own; when one of them changed the result of a run, the log
 and a line on standard error that starts with `gemma_fast: <name>:` say so
 ([Errors of GEMMA that are fixed here](#errors-that-are-fixed)). `-exact` on the command line, or `GEMMA_FAST_EXACT=1`, gives
@@ -167,13 +176,14 @@ repository and cannot be repeated from it. Everything is in
 <details>
 <summary><b>Errors of GEMMA that are fixed here</b></summary>
 
-The default mode corrects seven errors of GEMMA 0.98.5. Each has a name, is listed by
+The default mode corrects eight errors of GEMMA 0.98.5. Each has a name, is listed by
 `gemma_fast changes` as a correction, and can be switched off alone
 (`GEMMA_FAST_OFF=name[,name]`); `-exact` switches all of them off. When a correction changed
 what a run wrote, the log has a line `## gemma_fast <name> = ...` and standard error a line
 `gemma_fast: <name>: ...`, with a count where there is one. "How often" below is the bundled key (137 runs on
 synthetic data); on the 99 command lines of the public campaign `failed_fit` acted in 4
-(506 rows), `sqrt_negative` in 15 and the other five in none
+(506 rows), `sqrt_negative` in 15 and five others in none (`output_truncated` was added
+after that run; it acts only where a write fails)
 ([docs/VALIDATION.md](docs/VALIDATION.md#the-corrections-on-public-data)). The
 long form of each, with the place in GEMMA's source, is in
 [docs/GEMMA_NOTES.md](docs/GEMMA_NOTES.md).
@@ -227,6 +237,14 @@ product fails, and the run stops with status 130 and no table of results. gemma_
 the empty block and writes the table (with no SNP: its header, as GEMMA does with PLINK
 files). In the key: 0 of 137 runs (the key has no such run, because GEMMA writes nothing
 there).
+
+**`output_truncated`: an output file that could not be written whole.** GEMMA tests an
+output file when it opens it and never after. On a full disk, over a quota or at a limit on
+the size of a file, the matrix, the eigenvectors, the table of results or the log is cut
+where the first write failed, nothing is printed, and the run ends with status 0. gemma_fast
+removes the part that was written and stops with status 2 and the name of the file; in a
+batch the job is an error. In the key: 0 of 137 runs (no run of the key has a full disk; the
+test makes one with a limit on the size of a file and with `/dev/full`).
 
 Not corrected, and the same in both modes: with PLINK files `-loco` leaves no chromosome
 out, neither in the relationship matrix nor in the tests. Correcting it would change which
@@ -313,8 +331,11 @@ mode were exceeded with `-region 1`. All of it is repaired
 ([docs/VALIDATION.md](docs/VALIDATION.md#the-held-out-review)); the same reviewer then ran
 its unchanged set again, and all 551 calls passed in both modes. A sweep of odd option values that
 followed it (2,540 command lines against GEMMA) left one difference of the exact mode that
-is not repaired: a multivariate run in which every statistic is NaN prints `nan` in places
-where GEMMA prints `-nan` ([docs/GEMMA_NOTES.md](docs/GEMMA_NOTES.md), 5.8).
+is not repaired: in a run whose results are all NaN (the multivariate model with `-lmax` of
+1e11 or more, `nan` or `inf`; also `-eigen` with a matrix file that holds `nan` or `inf`,
+which the sweep does not hold) the exact mode gives NaN wherever GEMMA gives NaN and can
+differ in its sign (`nan` against `-nan`). No number is affected
+([docs/GEMMA_NOTES.md](docs/GEMMA_NOTES.md), 5.8).
 
 </details>
 
@@ -354,8 +375,8 @@ scale; each point is one command, run once, and an open circle is a simulated co
 are). Left column: 500 to 8,000 simulated people with 20,000 SNPs; right column: 20,000 to
 160,000 simulated SNPs with 1,000 people; one row per analysis. Grey GEMMA 0.98.5, light
 blue gemma_fast with `-exact`, blue gemma_fast in its default mode; the last value of each
-line is written beside it. The cohorts are made by `validation/bench/make_bench_data.py`
-from the seeds of `validation/bench/scaling_cohorts.tsv` (`validation/bench/scaling.sh`
+line is written beside it. The cohorts are made by `validation/synthetic/make_bench_data.py`
+from the seeds of `validation/synthetic/scaling_cohorts.tsv` (`validation/bench/scaling.sh`
 runs them); the chart by `validation/bench/plot_bench.py` from
 `docs/results/scaling/times.tsv`.</sub>
 
@@ -401,14 +422,14 @@ times GEMMA's CPU time on the public data.
 <details>
 <summary><b>Limitations</b></summary>
 
-- Not released: no binary and no container image. The benchmark is one run of each
-  command on one machine.
-- Tested on Linux x86-64 only.
+- The benchmark is one run of each command on one machine.
+- Tested on Linux x86-64 only; a binary is released for that platform alone, and the others
+  build from source.
 - The tests of several traits need 1.09 to 1.21 times GEMMA's CPU time on one thread
   (public data); they finish sooner than GEMMA only with threads.
 - `-gk` and `-lm` on a whole genome need more memory than GEMMA (2.0 against 1.5 GB, 3.5
   against 3.1 GB for 6.7 million SNPs and 449 people).
-- Rests on fast_core 0.26.0 (`Cargo.toml` has the pin).
+- Rests on fast_core 0.27.0 (`Cargo.toml` has the pin).
 - GEMMA uses several threads in its matrix products; gemma_fast gives the bytes of GEMMA on
   one thread, whatever its own number of threads, which GEMMA on several threads does not
   always give.
@@ -457,14 +478,14 @@ papers, as GEMMA's own README asks:
   (`-lm`) are parts of the same software: GEMMA's README asks for the first paper for any
   published work with GEMMA.
 
-A sentence to copy if you have used gemma_fast. No version is released yet, so `vX.Y.Z`
-stands where the version will be; name the test you ran, and add the second paper for
-several traits together.
+A sentence to copy if you have used gemma_fast; put the version you ran (`gemma_fast
+selftest` prints it) where 0.1.0 stands, name the test you ran, and add the second paper
+for several traits together.
 
 **With `-exact`:**
 
-> Association tests were performed with the linear mixed model of GEMMA ([Zhou and Stephens, 2012](https://doi.org/10.1038/ng.2310)) using gemma_fast vX.Y.Z, a reimplementation of GEMMA 0.98.5 that, run with `-exact` as here, reproduces its output files exactly.
+> Association tests were performed with the linear mixed model of GEMMA ([Zhou and Stephens, 2012](https://doi.org/10.1038/ng.2310)) using gemma_fast v0.1.0, a reimplementation of GEMMA 0.98.5 that, run with `-exact` as here, reproduces its output files exactly.
 
 **Without `-exact` (the default mode):**
 
-> Association tests were performed with the linear mixed model of GEMMA ([Zhou and Stephens, 2012](https://doi.org/10.1038/ng.2310)) using gemma_fast vX.Y.Z, a reimplementation of GEMMA 0.98.5 that, in the default mode used here, gives the results of GEMMA apart from the last digits of the statistics of the tests of one trait, which it computes with sums in another order, and seven documented corrections: a SNP whose fit failed and a negative variance give `nan`, an error of GSL always stops the run, a `.bed` file of the wrong size is refused, a last line without a newline is read, Windows line ends are not read as data, and the mixed model on BIMBAM files writes its table when the number of SNPs is a multiple of 20,000.
+> Association tests were performed with the linear mixed model of GEMMA ([Zhou and Stephens, 2012](https://doi.org/10.1038/ng.2310)) using gemma_fast v0.1.0, a reimplementation of GEMMA 0.98.5 that, in the default mode used here, gives the results of GEMMA apart from the last digits of the statistics of the tests of one trait, which it computes with sums in another order, and seven documented corrections: a SNP whose fit failed and a negative variance give `nan`, an error of GSL always stops the run, a `.bed` file of the wrong size is refused, a last line without a newline is read, Windows line ends are not read as data, and the mixed model on BIMBAM files writes its table when the number of SNPs is a multiple of 20,000.

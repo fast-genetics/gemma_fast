@@ -31,6 +31,7 @@
       last_line              0        0        0   
       na_cr                  0        0        0   
       lmm_multiple_20000     0        0        0   
+      output_truncated       0        0        0   
 
 3. Threads
    default on four threads against one thread: 99 cases, 634 outputs, 634 identical

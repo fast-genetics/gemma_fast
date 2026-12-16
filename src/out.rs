@@ -94,7 +94,7 @@ pub fn eline(s: &str) {
     let mut k = CAPTURED.lock().unwrap();
     if k.on { k.stderr.extend_from_slice(s.as_bytes()); k.stderr.push(b'\n'); return; }
     drop(k);
-    eprintln!("{s}");
+    err_line(s);
 }
 
 /// Text on standard error without a line end (`cerr << text`), or kept while [`capture`] is on.
@@ -103,7 +103,37 @@ pub fn eput(s: &str) {
     let mut k = CAPTURED.lock().unwrap();
     if k.on { k.stderr.extend_from_slice(s.as_bytes()); return; }
     drop(k);
-    eprint!("{s}");
+    err_text(s);
+}
+
+/// A line on standard error, always on the stream. A write that fails is ignored, as `cerr`
+/// ignores it (GEMMA runs on with a standard error it cannot write to): `eprintln!` would
+/// end the program with a panic there.
+pub fn err_line(s: &str) {
+    let e = std::io::stderr();
+    let mut e = e.lock();
+    let _ = e.write_all(s.as_bytes());
+    let _ = e.write_all(b"\n");
+}
+
+/// Text on standard error without a line end; a write that fails is ignored ([`err_line`]).
+pub fn err_text(s: &str) {
+    let _ = std::io::stderr().lock().write_all(s.as_bytes());
+}
+
+/// Not GEMMA's: the text of one of this program's own commands (`selftest`, `changes`, the
+/// help of `batch`) on standard output, whole. If it cannot be written (a pipe whose reader
+/// has gone, a full disk), the program says so on standard error and ends with status 2:
+/// `println!` would end it with a panic, and a text that was not written must not end with
+/// status 0.
+pub fn own(text: &str) {
+    let o = std::io::stdout();
+    let mut o = o.lock();
+    if let Err(e) = o.write_all(text.as_bytes()).and_then(|_| o.flush()) {
+        drop(o);
+        err_line(&format!("gemma_fast: cannot write to standard output: {e}"));
+        std::process::exit(2);
+    }
 }
 
 /// Not GEMMA's (for `gemma_fast batch`): from here on what is written to standard output and

@@ -550,7 +550,7 @@ impl Param {
             }
             s.push('\n');
         }
-        if std::fs::write(&file_str, s).is_err() { out::line(&format!("error writing file: {file_str}")); }
+        if !crate::outfile::write(&file_str, s.as_bytes()) { out::line(&format!("error writing file: {file_str}")); }
     }
 
     /// `PARAM::WriteVector(vector_D, suffix)`: a vector as text, a number per line.
@@ -561,7 +561,7 @@ impl Param {
             s.push_str(&crate::fmt::general(x, 10));
             s.push('\n');
         }
-        if std::fs::write(&file_str, s).is_err() { out::line(&format!("error writing file: {file_str}")); }
+        if !crate::outfile::write(&file_str, s.as_bytes()) { out::line(&format!("error writing file: {file_str}")); }
     }
 
     /// `PARAM::CheckCvt`: a covariate table without a constant column gets a column of ones.

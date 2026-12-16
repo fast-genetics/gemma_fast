@@ -3,11 +3,12 @@
 gemma_fast computes what GEMMA 0.98.5 computes for an association study with a linear mixed
 model (the relationship matrix, its eigendecomposition, the mixed model for one trait and for
 several traits together, the linear model) and writes GEMMA's files, byte for byte with
-`-exact` (by default some last digits can differ and seven errors of GEMMA are corrected, see
+`-exact` (by default some last digits can differ and eight errors of GEMMA are corrected, see
 "The two modes"). Part 1
 is how to use it, part 2 how to work on this repository.
 
-**State: version 0.0.0, nothing released.** The exact port passes its bundled answer key
+**State: version 0.1.0, the first release** (the Linux x86-64 binary, the Apptainer image
+and the Docker image; the other platforms build from source). The exact port passes its bundled answer key
 (137 runs of GEMMA's binary on synthetic data: 126 compared in every byte, and 11 on which
 GEMMA dies or has no defined result, which must be refused) and a campaign on public data (99 command
 lines on GEMMA's example of 1,940 mice and on 449 people with up to 6.7 million SNPs:
@@ -21,10 +22,11 @@ command): over the campaign one thread needs 2.5 times less CPU time than GEMMA 
 less (mice, people), many traits in a batch 3.4 and 9.6 times less, the relationship
 matrix, `-eigen` and `-lm` 1.1 to 1.9 times less, and the tests of several traits 1.09 to
 1.21 times more than GEMMA. A held-out review by an independent agent (551 calls of its own) failed on 1 call in its first run and found three errors of
-the documents; after the repairs all 551 pass in both modes. Not done: a release, repeated
-runs of the benchmark (its charts are made from one run of each command), a run on another platform. The matrix kernels are those of fast_core 0.26.0
-(see `Cargo.toml` for the pin). Until the other steps are done, use GEMMA for results
-that are to be published. The
+the documents; after the repairs all 551 pass in both modes. Known and open: the benchmark
+is one run of each command (its charts are made from those); no test was run on another
+platform than Linux x86-64 (the code is compile-checked for the other three); and the exact
+mode can differ from GEMMA in the sign of NaN in runs whose results are all NaN ("The two modes"). The matrix
+kernels are those fast_core has from 0.26.0 on (the pin, in `Cargo.toml`, is 0.27.0). The
 proposal and the measurements of GEMMA's cost are in [fast-genetics/skills, issue 55](https://github.com/fast-genetics/skills/issues/55).
 
 # Part 1: using the tool
@@ -65,8 +67,10 @@ of GEMMA is added to this tool, not made as a new one. The method is the
 
 ## When to use it, and when GEMMA is fine
 
-* **For results to be published: GEMMA, for now.** gemma_fast is not released. Its
-  held-out review passed on the second run, after repairs
+* **To reproduce or continue an analysis made with GEMMA:** `-exact`, which writes GEMMA's
+  bytes. Everything else: the default mode, and say which mode and version gave the numbers
+  (README, "How to cite").
+* **What was measured.** The held-out review passed on its second run, after repairs
   ([docs/VALIDATION.md](docs/VALIDATION.md#the-held-out-review)). On public data (one machine, one run of each command;
   [docs/BENCHMARKS.md](docs/BENCHMARKS.md)) it needs less CPU time than GEMMA on one thread
   in everything but the tests of several traits: the tests of one trait 2.7 times less on
@@ -77,19 +81,25 @@ of GEMMA is added to this tool, not made as a new one. The method is the
   times sooner on four threads. The tests of one trait need a fifth to two thirds of GEMMA's
   memory (0.84 of it on the whole genome); `-gk` and `-lm` on a whole genome need a seventh
   to a third more than GEMMA.
-* What it gives already: GEMMA's bytes from a program that builds from source with a Rust
-  toolchain alone, with any number of threads, whatever the processor. GEMMA's own numbers
+* What it gives beside speed: GEMMA's bytes from one file without dependencies, with any
+  number of threads, whatever the processor. GEMMA's own numbers
   depend on the kernels its OpenBLAS picks for the processor and on its threads; gemma_fast
   always gives those of the Haswell kernels on one thread, with any number of threads of its
   own.
-* What it is for once the next steps are done (issue 55): many traits, the multivariate
-  test, and a genome of SNPs at a few thousand people, where GEMMA spends its time in a
-  per-SNP optimisation on one thread.
+* What it is for: many traits (`batch`), and a genome of SNPs at a few thousand people,
+  where GEMMA spends its time in a per-SNP optimisation on one thread. For a single small
+  run GEMMA is fine, and for the tests of several traits on one thread GEMMA needs less CPU
+  time (tracked in fast-genetics/skills, issue 55).
 
 ## Get it
 
-No binary is released. Build from source, which needs a Rust toolchain (1.89 or newer), and
-run `selftest`:
+```bash
+curl -L -o gemma_fast https://github.com/fast-genetics/gemma_fast/releases/latest/download/gemma_fast-x86_64-linux
+chmod +x gemma_fast && ./gemma_fast selftest     # Linux x86-64, glibc 2.17 or newer, nothing else needed
+```
+
+Other platforms (Linux arm64, macOS on Apple silicon, Windows x86-64): no binary is released.
+Build from source, which needs a Rust toolchain (1.89 or newer), and run `selftest`:
 
 ```bash
 git clone https://github.com/fast-genetics/gemma_fast && cd gemma_fast
@@ -106,7 +116,9 @@ exits 1. It is this program's word only as the whole command line (`gemma_fast s
 
 Linux x86-64 is the only platform the tests were run on. The code compiles for Linux arm64,
 macOS on Apple silicon and Windows x86-64 (`cargo check`); run `selftest` there before use.
-Container recipes are in `container/`; no image has been built or published.
+Containers: `ghcr.io/fast-genetics/gemma_fast:X.Y.Z` (Docker; `apptainer pull docker://...`
+works too) and `gemma_fast-X.Y.Z-x86_64.sif` on the release page; both are built from source
+by the release workflow, which runs `selftest` in each.
 
 ## The two modes
 
@@ -133,7 +145,7 @@ Container recipes are in `container/`; no image has been built or published.
   (the relationship matrix of `-gk`, `-eigen`, several traits, `-lm`, standard output,
   standard error, the exit status) is GEMMA's bytes unless a correction acted. The log has one more line, `## gemma_fast mode
   = default, ...`.
-* **The default mode corrects seven errors of GEMMA**, each under a name: `failed_fit` (a SNP
+* **The default mode corrects eight errors of GEMMA**, each under a name: `failed_fit` (a SNP
   whose fit failed has `nan`, not the previous SNP's `beta`, `se` or `p_wald`),
   `sqrt_negative` (the root of a negative variance is `nan`), `gsl_handler` (an error of GSL
   stops the run also after a search ran out of steps), `bed_truncated` (a `.bed` file of the
@@ -141,7 +153,10 @@ Container recipes are in `container/`; no image has been built or published.
   without its newline is read), `na_cr` (a carriage return is not part of a line's last
   field), `lmm_multiple_20000` (the mixed model on BIMBAM files no longer stops at a
   multiple of 20,000 SNPs; this includes 0: where no SNP is left to test, GEMMA stops with
-  status 130 and no table, and the default mode writes a table with its header and no row). When one of them changed what a run writes, the log has a line
+  status 130 and no table, and the default mode writes a table with its header and no row),
+  `output_truncated` (an output file that could not be written whole, on a full disk or over a
+  quota, stops the run with status 2; GEMMA leaves the file cut short and ends with status
+  0). When one of them changed what a run writes, the log has a line
   `## gemma_fast <name> = <text>` and standard error a line `gemma_fast: <name>: <text>`,
   with a count where there is one; a run without such a line is GEMMA's but for the last
   digits above. Tell the user when a run has such a line. In the bundled key three runs of 137
@@ -151,9 +166,10 @@ Container recipes are in `container/`; no image has been built or published.
   errors included. Use it to reproduce an analysis made with GEMMA, and to compare with
   GEMMA. "GEMMA" here means the static Linux binary of GEMMA's release 0.98.5, run with
   `OPENBLAS_NUM_THREADS=1 OPENBLAS_CORETYPE=Haswell`. One exception is known and not
-  repaired: a multivariate run in which every statistic is NaN (`-lmax` of 1e11 or more,
-  `nan` or `inf`) prints `nan` in places where GEMMA prints `-nan`
-  (`docs/GEMMA_NOTES.md`, 5.8).
+  repaired: in a run whose results are all NaN (the multivariate model with `-lmax` of 1e11
+  or more, `nan` or `inf`; `-eigen` with a matrix file that holds `nan` or `inf`) the exact
+  mode gives NaN wherever GEMMA gives NaN and can differ in its sign (`nan` against
+  `-nan`). No number is affected (`docs/GEMMA_NOTES.md`, 5.8).
 * The changes of the default mode have names: `gemma_fast changes` lists them, the
   speed-ups (`lmm_sums`, `lmm_logdet`) and the corrections, each marked as what it
   is; `GEMMA_FAST_OFF=name[,name]` turns some off (an unknown name: status 2). What each
@@ -296,7 +312,9 @@ command of GEMMA.
   multivariate model. What standard output had not yet flushed is lost, as in GEMMA. A
   script that calls GEMMA and treats 130 as "interrupted by the user" must not do so here
   or there.
-* 2: not GEMMA's. The message starts with `gemma_fast:`. Either the option or analysis is
+* 2: not GEMMA's. The message starts with `gemma_fast:`. Either the text of `selftest`,
+  `changes` or `batch -h` could not be written to standard output (`gemma_fast: cannot
+  write to standard output: ...`), or the option or analysis is
   not ported (the table above; also `-lmm 9` with several traits), or GEMMA dies without a
   result (`-pace 0`, or a value read as 0 such as `-pace abc`: GEMMA divides by the display
   pace at the first SNP of `-gk`, `-lm`, the multivariate model, `-lmm` on a fileset, and
@@ -308,7 +326,8 @@ command of GEMMA.
   or test of a SNP whose first `V_g` or `V_e` is not positive definite, and the
   multivariate null model with `-nri 0` or a value read as 0, see "Things that go wrong"), or, in
   the default mode, the `.bed` file has not the size or the first
-  three bytes of these `.bim` and `.fam` files (`gemma_fast: bed_truncated: ...`).
+  three bytes of these `.bim` and `.fam` files (`gemma_fast: bed_truncated: ...`), or an
+  output file could not be written whole (`gemma_fast: output_truncated: ...`).
 * A run that stops may leave no log and no output file; a file of an earlier run under the
   same prefix is not removed.
 
@@ -389,6 +408,29 @@ in GEMMA's source.
   That is why `-gk` writes GEMMA's bytes in both modes (a default mode of `-gk` with other
   last digits existed until the held-out review and was removed), and why a matrix from
   another build of GEMMA gives other multivariate results than the pinned binary's.
+* **A stream or a disk that cannot be written to.** The program never ends with a panic
+  there (`tests/streams.rs`). `gemma_fast changes | head -3`, or `selftest` or `batch -h`
+  into a pipe that closed or onto a full disk: one line, `gemma_fast: cannot write to
+  standard output: ...`, and status 2, because the text is the whole result. A run of
+  GEMMA's command line whose standard output or standard error cannot be written goes on
+  without it and writes its files, with its usual status; GEMMA does the same with a full
+  disk under a stream, and dies of SIGPIPE (a shell reports 141) when the reader of its
+  standard output has gone.
+* **An output file that cannot be written whole** (a full disk, a quota, a limit on the
+  size of a file). GEMMA and `-exact`: GEMMA tests an output file only when it opens it. A
+  write that fails later is not noticed: the file (the matrix, the eigenvectors, the table
+  of results, the log) holds what fitted, cut where the first write failed, nothing is
+  printed, and the run ends with status 0; the files after it are empty or missing their
+  end. Default mode (`output_truncated`): the run stops at the first file that could not be
+  written whole, with status 2 and `gemma_fast: output_truncated: FILE could not be written
+  whole (the system's reason); the part that was written is removed. ...`; the files
+  written before it stay, and no log is written. In `batch` such a job is an `error` with
+  this message and has no files, and the other jobs go on. A file that cannot be opened at
+  all (a directory that does not allow it) is GEMMA's line `error writing file: NAME` on
+  standard output and status 0, in both modes. With `-exact`, check the free space before a
+  large run, and the rows of `.assoc.txt` against the number of analysed SNPs that standard
+  output reports. What the system reports only when the file is closed (some network file
+  systems) is not seen by either mode.
 * **An option that needs a value and has none** (the last word, or followed by a word that
   starts with `-`) is skipped without a message. `-maf` after `-notsnp` is ignored.
   `-ksnps` is in GEMMA's help and is not an option.
@@ -423,7 +465,8 @@ in GEMMA's source.
 
 ## Do not
 
-* Do not use it for results today in place of GEMMA: it is unreleased.
+* Do not report numbers of the default mode as GEMMA's without saying so: name gemma_fast,
+  its version and the mode (README, "How to cite").
 * Do not expect BSLMM, variance components, prediction or the debug options.
 * Do not expect `-loco` to do anything with PLINK files.
 * Do not pass a VCF, BGEN or PGEN file: GEMMA reads none, and neither does this.
@@ -447,6 +490,8 @@ in GEMMA's source.
 ./build.sh                      # cargo build --release, copies bin/gemma_fast, runs selftest
 cargo test --release            # the bundled answer key (tests/key): 137 runs, every byte, three ways; with the other tests about eight minutes on four cores
 cargo test --release --test batch   # gemma_fast batch against the run of each trait, in four ways
+cargo test --release --test streams # closed pipes and a full disk under the streams: a message and a status, never a panic
+cargo test --release --test modes output_truncated   # an output file that cannot be written whole, in both modes
 GEMMA_FAST_ONLY=lmm4_ cargo test --release --test key     # compare only the cases whose name starts so (all are still run)
 GEMMA_FAST_SEED=5 cargo test --release --test fast        # the fast path against the plain path on one random cohort again
 ./examples/run.sh               # the example, compared with GEMMA's stored output
@@ -500,21 +545,24 @@ GEMMA runs on past its failed check: other output, another status.
 | `src/mathfunc.rs`, `src/types.rs` | `mathfunc.cpp`; a matrix as GSL holds one |
 | `src/debug.rs` | `debug.cpp`: what happens when a check fails (the statuses 130 and 2) |
 | `src/out.rs`, `src/fmt.rs` | `std::cout` with its buffer and format state; `%e`, `%f`, `%g` |
+| `src/outfile.rs` | an output file as GEMMA's `ofstream` writes one (tested when it is opened, never after: what a failed write leaves), and the stop of the correction `output_truncated` |
 | `src/help/` | GEMMA's help texts and licence text, as its binary prints them |
 | `src/selftest.rs` | `selftest`: nine cases of the key compiled into the program |
 | `tests/key.rs`, `tests/key/` | the answer key and its comparison, on the plain path, one thread and four; `tests/selftest.rs` |
 | `tests/fast.rs`, `tests/par.rs` | the fast path against the plain path on fresh random input, in both modes; the product in column blocks against the one call |
 | `tests/batch.rs` | `gemma_fast batch` against the run of each job |
+| `tests/streams.rs` | standard output and standard error that cannot be written (a closed pipe, `/dev/full`): the program's own commands end with a message and status 2, a run goes on and writes its files, nothing panics |
 | `tests/modes.rs` | the whole key in the default mode against the exact mode: what may differ, by how much, that nothing discrete does but where a named correction acted (`CORRECTED` lists the cases); the switches of the modes; one test per correction on input it makes itself; random cohorts with a SNP whose test is ill-posed, on which the two modes must end alike |
 | `tests/common/cohort.rs` | the random cohort that `tests/batch.rs` and `tests/modes.rs` share |
-| `validation/bench/` | timings on simulated data: `make_bench_data.py`, `run_bench.sh`, `timed.py`, `many_traits.py`, and the tables `first_measurement.tsv`, `second_measurement.tsv`, `third_measurement.tsv`; `plot_bench.py`, the reference chart script of the port-tool skill, copied unchanged, which draws the charts of `docs/img` (it needs matplotlib and runs no benchmark); `charts.json`, its config (the charts, their titles, the names and roles of the programs); `chart_tables.py`, which writes the tables it draws (`docs/results/charts`) from the two tables of times in `docs/results` |
+| `validation/synthetic/` | the simulated cohorts: `make_bench_data.py` (the generator, seeded, no library; its header says why it stands beside the skill's reference simulator), `scaling_cohorts.tsv` (the cohorts of the benchmark with their seeds), `scaling_cohorts.sha256` (the hashes of their filesets). No data is committed |
+| `validation/bench/` | timings on simulated data: `run_bench.sh`, `timed.py`, `many_traits.py`, and the tables `first_measurement.tsv`, `second_measurement.tsv`, `third_measurement.tsv`; `plot_bench.py`, the reference chart script of the port-tool skill, copied unchanged, which draws the charts of `docs/img` (it needs matplotlib and runs no benchmark); `charts.json`, its config (the charts, their titles, the names and roles of the programs); `chart_tables.py`, which writes the tables it draws (`docs/results/charts`) from the two tables of times in `docs/results` |
 | `validation/public/` | the public campaign, in the order it is run: `01_download.sh` (the mouse example of GEMMA, the GEUVADIS expression table, the 1000 Genomes 30x panel; `downloads.sha256`), `02_prepare.sh` (the files of the cases; `prepared.sha256`), `cases.tsv`, `03_campaign.py` (GEMMA, `-exact` and the default mode over the cases, timed), `04_compare.py` (the comparison, and `--plant` to show that it finds a difference), `05_tables.py` (the tables of the benchmark) |
-| `validation/bench/scaling.sh`, `scaling_cohorts.tsv`, `scaling_cases.tsv`, `scaling_cohorts.sha256` | the simulated cohorts of the benchmark's scaling, through the same campaign and comparison |
+| `validation/bench/scaling.sh`, `scaling_cases.tsv` | the simulated cohorts of `validation/synthetic/` made, checked against their hashes, and run through the same campaign and comparison |
 | `docs/results/` | the result tables of the public campaign (`public/`) and of the simulated cohorts (`scaling/`): times, counts, no per-variant result; `charts/`, the tables of the charts, written from those by `validation/bench/chart_tables.py` |
 | `validation/key/` | what makes the key: `make_data.py` (the synthetic sets), `extra_inputs.py`, `log_filter.py`, `make_key.sh` |
 | `examples/` | a runnable example with GEMMA's output |
-| `container/` | the recipes of the tool's images; `container/original/` the recipe of the original. None is built |
-| `docs/` | VALIDATION (the bundled key, the public campaign), BENCHMARKS (the benchmark on public data and simulated cohorts; three earlier measurements), IMPROVED_MODE, GEMMA_NOTES; `img/` the charts of the README and of BENCHMARKS, each in a light and a dark version, never edited by hand; `releases/` is empty until a first version |
+| `container/` | `Dockerfile` and `gemma_fast.def`, the recipes of the tool's images, built from source by `release.yml` at a release and by nobody by hand; `container/original/` the recipe of the original, which is not built |
+| `docs/` | VALIDATION (the bundled key, the public campaign), BENCHMARKS (the benchmark on public data and simulated cohorts; three earlier measurements), IMPROVED_MODE, GEMMA_NOTES; `img/` the charts of the README and of BENCHMARKS, each in a light and a dark version, never edited by hand; `releases/vX.Y.Z.md` the notes of each version |
 
 From [fast_core](https://github.com/fast-genetics/fast_core), pinned by tag in `Cargo.toml`:
 `fast_openblas::v039` (OpenBLAS 0.3.9's kernels and the LAPACK it bundles), `fast_gsl::v26`
@@ -604,7 +652,7 @@ From [fast_core](https://github.com/fast-genetics/fast_core), pinned by tag in `
   71,378 in the key, nearly all in the set `wide`).
 * **A correction** of an error of GEMMA is a named entry of `CHANGES` too, whose text starts
   with `correction. ` (a speed-up's with `speed-up. `) and whose name is in `CORRECTIONS`;
-  seven exist. It is checked with `changes::on(name)` at the one place where GEMMA slips,
+  eight exist. It is checked with `changes::on(name)` at the one place where GEMMA slips,
   and it acts in the default mode only: the exact mode does not change by a byte. When it
   changes what a run writes it calls `changes::note(name, count)`, which gives the line of
   the log and of standard error (the text is in `changes::note_lines`); it does not call it
@@ -635,8 +683,16 @@ From [fast_core](https://github.com/fast-genetics/fast_core), pinned by tag in `
   --release --tests --target aarch64-apple-darwin` (and `x86_64-pc-windows-msvc`, `aarch64-unknown-linux-gnu`), after
   `rustup target add`. That is weaker than running the tests there.
 * **CI:** `ci.yml` runs the secret scan, the build, `selftest` and the key on Linux x86-64,
-  once per pull request and on main (about eleven minutes a run). There is no `release.yml` so far: it is
-  added from the template of the port-tool skill with the first release.
+  once per pull request and on main (about eleven minutes a run). `release.yml` checks on
+  every pull request and push to main that a new version has its notes, and when a new
+  version reaches main it builds and tests the Linux x86-64 binary (in manylinux2014, the
+  bundled key included) and the Apptainer image, tags the commit, publishes the release and
+  pushes the Docker image. Started by hand (the command is at the top of the file) it
+  builds and tests both and publishes nothing: do that once when `container/gemma_fast.def`,
+  `container/Dockerfile` or the build changes. No workflow runs on macOS, Windows or Linux
+  arm64. Both files are the templates of the port-tool skill; where `release.yml` differs
+  (the toolchain of the build, its time limit) its header says so. Count the billed minutes
+  at a release with `ci_minutes.sh` of the port-tool skill and report the number.
 * **Benchmark charts:** they follow the organisation's one style (the port-tool skill,
   "The charts"): `validation/bench/plot_bench.py` is the skill's reference script, copied
   and not edited; take a new copy when the skill's changes. What is this tool's is in
@@ -650,10 +706,15 @@ From [fast_core](https://github.com/fast-genetics/fast_core), pinned by tag in `
   Grey is GEMMA, light blue `-exact`, blue the default mode, in every chart; a subtitle says
   the unit, the threads, how often each command was run and whether the data are public or
   simulated. No chart is edited by hand.
-* **Releasing:** raise `version` in `Cargo.toml` and add `docs/releases/vX.Y.Z.md` in a pull
-  request; the release is made when it is merged. Not before the steps listed in
-  `docs/VALIDATION.md` under "Not done yet". See [CONTRIBUTING.md](CONTRIBUTING.md) and the
-  organisation's rules linked there.
+* **Releasing:** a release is made by merging a pull request: raise `version` in
+  `Cargo.toml` (and in the `gemma_fast` entry of `Cargo.lock`), write
+  `docs/releases/vX.Y.Z.md` (what changed, and any result that changes), and put the new
+  version into the state line of this file and into the sentences of the README's "How to
+  cite". A new version without its notes fails the pull request. When it is merged,
+  `release.yml` does the rest; nobody makes a tag or an image by hand, and no binary is
+  released for the other platforms. What is known and open at a release is listed in
+  `docs/VALIDATION.md` under "Known and open". See [CONTRIBUTING.md](CONTRIBUTING.md) and
+  the organisation's rules linked there.
 
 ## What must never be written here
 

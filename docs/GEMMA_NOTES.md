@@ -1,8 +1,8 @@
 # Notes on GEMMA 0.98.5
 
 What a result of GEMMA rests on, and the errors and oddities of the original. The exact mode
-(`-exact`) reproduces every one of them. The default mode corrects seven (3.1, 3.2, 3.4, 5.2,
-5.3, 5.4, 5.5; section 7 lists them with their names) and reproduces the rest. Source places
+(`-exact`) reproduces every one of them. The default mode corrects eight (2.8, 3.1, 3.2, 3.4,
+5.2, 5.3, 5.4, 5.5; section 7 lists them with their names) and reproduces the rest. Source places
 are those of the tag `v0.98.5` of https://github.com/genetics-statistics/GEMMA (`src/`). Each
 note says how it is known: **run** (seen in the pinned binary and in gemma_fast's exact mode,
 same output), **key** (a case of the bundled key shows it), **test** (a test of
@@ -13,12 +13,24 @@ source and followed in the port; no run of the binary shows it yet).
 GEMMA's maintainers, by the rule of the port-tool skill (step 7, "Reporting an error to the
 original"): `report` where GEMMA gives a wrong number or a wrong selection without a stop and
 without a warning on input reachable through documented options, or where a documented
-feature cannot run at all. Nothing has been filed. For the marks, the source of GEMMA's
+feature cannot run at all. The maintainer of this repository read the drafts and approved
+four, which were filed on 16 December 2026 (3.2, 3.4, 5.3, 5.4); the others were judged
+again by the rule and are marked `not reported` with the reason. For the marks, the source of GEMMA's
 default branch was read at commit `ce5e778` (10 December 2025, 38 commits after `v0.98.5`,
-the head on 15 December 2026): every error below is unchanged there. GEMMA's issues and pull
-requests were searched on 15 December 2026 through GitHub's search (the issues themselves
-could not be opened from the session that wrote this, only the search results with the
-first lines of each).
+the head on 16 December 2026, read from a full clone of that day): every error below is
+unchanged there, the lines of 5.7 included; where a line number has moved, the note gives
+the one of the tag. Two things that are not errors differ at that commit: `-eigen` goes
+through `EigenDecomp_Zeroed` (1.2), and the rule that sets a small `P_yy` to a floor was
+changed. No release was made after 0.98.5. GEMMA's issues and pull requests, open and
+closed, were searched on 15 and 16 December 2026 through GitHub's search, which returns
+the text of each issue; the comments under an issue could not be read from the session
+that wrote this (issue 280 and its one comment were read when the reports were filed), and
+GEMMA's mailing list was not searched. GEMMA's README says that
+development moved to PanGEMMA in December 2024; its source was read at commit `c1a4e32`
+(18 November 2026): the lines of 2.5, 2.8, 3.1, 3.2, 3.4, 5.3, 5.4 and 5.7 are there as in
+GEMMA, and `-loco` with a fileset (4.2, 5.1) stops there with a message. The suggested
+changes of the reports were tried on a build of the tag `v0.98.5` (g++ 13, GSL 2.7.1,
+OpenBLAS 0.3.26), not on the pinned binary.
 
 ## 1. What a result rests on
 
@@ -37,7 +49,8 @@ its argument `flag_largematrix` is 1 and `dsyevr` (all eigenvalues, `ABSTOL` 1e-
 therefore not the ones `-lmm -k` computes for itself, and they are written with 10
 significant digits: `-lmm -d -u` gives other last digits than `-lmm -k`. `EigenDecomp_Zeroed`
 sets eigenvalues below 1e-10 to 0 and warns when more than one is negative. [key:
-`lmm4_small_du` against `lmm4_small`]
+`lmm4_small_du` against `lmm4_small`] (At `ce5e778` `-eigen` calls `EigenDecomp_Zeroed` with
+the flag 0, so the two are one there; this note is about 0.98.5.)
 
 **1.3 The numbers of the input.** Text is read with `strtok` and the C library's `atof`,
 `atoi`, `atol`: a field that is not a number reads as 0, a number followed by other
@@ -86,9 +99,12 @@ skipped without a stop, and no run of ours shows a wrong result that follows fro
 
 **2.5 `-ksnps` is in the help and is not an option.** `PrintHelp` lists it (`gemma.cpp`,
 line 468); `Assign` has no branch for it, so it is an "unrecognized option", status 1. [key: `err_ksnps_unrecognised`]
-**Upstream:** report. An option that the help lists cannot run at all: every call stops
-(the second kind of the rule). No issue on it was found (searched: `ksnps`; the hits, issue
-202 and pull request 63, are about other things). It is the least of the reports.
+**Upstream:** not reported: the manual does not name the option, so it is a slip of the
+help text and not a documented feature that cannot run, and the rule reports only the most
+severe errors. It is not only a line of the help: the code that would serve it is there (`param.cpp`, line 158,
+reads `file_ksnps` into the set that `BimbamKin` filters by) and nothing sets
+`file_ksnps`. The manual does not name the option. No issue on it was found (searched:
+`ksnps`; the hits, issue 202 and pull request 63, are about other things).
 
 **2.6 `-lmm 9` is taken.** The number after `-lmm` is added to 0 without a check of its
 range; 9 is the mode `M_LMM9` (the score and likelihood ratio tests, no file columns of its
@@ -113,6 +129,37 @@ zero (SIGFPE), and has no result`), and runs the two that do not, with GEMMA's b
 test `pace_0_is_refused_wherever_gemma_divides_by_it`]
 **Upstream:** not reported: the value has no meaning, and the death is at once.
 
+**2.8 An output file that cannot be written whole is left cut short, with status 0.** Every
+writer of GEMMA opens its file and tests the stream once, there: `ofstream outfile(...); if
+(!outfile) { cout << "error writing file: " << ... << endl; return; }` (`lmm.cpp`, line 106,
+`LMM::WriteFiles`; the same in `lm.cpp`, line 88, `mvlmm.cpp`, line 122, `param.cpp`, lines
+1822, 1852 and 1893 for the matrices and vectors, and `gemma.cpp`, line 3141, for the log).
+After that the stream is written to and closed (`outfile.close(); outfile.clear();`) and
+never tested again. A write that fails (a full disk, a quota, a limit on the size of a
+file) sets the stream's error state, every later `<<` does nothing, and the run ends with
+status 0 and without a word: the file holds what fitted. With the output directory on a
+file system of 16 kB, `-lmm 4` on the set `small` (346 rows, 45,722 bytes) left a table of
+16,384 bytes and an empty log; `-gk 1` on 64 kB left 65,536 of the matrix's 332,353 bytes;
+`-eigen` left the eigenvectors cut and the file of eigenvalues, written after them, empty.
+The same was seen with a limit on the size of a file (`ulimit -f` with SIGXFSZ ignored) and
+with the output file as a link to `/dev/full`. Only a file that cannot be opened gives the
+line `error writing file:`, and then too the status is 0. [runs of 16 December 2026; test
+`output_truncated_a_file_that_cannot_be_written_whole_stops_the_run`]
+**Upstream:** not reported: a full disk is not an input that a user reaches through
+documented options, which the rule asks for. What GEMMA writes is a table of results or a
+matrix that lacks its last rows, beside status 0 and no warning. No issue on it was found (searched:
+`disk full`, `no space left`, `truncated output`, `incomplete output`, `ofstream`,
+`truncated`).
+**Default mode (`output_truncated`).** A write that fails is remembered. When the file is
+closed, the part that was written is removed (if it is a regular file) and the run stops
+with status 2: `gemma_fast: output_truncated: FILE could not be written whole (No space
+left on device (os error 28)); the part that was written is removed. ...`. Files written
+whole before it stay; the log, which is written last, is not written. In `gemma_fast
+batch` the job is an `error` with this message and the other jobs go on. A file that cannot
+be opened is left to GEMMA's own line and status in both modes. An error that the system
+reports only when the file is closed is not seen: neither GEMMA's stream nor this
+program's is asked for it.
+
 ## 3. Reading the input
 
 **3.1 A truncated `.bed` file is not detected.** `ReadFile_bed` and the passes of the
@@ -122,8 +169,9 @@ leaves the last byte in `ch`; every later genotype is decoded from that byte. Th
 magic bytes are read and not compared with anything. A `.bed` file of the set `tiny` cut
 from 123 to 100 bytes gives 20 analysed SNPs instead of 24, results for all of them, and
 status 0. [run; test `bed_truncated_a_bed_file_of_the_wrong_size_stops_the_run`]
-**Upstream:** report. Wrong numbers for every SNP behind the cut, status 0, no warning; the
-input is a file whose copy was interrupted (the first kind of the rule). No issue names the
+**Upstream:** not reported: it needs a file that GEMMA's own route does not produce and
+that no user writes on purpose (a copy that was interrupted), and it was not met on public
+data. What GEMMA writes is wrong numbers for every SNP behind the cut, status 0, no warning. No issue names the
 cause (searched: `truncated bed`, `bed file size`, `truncated`). The open issue 280
 ("Identical P-Values at end of run", a fileset, `-lmm 4`) describes what such a file would
 give; whether this is its cause is not known.
@@ -155,7 +203,8 @@ analysis has 0 SNPs), and the readers of a relationship matrix and of an eigende
 a separator before it (then it is one more field, read as 0). The readers of phenotypes,
 covariates, the annotation and the `.fam` file use `safeGetline` and are not affected.
 [run; test `na_cr_a_carriage_return_is_not_part_of_the_last_field`]
-**Upstream:** report. A missing genotype is read as the genotype 0, and a `-snps` list
+**Upstream:** reported: https://github.com/genetics-statistics/GEMMA/issues/311 (16 December 2026).
+A missing genotype is read as the genotype 0, and a `-snps` list
 selects nothing, without a stop or a warning, on a file with Windows line ends (the first
 kind of the rule). No issue on it was found (searched: `carriage return`, `CRLF`, `windows
 line endings`, `line endings`, `dos2unix`; the one hit, issue 49, is about GEMMA's own source
@@ -183,7 +232,8 @@ the slip: the readers of phenotypes, covariates, the annotation and PLINK's text
 on `safeGetline(...).eof()` or on `getline` and read a last line without its newline, and
 so do the later passes over the genotype file (which read as many SNPs as the first pass
 counted). [run; test `last_line_a_last_line_without_its_newline_is_read`]
-**Upstream:** report. The last SNP is left out of the analysis without a stop or a warning
+**Upstream:** reported: https://github.com/genetics-statistics/GEMMA/issues/310 (16 December 2026).
+The last SNP is left out of the analysis without a stop or a warning
 (a wrong selection, the first kind of the rule). No issue on it was found (searched: `last
 line newline`, `newline`, `last SNP missing`).
 **Default mode (`last_line`).** The line is read. The files are the bytes of the run on the
@@ -215,12 +265,16 @@ takes no set of SNPs (the comment beside it: "FIXME: LOCO nyi"), and
 that of all chromosomes. `CheckParam` still demands `-a` (line 929); the check "LOCO does
 not work with PLink (yet)" is commented out (line 926). [key: `gk1_small_loco` and
 `gk1_small_loco3` write the bytes of `gk1_small`; `gk1_small_loco_bimbam` does not]
-**Upstream:** report, as one report with 5.1. The help says `-loco [chr] leave one chromosome
+**Upstream:** not reported: the maintainers know it, and PanGEMMA, where development moved,
+stops here with a message, so a report tells them nothing new. One cause with 5.1. The help says `-loco [chr] leave one chromosome
 out (LOCO) by name (requires -a annotation file)`; with a fileset the option is taken, no
 chromosome is left out, and nothing says so (the first kind of the rule). Issue 46 ("Add
 LOCO support for Plink format") was closed in 2020 and pull request 63 says that LOCO is
 implemented for BIMBAM; neither reports that the option is silently without effect
-(searched: `loco plink`, `loco bfile`, `LOCO nyi`).
+(searched: `loco plink`, `loco bfile`, `LOCO nyi`). The maintainers know it: PanGEMMA
+(`c1a4e32`) has the check `LOCO does not work with PLINK (-bfile)` with a comment that
+`-loco` is "ignored without a word" in GEMMA. GEMMA's own default branch still has the
+check commented out (`param.cpp`, line 926).
 **Default mode:** not corrected. Leaving a chromosome out with a fileset would change which
 SNPs the matrix and the tests use, through code GEMMA does not have: that is a feature to
 add, not a slip to repair, and it is the maintainers' decision.
@@ -232,7 +286,7 @@ annotation into `mapRS2chr` only in its BIMBAM branches, so with a fileset
 `LOCO_set_Snps(setKSnps, setGWASnps, mapRS2chr, loco)` (line 499) leaves both sets empty,
 and `LMM::AnalyzePlink` does not look at `setGWASnps`. All SNPs are tested. [key:
 `lmm4_small_loco` and `lmm4_small_loco3` write the bytes of `lmm4_small`]
-**Upstream:** report, with 4.2 (one cause for the user: `-loco` with a fileset).
+**Upstream:** not reported, see 4.2 (one cause for the user: `-loco` with a fileset).
 **Default mode:** not corrected, see 4.2.
 
 **5.2 The mixed model on BIMBAM files stops at a multiple of 20,000 SNPs.** `LMM::Analyze`
@@ -279,11 +333,16 @@ An input that makes a fit fail: two people, three traits and a matrix from the s
 `-nan` for the likelihood and the p-value; with `-lmm 4`, `p_wald` 7.650892e-01, which is
 that of `rs350`, beside `-nan inf` for `beta` and `se` and 1.000000e+00 for `p_lrt`.
 [run; test `failed_fit_what_a_snp_did_not_compute_is_nan`]
-**Upstream:** report. A row holds the effect or the p-value of another SNP, without a stop
-or a warning (the first kind of the rule). It was met only with two people and the filters
-off, which the report must say. No issue on it was found (searched: `same beta consecutive
-SNPs`, `identical beta se`, `nan p_wald`; the open issue 280 on identical p-values at the
-end of a run uses `-lmm 4` on a fileset, and whether this is its cause is not known).
+**Upstream:** reported: https://github.com/genetics-statistics/GEMMA/issues/308 (16 December 2026).
+A row holds the effect or the p-value of another SNP, without a stop
+or a warning (the first kind of the rule). The trigger is realistic: in the public
+campaign (1000 Genomes genotypes, GEUVADIS expression traits, the default filters) it
+changed 506 rows in 4 of 99 command lines. The small example above needs two people and
+the filters off, which the report must say beside that count. No issue on it was found
+(searched: `same beta`, `identical`, `nan p_wald`, `previous SNP`; the open issue 280 on
+identical p-values at the end of a run uses `-lmm 4` on a fileset, and whether this is its
+cause is not known; the open issue 273 shows a row with `nan` from `-lmm 2`, which carries
+nothing).
 **Default mode (`failed_fit`).** What the SNP did not compute is `nan`: `beta` and `se` with
 `-lmm 1`, `p_wald` with `-lmm 4`. Every other field of the row, and every other row, is the
 exact mode's. The run says in how many rows this changed what is written (a SNP after
@@ -298,10 +357,13 @@ their variance. On two people of the set `tiny` (the case `lmm4_tiny_n2` of the 
 second derivative of the null model's likelihood is positive, the variance of `pve` is
 negative, and GEMMA's log has `se(pve) in the null model = 0.442274`.
 [key: `lmm4_tiny_n2`; test `sqrt_negative_the_root_of_a_negative_variance_is_nan`]
-**Upstream:** report. A standard error is printed as an ordinary number where its variance
+**Upstream:** reported: https://github.com/genetics-statistics/GEMMA/issues/309 (16 December 2026).
+A standard error is printed as an ordinary number where its variance
 is negative, without a warning (the first kind of the rule). The fix is one bracket. No
-issue on it was found (searched: `safe_sqrt`, `sqrt negative`; issue 26, of 2016, shows an
-older GEMMA printing `se(pve) =-nan` on such data).
+issue on it was found (searched: `safe_sqrt`, `sqrt`, `negative variance`, `se(pve)`;
+issue 26, of 2016, shows an older GEMMA printing `se(pve) =-nan` on such data). It is met
+often: a null model whose lambda lies at its lower bound (50 people, 400 random SNPs, a
+random trait) prints `se(pve) in the null model = 3.52934` for a `pve` of 3.9e-06.
 **Default mode (`sqrt_negative`).** `safe_sqrt` is what its text means: a number within 0.001
 of zero has the root of its absolute value, and one of -0.001 or less gives `nan`. In the
 key this changes three runs of 137, `lmm4_tiny_n2`, `lmm4_flat_n3` and `lmm4_flat_n3_region1`; in `lmm4_tiny_n2`: `se(pve)` in the log and on standard output
@@ -373,26 +435,55 @@ gemma_fast refuses the run with status 2 (`gemma_fast: the multivariate null mod
 a Newton-Raphson step (-nri 0): ...`). A value of `-nri` from 1 to 9 gives the tests of the
 SNPs no step (GEMMA divides it by 10 there), which reads nothing unwritten, and runs as
 GEMMA. [runs; the key's `refused_mv1_small_nri0`]
-**Upstream:** `report`: a wrong row without a stop or a warning. Not filed; GEMMA's default
-branch was not read for this note.
+**Upstream:** not reported: every example that runs on GEMMA alone ends in a stop or in
+`nan` in every row, output that shows its own failure, which the rule excludes; the silent
+form (a row or a standard error that depends on what the heap held, met on public data in
+the case `g6_mv2_mhc`) was not reproduced for a report. At `ce5e778` the lines 2608 to 2760 of `mvlmm.cpp` are those of the tag.
+No issue names the cause (searched: `uninitialized`, `valgrind`, `MphNR`, `positive
+definite`, `not reproducible`, `matrix is singular`, `lu.c`; the open issues 249 and 252
+show `GSL ERROR: matrix is singular` for the multivariate model and not for one trait,
+and the closed issues 45, 58 and 61 are about NaN and a singular `V_e` there; they may be
+the same thing seen from outside, and none names the cause). An example that needs GEMMA
+alone: 60 people, 300 random SNPs and two correlated random traits (seed 7 of the script
+in the draft of the report) stop with the GSL error, and with `MALLOC_PERTURB_=1` in the
+environment the same command ends with status 0 and a table of `nan`; Valgrind on a build
+of the tag reports the read in `CalcDev` under `MphNR`. In both of these the failure
+shows (a stop, or `nan` in every row); numbers that depend on the heap without a stop were
+seen in the public run above only.
 
-**5.8 The sign of NaN in a multivariate run that holds nothing but NaN.** `-lmax` of 1e11
-or more, `nan` or `inf` with two traits makes the variance components of the one-trait
-start NaN (`CalcLambda`), and from there every number of the null model and of the table.
-GEMMA ends with status 0 and prints `-nan` for most of them and `nan` for a few, the same
-way in every run seen. gemma_fast prints `nan` in some places where GEMMA prints `-nan`:
-the same lines, the same columns, NaN where GEMMA has NaN, the sign not always. The cause
-was followed to one call: `EigenProc` hands LAPACK's `dsyevr` a 2 x 2 matrix whose four
-elements are NaN with the sign bit clear; the library in GEMMA returns the eigenvalues
-(-NaN, NaN) and the vectors (NaN, NaN, NaN, -NaN), the shared routine of fast_core
-(`fast_openblas::v039::syevr`) returns (NaN, NaN) and (-NaN, NaN, NaN, NaN). A NaN's sign
-on x86-64 follows the place of each operand in each instruction, which the port of that
-routine does not follow for an input that is NaN; its key holds finite matrices. This is
-the one place known where the exact mode does not write GEMMA's bytes, and it is not
-repaired: a successor of the routine belongs to fast_core, with a key of NaN inputs. No
-finite result is touched: a run reaches it only when the matrix is NaN already.
-[`validation/sweep/odd_values.py`, which lists these command lines apart as "identical but
-for the sign of NaN"; no bundled case, because the key compares every byte]
+**5.8 The sign of NaN in a run whose results are all NaN.** Two routes are known to give
+such a run with status 0. The first is the multivariate model (`-n` with two traits or
+more, `-lmm 1`, `2` or `4`) with `-lmax` of 1e11 or more, `nan` or `inf`: the variance
+components of the one-trait start are NaN (`CalcLambda`), and from there every number of
+the null model and of the table. The second is `-eigen` with a matrix file that holds
+`nan` or `inf`: every eigenvalue and every element of the eigenvectors is NaN. GEMMA
+prints some of these as `-nan` and some as `nan`, the same way in every run seen. In the
+exact mode gemma_fast gives NaN wherever GEMMA gives NaN, in the same lines and columns,
+and can differ in its sign: `nan` where GEMMA has `-nan`, and `-nan` where GEMMA has
+`nan`. No number is affected: a run reaches this only when its results are NaN already,
+and the status and every other byte are GEMMA's. On the set `small` (16 December 2026):
+`-lmm 4 -n 1 2 -lmax 1e11` has 2,076 `-nan` and 692 `nan` in GEMMA's table and 2,768 `nan`
+in the exact mode's; `-eigen` with one `nan` in the matrix has 76 `-nan` and 65 `nan` in
+GEMMA's eigenvalues and 67 and 74 in the exact mode's.
+
+The cause is in more than one place. A NaN's sign on x86-64 follows the place of each
+operand in each instruction, which a port that keeps the order of the operations does not
+keep. In the multivariate model: `EigenProc` hands LAPACK's `dsyevr` a 2 x 2 matrix of NaN.
+Since fast_core 0.27.0 the shared routine (`dsyevr_lower_v2` of
+`fast_openblas::v039::syevr`) returns the library's NaNs for it, signs included, and an
+error on the matrices on which the library never returns, where gemma_fast refuses the run
+with status 2 (GEMMA does not end there; no command line that reaches it is known). The
+six command lines of the sweep still differ: above that call the arithmetic of the EM
+steps on NaNs of both signs differs (the `V_e` that enters the fourth eigen-decomposition is all NaN with
+the sign clear here and all NaN with the sign set in GEMMA). Under `-eigen` it is `dsyev`
+(`fast_openblas::v039::syev`) for a matrix of order 3 or more that holds NaN or an
+infinity. The key of `dsyev` holds finite matrices. This is the one kind of run
+known in which the exact mode does not write GEMMA's bytes, and it is not repaired. An
+earlier form of this note said that the difference had been followed to the one call of
+`dsyevr`; that was incomplete.
+[`validation/sweep/odd_values.py`, which lists the multivariate command lines apart as
+"identical but for the sign of NaN"; runs of 16 December 2026 for `-eigen`, which the
+sweep does not hold; no bundled case, because the key compares every byte]
 
 ## 6. The log
 
@@ -405,7 +496,7 @@ original does. [key, for the lines that are compared]
 
 ## 7. What the default mode corrects
 
-Seven errors, each a named change of `src/changes.rs` that `gemma_fast changes` lists as a
+Eight errors, each a named change of `src/changes.rs` that `gemma_fast changes` lists as a
 correction, `GEMMA_FAST_OFF=<name>` switches off alone and `-exact` switches off with all
 the others. A run in which a correction changed what is written has the line `## gemma_fast
 <name> = <text>` in its log and `gemma_fast: <name>: <text>` on standard error; a run in
@@ -421,13 +512,17 @@ which none did has neither, and is the exact mode's but for the speed-ups
 | `last_line` | 3.4 | the last line of a genotype file is read without its newline | 0 |
 | `na_cr` | 3.2 | a carriage return is not part of the last field of a line | 0 |
 | `lmm_multiple_20000` | 5.2 | the empty last block of the mixed model on BIMBAM files is skipped | 0 |
+| `output_truncated` | 2.8 | an output file that could not be written whole stops the run, status 2, and its part is removed | 0 |
 
 The key is synthetic and was written to be read by GEMMA without trouble, so these counts
-say little about real data; no public data have been run yet.
+say little about real data. On the public campaign `failed_fit` acted in 4 of 99 command
+lines (506 rows) and `sqrt_negative` in 15; the others in none
+([VALIDATION.md](VALIDATION.md#the-corrections-on-public-data)).
 
 Not corrected: `-loco` with a fileset (4.2, 5.1), the `NA` prefix of `BimbamKin` (3.3), and
 everything that gemma_fast refuses with status 2 (2.3, 2.6, 2.7, 3.6, 5.6, 5.7), which stays refused
 in both modes.
 
-To be reported to GEMMA's maintainers (the mark `report` above; nothing is filed yet), the
-silent wrong results first: 5.3, 5.7, 3.1, 3.2, 3.4, 5.4, 4.2 with 5.1, then 2.5.
+Reported to GEMMA's maintainers on 16 December 2026 (the mark `reported` above): 5.3
+(issue 308), 5.4 (issue 309), 3.4 (issue 310) and 3.2 (issue 311). Judged by the rule and
+not reported, each with its reason at its mark: 5.7, 3.1, 4.2 with 5.1, 2.8 and 2.5.
