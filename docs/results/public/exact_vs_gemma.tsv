@@ -41,7 +41,6 @@ m_mv4_n16	mouse	mvlmm	1	0	5	5
 m_mv1_n146_c	mouse	mvlmm	1	0	5	5
 m_mv2_n36	mouse	mvlmm	1	0	5	5
 m_mv3_n56	mouse	mvlmm	1	0	5	5
-m_mv4_n1356	mouse	mvlmm	1	130	3	3
 m_mv1_n16_crt	mouse	mvlmm	1	0	5	5
 m_mv4_n16_du	mouse	mvlmm	1	130	3	3
 m_lm1	mouse	lm	1	0	5	5

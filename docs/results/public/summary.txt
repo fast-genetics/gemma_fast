@@ -1,27 +1,28 @@
 1. The exact mode against GEMMA 0.98.5
-   97 cases (165 runs of GEMMA; exit status of the cases: 95 with 0, 2 with 130), 682 outputs compared, 682 identical
+   96 cases (164 runs of GEMMA; exit status of the cases: 95 with 0, 1 with 130), 679 outputs compared, 679 identical
+   refused by gemma_fast with status 2, because GEMMA reads memory it has not written there (GEMMA ended with status 130): m_mv4_n1356
    refused by gemma_fast with status 2, because GEMMA reads memory it has not written there (GEMMA ended with status 130): g6_mv2_mhc
    not run by GEMMA, so not compared: gg_lmm4_c
 
 2. The default mode against the exact mode
-   99 cases, 523 files and streams compared, 373 the same bytes; 0 discrete differences that no correction explains
-   tests of one trait (lmm_sums, lmm_logdet): 46 cases, 25740188 rows, 544620 rows differ as printed (in 26 cases)
-   several traits and the linear model: 29 cases, 9166950 rows, 10688 rows differ as printed
-   relationship matrices (kin_sym): 19 cases, 43012408 elements, 72 differ as printed (in 12 cases), at most 2.5e-11 of the largest element
-   eigendecompositions (of the mode's own matrix): 5 cases, 8148660 numbers, 2774358 differ as printed (in 4 cases); eigenvalues by at most 1.3e-10 of the largest, elements of eigenvectors by at most 1.4e+00
-   logs and standard output: largest relative difference of a number 2.2e-03 (16 numbers below 1e-12 in both modes that differ are not counted in it)
+   99 cases, 523 files and streams compared, 414 the same bytes; 0 discrete differences that no correction explains
+   tests of one trait (lmm_sums, lmm_logdet): 46 cases, 25740188 rows, 537822 rows differ as printed (in 22 cases)
+   several traits and the linear model: 29 cases, 9166950 rows, 0 rows differ as printed
+   relationship matrices: 19 cases, 43012408 elements, 0 differ as printed (in 0 cases), at most 0.0e+00 of the largest element
+   eigendecompositions (of the mode's own matrix): 5 cases, 8148660 numbers, 0 differ as printed (in 0 cases); eigenvalues by at most 0.0e+00 of the largest, elements of eigenvectors by at most 0.0e+00
+   logs and standard output: largest relative difference of a number 0.0e+00 (0 numbers below 1e-12 in both modes that differ are not counted in it)
    per column of the tables of results (numbers, differ as printed, largest relative difference):
       af             34907138          0   0.0e+00
-      beta           33815157      18362   1.7e-06
-      se             33815157        272   9.7e-07
+      beta           33815157      18174   1.7e-06
+      se             33815157        268   9.7e-07
       logl_H1        25546032        880   5.8e-07
-      l_remle        25317311       1590   7.9e-05
-      p_wald         34027168      13785   2.1e-03
-      l_mle          10147571         39   5.9e-07
-      p_lrt          11343197     524930   9.3e-04
-      p_score        11356233      12675   1.0e-06
-      beta_i          1420434      16942   8.6e-04
-      Vbeta_i         2277811      27039   2.0e-02
+      l_remle        25317311        946   9.8e-07
+      p_wald         34027168       7321   9.9e-07
+      l_mle          10147571         37   5.9e-07
+      p_lrt          11343197     518006   9.3e-04
+      p_score        11356233      12634   1.0e-06
+      beta_i          1420434          0   0.0e+00
+      Vbeta_i         2277811          0   0.0e+00
    corrections that acted (runs, the count of their lines in the logs, fields and lines found changed by them, cases):
       failed_fit             4      506      960   g22_lmm1_own g6_lmm4_c g6_lmm1_n102 g22_batch40
       sqrt_negative         15       42       55   g22_lmm1 g22_lmm2 g22_lmm3 g22_lmm4 g6_lmm1_n102 gt_lmm4 gg_lmm4_c gg_lmm1 gb_lmm4 gb_lmm4_loco22 g22_mv1_n123_c g6_mv2_mhc gb_mv4_n1to4_snps22 g22_batch40 gb_batch20
@@ -35,4 +36,4 @@
    default on four threads against one thread: 99 cases, 634 outputs, 634 identical
 
 4. The SNPs of the tests of one trait that the default mode computed by GEMMA's route
-   99 cases, 25740188 tests, 551962 by GEMMA's route (172033 Newton within rounding, 230548 derivative at the grid, 149381 derivative in Brent's search)
+   99 cases, 25740188 tests, 552161 by GEMMA's route (4346 Brent's point moves by rounding, 170746 Newton within rounding, 230548 derivative at the grid, 146521 derivative in Brent's search)
