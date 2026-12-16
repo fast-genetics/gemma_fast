@@ -446,7 +446,7 @@ in GEMMA's source.
 
 ```bash
 ./build.sh                      # cargo build --release, copies bin/gemma_fast, runs selftest
-cargo test --release            # the bundled answer key (tests/key): 137 runs, every byte, three ways; with the other tests about fifteen minutes on four cores
+cargo test --release            # the bundled answer key (tests/key): 137 runs, every byte, three ways; with the other tests about eight minutes on four cores
 cargo test --release --test batch   # gemma_fast batch against the run of each trait, in four ways
 GEMMA_FAST_ONLY=lmm4_ cargo test --release --test key     # compare only the cases whose name starts so (all are still run)
 GEMMA_FAST_SEED=5 cargo test --release --test fast        # the fast path against the plain path on one random cohort again

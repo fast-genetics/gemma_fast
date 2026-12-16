@@ -7,7 +7,7 @@
 #   * the Rust build is cached;
 #   * a run that hangs stops after 30 minutes instead of 6 hours (the template has 20; the
 #     bundled key of this tool, 137 runs with one of 21,000 SNPs under the multivariate model,
-#     takes about six minutes on four cores, and a first build fetches and compiles fast_core).
+#     takes about eight minutes on four cores with the other tests, and a first build fetches and compiles fast_core).
 # A branch without a pull request is tested on demand:
 #   gh api -X POST repos/fast-genetics/gemma_fast/actions/workflows/ci.yml/dispatches -f ref=BRANCH
 # No job of this repository runs on macOS, Windows or Linux arm64: those platforms build
@@ -49,5 +49,5 @@ jobs:
         run: cargo build --release --locked
       - name: Selftest
         run: target/release/$TOOL selftest
-      - name: Bundled cases against the stored results of the original (about six minutes)
+      - name: Bundled cases against the stored results of the original (about eight minutes)
         run: cargo test --release --locked -- --nocapture

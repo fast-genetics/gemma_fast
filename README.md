@@ -304,12 +304,13 @@ programs: from 183,388 SNPs to 6.7 million at 449 people, GEMMA's `-lmm 1` needs
 104 CPU seconds per million SNPs and gemma_fast's 31 and 28. The public data have 449 and
 1,940 people; more people were simulated ([docs/BENCHMARKS.md](docs/BENCHMARKS.md#scaling);
 the numbers of this paragraph from here on are from simulated data, one run each). With
-20,000 simulated SNPs the tests of one trait need 6.9 times less CPU time than GEMMA at 500
-and 1,000 people, 5.2 times at 2,000, 3.3 times at 4,000 and 1.9 times at 8,000 (`-exact`:
-1.9 to 1.4 times): the gain is in the per-SNP optimisation, and the eigendecomposition of
-the relationship matrix, which both programs do alike, takes a growing share. The
-relationship matrix costs about GEMMA's CPU time from 2,000 people on (with `-exact` 1.2 to
-1.3 times GEMMA's), and two traits together 1.2 to 1.4 times GEMMA's at every size. Peak
+20,000 simulated SNPs the tests of one trait need 7.0 times less CPU time than GEMMA at 500
+people, 6.7 times at 1,000, 5.4 times at 2,000, 4.1 times at 4,000 and 1.9 times at 8,000
+(`-exact`: 2.1 to 1.3 times): the gain is in the per-SNP optimisation, and the
+eigendecomposition of the relationship matrix, which both programs do alike, takes a
+growing share. The relationship matrix costs about GEMMA's CPU time (0.85 to 1.2 times
+GEMMA's, the most at 4,000 and 8,000 people), and two traits together 1.1 to 1.3 times
+GEMMA's at every size. Peak
 memory of the tests of one trait is 0.17 to 0.42 of GEMMA's (the genotypes are rotated in
 pieces of at most 2,048 SNPs, not in blocks of 20,000): 1.4 against 3.4 GB at 8,000 people.
 Nothing was run with more than 8,000 people. What GEMMA itself costs, and where a gain
@@ -347,7 +348,8 @@ times GEMMA's CPU time on the public data.
 <details>
 <summary><b>Limitations</b></summary>
 
-- Not released, and not reviewed by an independent agent. The benchmark is one run of each
+- Not released. The one review by an independent agent made so far failed; its findings
+  are repaired and the review is to be repeated. The benchmark is one run of each
   command on one machine.
 - Tested on Linux x86-64 only.
 - The tests of several traits need 1.09 to 1.21 times GEMMA's CPU time on one thread

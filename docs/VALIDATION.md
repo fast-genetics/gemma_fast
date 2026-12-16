@@ -90,7 +90,7 @@ compared.
 ### Running it
 
 ```bash
-cargo test --release            # 137 runs (126 in 614 outputs, 11 refusals), every byte, three ways; with the other tests about twenty minutes on four cores
+cargo test --release            # 137 runs (126 in 614 outputs, 11 refusals), every byte, three ways; with the other tests about eight minutes on four cores
 target/release/gemma_fast selftest    # nine of the cases, compiled into the program; three seconds
 ./examples/run.sh               # four of the files, with cmp
 ```
@@ -551,10 +551,10 @@ here because every run that is timed is also compared.
 
 * The exact mode against GEMMA: 32 cases, 160 outputs, **160 identical**.
 * The default mode against the exact mode: nothing discrete differs and no correction
-  acted. Of 380,000 rows of the tests of one trait 62 differ as printed (`p_lrt` by at most
-  5.9e-7, one `l_remle` by 2.6e-7, five `beta` by at most 1.3e-9 of `se`); 6 rows of the
-  two-trait cases differ, which read their own mode's matrix; 20 of 88,250,000 elements of
-  the matrices differ, by at most 2.2e-12 of the largest.
+  acted. Of 380,000 rows of the tests of one trait 58 differ as printed (55 `p_lrt`, by at
+  most 5.9e-7, and three `beta`, by at most 9.6e-10); no row of the two-trait cases and of
+  the linear model differs, and none of the 88,250,000 elements of the matrices (run again
+  on 16 December 2026, after the default mode's own matrix was removed).
 * Threads: each mode on four threads wrote the bytes of its run on one thread, in all 32
   cases (160 outputs each).
 

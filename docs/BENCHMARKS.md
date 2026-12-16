@@ -194,41 +194,41 @@ All numbers of this subsection are from simulated data: 20,000 SNPs, 500 to 8,00
 
 | People (simulated) | GEMMA: CPU s | `-exact`: CPU s | default: CPU s | GEMMA's CPU over default's | default, four threads: clock s (CPU s) | `-exact`, four threads: clock s (CPU s) | peak MB: GEMMA, default |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 500 | 14.4 | 7.5 | 2.1 | 6.88 | 1.0 (2.4) | 2.5 (8.0) | 173, 36 |
-| 1,000 | 33.8 | 17.6 | 4.9 | 6.84 | 2.4 (5.4) | 5.4 (17.5) | 335, 58 |
-| 2,000 | 69.6 | 40.2 | 13.5 | 5.16 | 7.2 (15.3) | 13.9 (41.7) | 686, 119 |
-| 4,000 | 148 | 89.8 | 45.5 | 3.26 | 29.5 (50.5) | 40.7 (97.2) | 1,474, 368 |
-| 8,000 | 386 | 284 | 204 | 1.89 | 159 (230) | 175 (314) | 3,408, 1,442 |
+| 500 | 17.1 | 8.6 | 2.5 | 6.98 | 1.1 (2.7) | 2.5 (8.2) | 173, 37 |
+| 1,000 | 40.3 | 19.0 | 6.0 | 6.65 | 2.5 (5.8) | 5.8 (18.8) | 335, 58 |
+| 2,000 | 83.7 | 50.4 | 15.6 | 5.38 | 8.1 (17.2) | 14.6 (43.6) | 686, 118 |
+| 4,000 | 215 | 110 | 52.1 | 4.13 | 32.8 (56.4) | 42.2 (99.2) | 1,474, 368 |
+| 8,000 | 454 | 343 | 246 | 1.85 | 175 (255) | 199 (344) | 3,408, 1,442 |
 
 **Simulated: `-gk 1`**
 
 | People (simulated) | GEMMA: CPU s | `-exact`: CPU s | default: CPU s | GEMMA's CPU over default's | default, four threads: clock s (CPU s) | `-exact`, four threads: clock s (CPU s) | peak MB: GEMMA, default |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 500 | 0.7 | 0.7 | 0.6 | 1.15 | 0.5 (0.6) | 0.4 (0.7) | 87, 90 |
-| 1,000 | 1.9 | 2.0 | 1.6 | 1.23 | 1.3 (1.9) | 1.2 (2.1) | 172, 175 |
-| 2,000 | 6.1 | 7.3 | 6.2 | 0.99 | 4.3 (6.4) | 4.3 (7.8) | 349, 363 |
-| 4,000 | 21.5 | 27.1 | 22.8 | 0.94 | 15.9 (24.7) | 16.2 (29.4) | 751, 807 |
-| 8,000 | 78.4 | 104 | 82.6 | 0.95 | 56.2 (85.7) | 65.7 (124) | 1,736, 1,970 |
+| 500 | 0.7 | 0.6 | 0.6 | 1.15 | 0.4 (0.6) | 0.4 (0.6) | 88, 90 |
+| 1,000 | 2.0 | 2.2 | 2.0 | 1.02 | 1.3 (2.0) | 1.4 (2.0) | 172, 175 |
+| 2,000 | 8.1 | 7.9 | 6.9 | 1.18 | 4.4 (7.1) | 4.1 (6.5) | 349, 363 |
+| 4,000 | 25.3 | 27.4 | 28.0 | 0.90 | 15.5 (25.2) | 14.7 (23.0) | 751, 807 |
+| 8,000 | 86.9 | 97.2 | 101 | 0.86 | 58.7 (92.0) | 57.0 (89.7) | 1,736, 1,970 |
 
 **Simulated: `-lmm 4`, two traits, every fifth SNP**
 
 | People (simulated) | GEMMA: CPU s | `-exact`: CPU s | default: CPU s | GEMMA's CPU over default's | default, four threads: clock s (CPU s) | `-exact`, four threads: clock s (CPU s) | peak MB: GEMMA, default |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 500 | 5.6 | 7.5 | 7.0 | 0.80 | 2.4 (8.0) | 2.5 (8.4) | 111, 45 |
-| 1,000 | 8.0 | 11.0 | 10.3 | 0.78 | 3.7 (12.1) | 3.7 (12.4) | 214, 82 |
-| 2,000 | 17.4 | 23.8 | 22.8 | 0.77 | 9.5 (27.1) | 8.6 (24.4) | 445, 167 |
-| 4,000 | 43.4 | 53.8 | 53.5 | 0.81 | 29.0 (59.7) | 28.7 (60.4) | 993, 376 |
-| 8,000 | 139 | 163 | 169 | 0.82 | 140 (185) | 139 (186) | 2,434, 1,431 |
+| 500 | 6.5 | 8.2 | 8.1 | 0.80 | 2.4 (8.2) | 2.3 (7.9) | 111, 45 |
+| 1,000 | 10.3 | 12.1 | 11.6 | 0.89 | 3.8 (12.2) | 3.6 (11.6) | 215, 82 |
+| 2,000 | 22.5 | 24.7 | 26.8 | 0.84 | 9.4 (26.4) | 9.0 (25.2) | 445, 167 |
+| 4,000 | 47.3 | 61.0 | 63.1 | 0.75 | 30.2 (60.4) | 29.4 (58.6) | 993, 376 |
+| 8,000 | 165 | 192 | 206 | 0.80 | 159 (207) | 151 (195) | 2,434, 1,431 |
 
 **Simulated: `-lm 4`**
 
 | People (simulated) | GEMMA: CPU s | `-exact`: CPU s | default: CPU s | GEMMA's CPU over default's | default, four threads: clock s (CPU s) | `-exact`, four threads: clock s (CPU s) | peak MB: GEMMA, default |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 500 | 0.3 | 0.3 | 0.3 | 1.27 | 0.1 (0.3) | 0.2 (0.3) | 36, 36 |
-| 1,000 | 0.5 | 0.4 | 0.5 | 1.11 | 0.3 (0.5) | 0.3 (0.5) | 36, 36 |
-| 2,000 | 1.1 | 0.8 | 0.6 | 1.67 | 0.7 (1.0) | 0.5 (0.7) | 36, 36 |
-| 4,000 | 1.8 | 1.2 | 1.2 | 1.47 | 0.9 (1.5) | 1.0 (1.6) | 36, 36 |
-| 8,000 | 3.7 | 2.6 | 2.7 | 1.39 | 1.8 (2.9) | 1.7 (2.6) | 36, 53 |
+| 500 | 0.4 | 0.3 | 0.3 | 1.36 | 0.2 (0.3) | 0.2 (0.3) | 37, 37 |
+| 1,000 | 0.6 | 0.6 | 0.4 | 1.45 | 0.3 (0.5) | 0.3 (0.4) | 37, 37 |
+| 2,000 | 1.1 | 0.8 | 1.2 | 0.95 | 0.5 (0.8) | 0.5 (0.8) | 37, 37 |
+| 4,000 | 2.0 | 1.6 | 1.5 | 1.31 | 0.9 (1.4) | 0.9 (1.4) | 37, 37 |
+| 8,000 | 3.7 | 2.9 | 3.2 | 1.17 | 1.9 (2.8) | 1.8 (2.8) | 37, 54 |
 
 #### Simulated cohorts: more SNPs
 
@@ -238,64 +238,67 @@ All numbers of this subsection are from simulated data: 1,000 people, 20,000 to 
 
 | SNPs (simulated) | GEMMA: CPU s | `-exact`: CPU s | default: CPU s | GEMMA's CPU over default's | default, four threads: clock s (CPU s) | `-exact`, four threads: clock s (CPU s) | peak MB: GEMMA, default |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 20,000 | 33.8 | 17.6 | 4.9 | 6.84 | 2.4 (5.4) | 5.4 (17.5) | 335, 58 |
-| 40,000 | 66.0 | 32.7 | 8.9 | 7.37 | 4.3 (10.4) | 10.4 (34.5) | 347, 67 |
-| 80,000 | 136 | 70.8 | 18.0 | 7.59 | 7.3 (19.1) | 21.2 (72.7) | 370, 81 |
-| 160,000 | 279 | 145 | 35.7 | 7.81 | 15.1 (41.0) | 44.5 (156) | 411, 115 |
+| 20,000 | 40.3 | 19.0 | 6.0 | 6.65 | 2.5 (5.8) | 5.8 (18.8) | 335, 58 |
+| 40,000 | 71.5 | 35.6 | 8.5 | 8.39 | 4.2 (10.3) | 10.3 (34.3) | 347, 67 |
+| 80,000 | 153 | 75.8 | 19.2 | 7.98 | 8.9 (23.6) | 21.6 (74.4) | 369, 81 |
+| 160,000 | 323 | 160 | 42.3 | 7.64 | 17.6 (49.0) | 45.9 (161) | 411, 114 |
 
 **Simulated: `-gk 1`**
 
 | SNPs (simulated) | GEMMA: CPU s | `-exact`: CPU s | default: CPU s | GEMMA's CPU over default's | default, four threads: clock s (CPU s) | `-exact`, four threads: clock s (CPU s) | peak MB: GEMMA, default |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 20,000 | 1.9 | 2.0 | 1.6 | 1.23 | 1.3 (1.9) | 1.2 (2.1) | 172, 175 |
-| 40,000 | 3.2 | 3.4 | 2.7 | 1.17 | 1.9 (3.0) | 1.9 (3.5) | 176, 181 |
-| 80,000 | 6.2 | 5.9 | 5.1 | 1.22 | 3.0 (5.0) | 3.5 (6.4) | 183, 192 |
-| 160,000 | 11.4 | 10.8 | 9.7 | 1.18 | 5.4 (9.6) | 6.0 (12.2) | 199, 214 |
+| 20,000 | 2.0 | 2.2 | 2.0 | 1.02 | 1.3 (2.0) | 1.4 (2.0) | 172, 175 |
+| 40,000 | 3.6 | 2.9 | 3.2 | 1.10 | 1.9 (3.1) | 1.7 (2.9) | 176, 181 |
+| 80,000 | 6.3 | 5.5 | 5.3 | 1.20 | 3.4 (5.9) | 3.1 (5.4) | 183, 192 |
+| 160,000 | 14.4 | 11.4 | 10.9 | 1.32 | 5.8 (10.7) | 5.6 (10.0) | 199, 214 |
 
 **Simulated: `-lmm 4`, two traits, every fifth SNP**
 
 | SNPs (simulated) | GEMMA: CPU s | `-exact`: CPU s | default: CPU s | GEMMA's CPU over default's | default, four threads: clock s (CPU s) | `-exact`, four threads: clock s (CPU s) | peak MB: GEMMA, default |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 20,000 | 8.0 | 11.0 | 10.3 | 0.78 | 3.7 (12.1) | 3.7 (12.4) | 214, 82 |
-| 40,000 | 20.4 | 29.5 | 27.7 | 0.73 | 8.9 (31.9) | 8.2 (29.9) | 254, 150 |
-| 80,000 | 29.4 | 38.2 | 39.2 | 0.75 | 12.9 (43.8) | 12.9 (43.6) | 333, 285 |
-| 160,000 | 85.1 | 113 | 117 | 0.72 | 34.2 (130) | 33.6 (129) | 393, 373 |
+| 20,000 | 10.3 | 12.1 | 11.6 | 0.89 | 3.8 (12.2) | 3.6 (11.6) | 215, 82 |
+| 40,000 | 21.8 | 26.9 | 26.3 | 0.83 | 8.5 (30.7) | 8.2 (29.5) | 254, 150 |
+| 80,000 | 36.0 | 39.3 | 40.3 | 0.89 | 13.2 (44.6) | 11.8 (40.1) | 333, 286 |
+| 160,000 | 95.3 | 126 | 120 | 0.80 | 36.1 (137) | 32.7 (124) | 393, 373 |
 
 **Simulated: `-lm 4`**
 
 | SNPs (simulated) | GEMMA: CPU s | `-exact`: CPU s | default: CPU s | GEMMA's CPU over default's | default, four threads: clock s (CPU s) | `-exact`, four threads: clock s (CPU s) | peak MB: GEMMA, default |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 20,000 | 0.5 | 0.4 | 0.5 | 1.11 | 0.3 (0.5) | 0.3 (0.5) | 36, 36 |
-| 40,000 | 1.2 | 0.9 | 0.9 | 1.33 | 0.6 (0.9) | 0.5 (0.8) | 36, 36 |
-| 80,000 | 2.1 | 1.4 | 1.4 | 1.49 | 1.1 (1.7) | 1.0 (1.6) | 48, 58 |
-| 160,000 | 4.3 | 3.2 | 3.2 | 1.36 | 2.3 (3.5) | 2.2 (3.3) | 90, 112 |
+| 20,000 | 0.6 | 0.6 | 0.4 | 1.45 | 0.3 (0.5) | 0.3 (0.4) | 37, 37 |
+| 40,000 | 1.1 | 0.9 | 0.8 | 1.41 | 0.6 (0.9) | 0.6 (0.9) | 37, 37 |
+| 80,000 | 2.7 | 1.5 | 1.9 | 1.43 | 1.1 (1.8) | 1.1 (1.7) | 48, 58 |
+| 160,000 | 4.8 | 3.7 | 3.4 | 1.42 | 2.4 (3.6) | 2.3 (3.6) | 90, 112 |
 
-What the simulated cohorts show:
+What the simulated cohorts show (run again on 16 December 2026, after the default mode's
+own relationship matrix was removed; the machine was slower that day than on the day of
+the first run, for GEMMA as for gemma_fast, by 10 to 20%):
 
 * **The tests of one trait: the gain shrinks with the people.** At 20,000 simulated SNPs
-  the default mode needs 6.9 times less CPU time than GEMMA with 500 and 1,000 people, 5.2
-  times with 2,000, 3.3 times with 4,000 and 1.9 times with 8,000 (`-exact`: 1.9, 1.9, 1.7,
-  1.6, 1.4). The gain is in the per-SNP optimisation. The eigendecomposition of the
-  relationship matrix, whose cost grows with the cube of the people and not with the SNPs,
-  is the same work in both programs, and with 20,000 SNPs it takes a growing share of the
-  run (where the time goes was not profiled at these sizes). With more SNPs at the same
-  people the gain holds: 6.8 to 7.8 times from 20,000 to 160,000 simulated SNPs at 1,000
-  people.
-* **The relationship matrix** costs about what GEMMA's costs from 2,000 simulated people
-  on (GEMMA's CPU time is 0.94 to 0.99 of the default mode's, and 0.76 to 0.84 of the
-  exact mode's); below that, and with more SNPs at 1,000 people, the default mode needs
-  1.15 to 1.23 times less than GEMMA. Four threads against GEMMA's one bring 1.4 times on the
-  clock at 4,000 and 8,000 simulated people.
+  the default mode needs 7.0 times less CPU time than GEMMA with 500 people, 6.7 times
+  with 1,000, 5.4 times with 2,000, 4.1 times with 4,000 and 1.9 times with 8,000
+  (`-exact`: 2.0, 2.1, 1.7, 2.0, 1.3). The gain is in the per-SNP optimisation. The
+  eigendecomposition of the relationship matrix, whose cost grows with the cube of the
+  people and not with the SNPs, is the same work in both programs, and with 20,000 SNPs it
+  takes a growing share of the run (where the time goes was not profiled at these sizes).
+  With more SNPs at the same people the gain holds: 6.7 to 8.4 times from 20,000 to
+  160,000 simulated SNPs at 1,000 people.
+* **The relationship matrix** is the same code in both modes, and costs about what GEMMA's
+  costs: GEMMA's CPU time is 0.86 to 1.18 of gemma_fast's over the ladder of people (0.86
+  and 0.90 at 8,000 and 4,000 simulated people, where GEMMA is the cheaper), and 1.02 to
+  1.32 with more SNPs at 1,000 people. The two columns of gemma_fast differ by up to 15%
+  in single rows, which is one run each on a virtual machine. Four threads against GEMMA's
+  one bring 1.5 to 1.6 times on the clock at 4,000 and 8,000 simulated people.
 * **Two traits together** need more CPU time than GEMMA at every simulated size: GEMMA's
-  is 0.72 to 0.82 of the default mode's. Four threads finish 1.5 to 2.5 times sooner than
-  GEMMA's one, except at 8,000 simulated people, where 140 seconds on the clock stand
-  against GEMMA's 139; the eigendecomposition runs on one thread.
+  is 0.75 to 0.89 of the default mode's. Four threads finish 1.6 to 2.7 times sooner than
+  GEMMA's one, except at 8,000 simulated people, where 159 seconds on the clock stand
+  against GEMMA's 167; the eigendecomposition runs on one thread.
 * **Memory.** In the tests of one trait the peak is 0.17 to 0.42 of GEMMA's on the simulated
   cohorts (1,442 against 3,408 MB with 8,000 people), because the genotypes are rotated in
   pieces. For `-gk 1` it is GEMMA's up to 2,000 simulated people and 1.07 to 1.13 times
   GEMMA's at 4,000 and 8,000.
 * **Threads at 8,000 simulated people** bring little for the tests of one trait as well
-  (159 seconds on the clock against 204 CPU seconds on one thread).
+  (175 seconds on the clock against 246 CPU seconds on one thread).
 
 Nothing was run with more than 8,000 people. From these numbers no gain over GEMMA can be
 promised there for a run of few SNPs; for a genome of SNPs the per-SNP part dominates
@@ -309,7 +312,7 @@ several threads in its matrix products; that was not measured.
 * **The tests of several traits on one thread.** On the public data GEMMA needs 0.82 (mice)
   and 0.92 (people) of gemma_fast's CPU time; in single cases 0.68 to 0.72 (`g22_mv1_n123_c`,
   `m_mv1_n146_c`, `gb_mv4_n1to4_snps22`: three and four traits). On the simulated cohorts of two traits
-  0.72 to 0.82. gemma_fast finishes sooner only with threads, at their cost in CPU time.
+  0.75 to 0.89. gemma_fast finishes sooner only with threads, at their cost in CPU time.
 * **A multivariate run that gemma_fast refuses.** On `g6_mv2_mhc` GEMMA stops with status
   130 after 193 CPU seconds; gemma_fast stops with status 2 after 1,008, at the SNP on which
   GEMMA has no defined result. GEMMA is sooner at saying no, for another reason.
@@ -320,10 +323,10 @@ several threads in its matrix products; that was not measured.
   `-lm`: 3,062 against 3,498 (3,607 on four threads). In small runs of `-lm` and `-eigen`
   gemma_fast's peak is also above GEMMA's (86 against 37 MB, 89 against 64 MB on the mice),
   and for `-gk` on 4,000 and 8,000 simulated people 1.07 to 1.13 times GEMMA's.
-* **The relationship matrix with thousands of people.** On simulated cohorts of 2,000 to
-  8,000 people GEMMA's CPU time is 0.94 to 0.99 of the default mode's and 0.76 to 0.84 of
-  the exact mode's (simulated).
-* **The tests of one trait with many people and few SNPs.** The gain shrinks from 6.9 times
+* **The relationship matrix with thousands of people.** On simulated cohorts of 4,000 and
+  8,000 people GEMMA's CPU time is 0.86 to 0.92 of gemma_fast's, in either mode
+  (simulated).
+* **The tests of one trait with many people and few SNPs.** The gain shrinks from 7.0 times
   at 500 simulated people to 1.9 times at 8,000 (simulated, 20,000 SNPs).
 * **A trait of which the relationship matrix explains nothing.** In `g22_lmm4_s_n50` a
   quarter of the SNPs go GEMMA's own route after the trial, and the default mode needs 23.4
