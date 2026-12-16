@@ -9,7 +9,8 @@ starts with `gemma_fast:` where GEMMA died of a signal other than its own SIGINT
 by zero, a read outside its arrays), ran out of time or of memory, or where GEMMA computes
 from memory it never wrote (docs/GEMMA_NOTES.md, 5.7: its output there changes from run to
 run, so the refusals where GEMMA ended in order are listed one by one, to be read against
-that note). gemma_fast must never end with another status than GEMMA's or 2: a panic of the
+that note). A run whose every byte is GEMMA's but for the sign of a NaN (`nan` for `-nan`)
+is listed apart and is not a failure: docs/GEMMA_NOTES.md, 5.8. gemma_fast must never end with another status than GEMMA's or 2: a panic of the
 program is status 101.
 
     GEMMA=/path/to/gemma-0.98.5 python3 validation/sweep/odd_values.py WORKDIR [--bin target/release/gemma_fast] [--only NAME]
@@ -69,6 +70,7 @@ def run(program, env, args, work, name):
         p = subprocess.run(program + args + ["-outdir", "out", "-o", "r"], cwd=d, env=e, capture_output=True, timeout=LIMIT, preexec_fn=limits)
         status = p.returncode if p.returncode >= 0 else 128 - p.returncode
         res = {"status": status, "stdout": p.stdout, "stderr": p.stderr}
+        unsigned = {"status": status, "stdout": p.stdout.replace(b"-nan", b"nan")}
     except subprocess.TimeoutExpired:
         return {"status": "time"}
     o = os.path.join(d, "out")
@@ -76,6 +78,8 @@ def run(program, env, args, work, name):
         b = open(os.path.join(o, f), "rb").read()
         if f.endswith(".log.txt"): b = log_filter(b.decode("latin-1")).encode("latin-1")
         res["file " + f] = hashlib.sha256(b).hexdigest()
+        unsigned["file " + f] = hashlib.sha256(b.replace(b"-nan", b"nan")).hexdigest()
+    res["unsigned"] = unsigned
     return res
 
 
@@ -108,7 +112,7 @@ def main():
                 else: rest = words
                 tail = [opt] if opt in ("-crt", "-notsnp") else [opt, v]
                 cases.append(("%s %s %s" % (an, opt, v), rest + tail))
-    counts = {"identical": 0, "refused": 0, "both out of time": 0, "FAILED": 0}
+    counts = {"identical": 0, "identical but for the sign of NaN": 0, "refused": 0, "both out of time": 0, "FAILED": 0}
     refused = {}
     for name, args in cases:
         if only and only not in name: continue
@@ -116,8 +120,13 @@ def main():
         f = run([binary], {"GEMMA_FAST_EXACT": "1", "GEMMA_FAST_THREADS": "2"}, args, work, "f")
         said = f.get("stderr", b"").decode("latin-1").strip().splitlines()
         said = [l for l in said if l.startswith("gemma_fast:")]
+        gu, fu = g.pop("unsigned", None), f.pop("unsigned", None)
         if g["status"] == "time" and f["status"] == "time": kind = "both out of time"
         elif f == g: kind = "identical"
+        elif gu is not None and gu == fu and f["status"] == g["status"]:
+            # every byte but the sign of a NaN (docs/GEMMA_NOTES.md, 5.8): listed, not a failure
+            kind = "identical but for the sign of NaN"
+            print("sign of NaN: %s: gemma %s (status %s)" % (name, " ".join(args), g["status"]))
         elif f["status"] == 2 and said and (g["status"] == "time" or g["status"] in (134, 135, 136, 137, 139)):
             kind = "refused"
             refused.setdefault((said[0][:110], g["status"]), []).append(name)

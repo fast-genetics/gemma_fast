@@ -357,8 +357,7 @@ In the fit of the null model the same lines are reached too, and there as well t
 is what the heap held. With `-lmm 4` and two traits of the six people of the set `tiny`
 GEMMA stopped as it does with zeros (`GSL ERROR: matrix is singular in lu.c`, status 130) in
 every run seen. With `-lmin 0` on the 150 people of the set `small` (the first `V_g` is then
-0) it ended with status 0 and wrote standard errors near 7e22 in one run, and with `-lmax
-nan` two runs of the same command line wrote two different tables. gemma_fast refuses the
+0) it ended with status 0 and wrote standard errors near 7e22. gemma_fast refuses the
 null model too, with status 2, in both modes (`gemma_fast: the multivariate null model with
 a first V_g or V_e that is not positive definite (MphNR): ...`); up to 15 December 2026 it
 went on with zeros there, which gave GEMMA's stop on the first input and not GEMMA's output
@@ -376,6 +375,24 @@ SNPs no step (GEMMA divides it by 10 there), which reads nothing unwritten, and 
 GEMMA. [runs; the key's `refused_mv1_small_nri0`]
 **Upstream:** `report`: a wrong row without a stop or a warning. Not filed; GEMMA's default
 branch was not read for this note.
+
+**5.8 The sign of NaN in a multivariate run that holds nothing but NaN.** `-lmax` of 1e11
+or more, `nan` or `inf` with two traits makes the variance components of the one-trait
+start NaN (`CalcLambda`), and from there every number of the null model and of the table.
+GEMMA ends with status 0 and prints `-nan` for most of them and `nan` for a few, the same
+way in every run seen. gemma_fast prints `nan` in some places where GEMMA prints `-nan`:
+the same lines, the same columns, NaN where GEMMA has NaN, the sign not always. The cause
+was followed to one call: `EigenProc` hands LAPACK's `dsyevr` a 2 x 2 matrix whose four
+elements are NaN with the sign bit clear; the library in GEMMA returns the eigenvalues
+(-NaN, NaN) and the vectors (NaN, NaN, NaN, -NaN), the shared routine of fast_core
+(`fast_openblas::v039::syevr`) returns (NaN, NaN) and (-NaN, NaN, NaN, NaN). A NaN's sign
+on x86-64 follows the place of each operand in each instruction, which the port of that
+routine does not follow for an input that is NaN; its key holds finite matrices. This is
+the one place known where the exact mode does not write GEMMA's bytes, and it is not
+repaired: a successor of the routine belongs to fast_core, with a key of NaN inputs. No
+finite result is touched: a run reaches it only when the matrix is NaN already.
+[`validation/sweep/odd_values.py`, which lists these command lines apart as "identical but
+for the sign of NaN"; no bundled case, because the key compares every byte]
 
 ## 6. The log
 
