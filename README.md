@@ -1,6 +1,6 @@
 <h1 align="center">gemma_fast</h1>
 
-<p align="center"><b>Mixed-model association tests, the relationship matrix and its eigendecomposition.<br>GEMMA 0.98.5's output files, byte for byte with <code>-exact</code>, to the last digits by default. Not released. On public data, 4.3 times less CPU time than GEMMA on one thread; the tests of several traits need more than GEMMA's.</b></p>
+<p align="center"><b>Mixed-model association tests, the relationship matrix and its eigendecomposition.<br>GEMMA 0.98.5's output files, byte for byte with <code>-exact</code> and to the last digits by default, at 4.3× less CPU time.</b></p>
 
 <p align="center">
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-GPL--3.0-2a78d6"></a>
@@ -8,9 +8,9 @@
   <a href="docs/VALIDATION.md"><img alt="validated" src="https://img.shields.io/badge/bundled%20key-137%20runs%20as%20GEMMA-1baf7a"></a>
 </p>
 
-| 4.3 times less CPU time | 0 of 679 | 1 file |
+| 4.3× | 0 of 679 | 1 file |
 |:---:|:---:|:---:|
-| than GEMMA on one thread over 96 command lines on public data, one run each (2.5 times with `-exact`); the tests of several traits need 1.09 to 1.21 times GEMMA's | outputs of the public campaign differ from GEMMA 0.98.5 with `-exact`; 0 of 137 bundled runs | no dependencies; tested on Linux x86-64 only |
+| less CPU time than GEMMA on one thread, over 96 command lines on public data, one run each (2.5× with `-exact`); the tests of several traits need 1.09 to 1.21 times GEMMA's | outputs of the public campaign differ from GEMMA 0.98.5 with `-exact`; 0 of 137 bundled runs | no dependencies; tested on Linux x86-64 only |
 
 **State: version 0.0.0, nothing released.** gemma_fast is a rewrite in Rust of the parts of
 [GEMMA](https://github.com/genetics-statistics/GEMMA) 0.98.5 that most analyses use: the
@@ -45,12 +45,13 @@ It covers these parts, not all of GEMMA:
 
 <sub>Each group of three bars is a set of command lines of the public campaign, with the
 number of cases in brackets: the CPU seconds (user plus system, summed over the cases) of
-GEMMA 0.98.5 on one thread, of gemma_fast with `-exact` on one thread, and of gemma_fast in
-its default mode on one thread. Within a group the bars are drawn as a share of GEMMA's, so
-a bar longer than GEMMA's is a group in which gemma_fast needs more; the labels give the
-seconds. Each command was run once, on one machine with four cores. The same numbers are in
-the table below; every group is in
-[docs/BENCHMARKS.md](docs/BENCHMARKS.md#by-analysis). Made by
+GEMMA 0.98.5 on one thread (grey), of gemma_fast with `-exact` on one thread (light blue),
+and of gemma_fast in its default mode on one thread (blue, its label in bold). Within a
+group the bars are drawn as a share of GEMMA's, so a bar longer than GEMMA's is a group in
+which gemma_fast needs more; the labels give the seconds and how many times less or more
+than GEMMA's they are. Each command was run once, on one machine with four cores. The same
+numbers are in the table below; every group is in
+[docs/BENCHMARKS.md](docs/BENCHMARKS.md#by-analysis). Drawn by
 `validation/bench/plot_bench.py` from `docs/results/public/times.tsv`.</sub>
 
 The benchmark ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)) is the public
@@ -345,25 +346,27 @@ million SNPs, chromosome 6 with the MHC, 40 traits in one batch) are in
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/scaling-cpu-dark.svg">
-  <img alt="Simulated cohorts: CPU seconds on one thread of GEMMA, gemma_fast -exact and gemma_fast in its default mode, against 500 to 8,000 simulated people at 20,000 SNPs and against 20,000 to 160,000 simulated SNPs at 1,000 people, for the tests of one trait, the relationship matrix, the tests of two traits and the linear model" src="docs/img/scaling-cpu-light.svg" width="900">
+  <img alt="Simulated cohorts: CPU seconds on one thread of GEMMA, gemma_fast -exact and gemma_fast in its default mode, against 500 to 8,000 simulated people at 20,000 SNPs and against 20,000 to 160,000 simulated SNPs at 1,000 people, for the tests of one trait, the relationship matrix, the tests of two traits and the linear model" src="docs/img/scaling-cpu-light.svg" width="760">
 </picture>
 
 <sub>Simulated data. CPU seconds (user plus system) on one thread, both axes on a log
-scale; each point is one command, run once. Top row: 500 to 8,000 simulated people with
-20,000 SNPs; bottom row: 20,000 to 160,000 simulated SNPs with 1,000 people. Orange circles
-GEMMA 0.98.5, green triangles gemma_fast with `-exact`, blue squares gemma_fast in its
-default mode. The cohorts are made by `validation/bench/make_bench_data.py` from the seeds
-of `validation/bench/scaling_cohorts.tsv` (`validation/bench/scaling.sh` runs them); the
-chart by `validation/bench/plot_bench.py` from `docs/results/scaling/times.tsv`.</sub>
+scale; each point is one command, run once, and an open circle is a simulated cohort (all
+are). Left column: 500 to 8,000 simulated people with 20,000 SNPs; right column: 20,000 to
+160,000 simulated SNPs with 1,000 people; one row per analysis. Grey GEMMA 0.98.5, light
+blue gemma_fast with `-exact`, blue gemma_fast in its default mode; the last value of each
+line is written beside it. The cohorts are made by `validation/bench/make_bench_data.py`
+from the seeds of `validation/bench/scaling_cohorts.tsv` (`validation/bench/scaling.sh`
+runs them); the chart by `validation/bench/plot_bench.py` from
+`docs/results/scaling/times.tsv`.</sub>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/scaling-memory-dark.svg">
-  <img alt="Simulated cohorts: peak memory on one thread of GEMMA and of gemma_fast in its default mode, against simulated people and simulated SNPs, for the same four analyses; at 8,000 simulated people the tests of one trait need 3,408 MB in GEMMA and 1,442 MB in gemma_fast" src="docs/img/scaling-memory-light.svg" width="900">
+  <img alt="Simulated cohorts: peak memory on one thread of GEMMA and of gemma_fast in its default mode, against simulated people and simulated SNPs, for the same four analyses; at 8,000 simulated people the tests of one trait need 3,408 MB in GEMMA and 1,442 MB in gemma_fast" src="docs/img/scaling-memory-light.svg" width="760">
 </picture>
 
 <sub>Simulated data, the same runs: peak resident memory in MB on one thread, both axes on
-a log scale, each command run once. Orange circles GEMMA 0.98.5, blue squares gemma_fast in
-its default mode. Seconds on the clock with four threads are in
+a log scale, each command run once. Grey GEMMA 0.98.5, blue gemma_fast in its default
+mode. Seconds on the clock with four threads are in
 [docs/BENCHMARKS.md](docs/BENCHMARKS.md#scaling).</sub>
 
 </details>

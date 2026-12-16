@@ -1,0 +1,73 @@
+panel	program	x	value	xlabel	source
+-lmm 4, one trait, by people	gemma	500	173	simulated people, 20,000 SNPs	simulated
+-lmm 4, one trait, by people	gemma	1000	335	simulated people, 20,000 SNPs	simulated
+-lmm 4, one trait, by people	gemma	2000	686	simulated people, 20,000 SNPs	simulated
+-lmm 4, one trait, by people	gemma	4000	1474	simulated people, 20,000 SNPs	simulated
+-lmm 4, one trait, by people	gemma	8000	3408	simulated people, 20,000 SNPs	simulated
+-lmm 4, one trait, by people	default	500	37	simulated people, 20,000 SNPs	simulated
+-lmm 4, one trait, by people	default	1000	58	simulated people, 20,000 SNPs	simulated
+-lmm 4, one trait, by people	default	2000	118	simulated people, 20,000 SNPs	simulated
+-lmm 4, one trait, by people	default	4000	368	simulated people, 20,000 SNPs	simulated
+-lmm 4, one trait, by people	default	8000	1442	simulated people, 20,000 SNPs	simulated
+-lmm 4, one trait, by SNPs	gemma	20000	335	simulated SNPs, 1,000 people	simulated
+-lmm 4, one trait, by SNPs	gemma	40000	347	simulated SNPs, 1,000 people	simulated
+-lmm 4, one trait, by SNPs	gemma	80000	369	simulated SNPs, 1,000 people	simulated
+-lmm 4, one trait, by SNPs	gemma	160000	411	simulated SNPs, 1,000 people	simulated
+-lmm 4, one trait, by SNPs	default	20000	58	simulated SNPs, 1,000 people	simulated
+-lmm 4, one trait, by SNPs	default	40000	67	simulated SNPs, 1,000 people	simulated
+-lmm 4, one trait, by SNPs	default	80000	81	simulated SNPs, 1,000 people	simulated
+-lmm 4, one trait, by SNPs	default	160000	114	simulated SNPs, 1,000 people	simulated
+-gk 1, by people	gemma	500	88	simulated people, 20,000 SNPs	simulated
+-gk 1, by people	gemma	1000	172	simulated people, 20,000 SNPs	simulated
+-gk 1, by people	gemma	2000	349	simulated people, 20,000 SNPs	simulated
+-gk 1, by people	gemma	4000	751	simulated people, 20,000 SNPs	simulated
+-gk 1, by people	gemma	8000	1736	simulated people, 20,000 SNPs	simulated
+-gk 1, by people	default	500	90	simulated people, 20,000 SNPs	simulated
+-gk 1, by people	default	1000	175	simulated people, 20,000 SNPs	simulated
+-gk 1, by people	default	2000	363	simulated people, 20,000 SNPs	simulated
+-gk 1, by people	default	4000	807	simulated people, 20,000 SNPs	simulated
+-gk 1, by people	default	8000	1970	simulated people, 20,000 SNPs	simulated
+-gk 1, by SNPs	gemma	20000	172	simulated SNPs, 1,000 people	simulated
+-gk 1, by SNPs	gemma	40000	176	simulated SNPs, 1,000 people	simulated
+-gk 1, by SNPs	gemma	80000	183	simulated SNPs, 1,000 people	simulated
+-gk 1, by SNPs	gemma	160000	199	simulated SNPs, 1,000 people	simulated
+-gk 1, by SNPs	default	20000	175	simulated SNPs, 1,000 people	simulated
+-gk 1, by SNPs	default	40000	181	simulated SNPs, 1,000 people	simulated
+-gk 1, by SNPs	default	80000	192	simulated SNPs, 1,000 people	simulated
+-gk 1, by SNPs	default	160000	214	simulated SNPs, 1,000 people	simulated
+-lmm 4, two traits, by people	gemma	500	111	simulated people, 20,000 SNPs	simulated
+-lmm 4, two traits, by people	gemma	1000	215	simulated people, 20,000 SNPs	simulated
+-lmm 4, two traits, by people	gemma	2000	445	simulated people, 20,000 SNPs	simulated
+-lmm 4, two traits, by people	gemma	4000	993	simulated people, 20,000 SNPs	simulated
+-lmm 4, two traits, by people	gemma	8000	2434	simulated people, 20,000 SNPs	simulated
+-lmm 4, two traits, by people	default	500	45	simulated people, 20,000 SNPs	simulated
+-lmm 4, two traits, by people	default	1000	82	simulated people, 20,000 SNPs	simulated
+-lmm 4, two traits, by people	default	2000	167	simulated people, 20,000 SNPs	simulated
+-lmm 4, two traits, by people	default	4000	376	simulated people, 20,000 SNPs	simulated
+-lmm 4, two traits, by people	default	8000	1431	simulated people, 20,000 SNPs	simulated
+-lmm 4, two traits, by SNPs	gemma	20000	215	simulated SNPs, 1,000 people	simulated
+-lmm 4, two traits, by SNPs	gemma	40000	254	simulated SNPs, 1,000 people	simulated
+-lmm 4, two traits, by SNPs	gemma	80000	333	simulated SNPs, 1,000 people	simulated
+-lmm 4, two traits, by SNPs	gemma	160000	393	simulated SNPs, 1,000 people	simulated
+-lmm 4, two traits, by SNPs	default	20000	82	simulated SNPs, 1,000 people	simulated
+-lmm 4, two traits, by SNPs	default	40000	150	simulated SNPs, 1,000 people	simulated
+-lmm 4, two traits, by SNPs	default	80000	286	simulated SNPs, 1,000 people	simulated
+-lmm 4, two traits, by SNPs	default	160000	373	simulated SNPs, 1,000 people	simulated
+-lm 4, by people	gemma	500	37	simulated people, 20,000 SNPs	simulated
+-lm 4, by people	gemma	1000	37	simulated people, 20,000 SNPs	simulated
+-lm 4, by people	gemma	2000	37	simulated people, 20,000 SNPs	simulated
+-lm 4, by people	gemma	4000	37	simulated people, 20,000 SNPs	simulated
+-lm 4, by people	gemma	8000	37	simulated people, 20,000 SNPs	simulated
+-lm 4, by people	default	500	37	simulated people, 20,000 SNPs	simulated
+-lm 4, by people	default	1000	37	simulated people, 20,000 SNPs	simulated
+-lm 4, by people	default	2000	37	simulated people, 20,000 SNPs	simulated
+-lm 4, by people	default	4000	37	simulated people, 20,000 SNPs	simulated
+-lm 4, by people	default	8000	54	simulated people, 20,000 SNPs	simulated
+-lm 4, by SNPs	gemma	20000	37	simulated SNPs, 1,000 people	simulated
+-lm 4, by SNPs	gemma	40000	37	simulated SNPs, 1,000 people	simulated
+-lm 4, by SNPs	gemma	80000	48	simulated SNPs, 1,000 people	simulated
+-lm 4, by SNPs	gemma	160000	90	simulated SNPs, 1,000 people	simulated
+-lm 4, by SNPs	default	20000	37	simulated SNPs, 1,000 people	simulated
+-lm 4, by SNPs	default	40000	37	simulated SNPs, 1,000 people	simulated
+-lm 4, by SNPs	default	80000	58	simulated SNPs, 1,000 people	simulated
+-lm 4, by SNPs	default	160000	112	simulated SNPs, 1,000 people	simulated

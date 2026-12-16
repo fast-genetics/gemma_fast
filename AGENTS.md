@@ -507,10 +507,10 @@ GEMMA runs on past its failed check: other output, another status.
 | `tests/batch.rs` | `gemma_fast batch` against the run of each job |
 | `tests/modes.rs` | the whole key in the default mode against the exact mode: what may differ, by how much, that nothing discrete does but where a named correction acted (`CORRECTED` lists the cases); the switches of the modes; one test per correction on input it makes itself; random cohorts with a SNP whose test is ill-posed, on which the two modes must end alike |
 | `tests/common/cohort.rs` | the random cohort that `tests/batch.rs` and `tests/modes.rs` share |
-| `validation/bench/` | timings on simulated data: `make_bench_data.py`, `run_bench.sh`, `timed.py`, `many_traits.py`, and the tables `first_measurement.tsv`, `second_measurement.tsv`, `third_measurement.tsv`; `plot_bench.py`, which draws the charts of `docs/img` from the tables of `docs/results` (it needs matplotlib and runs no benchmark) |
+| `validation/bench/` | timings on simulated data: `make_bench_data.py`, `run_bench.sh`, `timed.py`, `many_traits.py`, and the tables `first_measurement.tsv`, `second_measurement.tsv`, `third_measurement.tsv`; `plot_bench.py`, the reference chart script of the port-tool skill, copied unchanged, which draws the charts of `docs/img` (it needs matplotlib and runs no benchmark); `charts.json`, its config (the charts, their titles, the names and roles of the programs); `chart_tables.py`, which writes the tables it draws (`docs/results/charts`) from the two tables of times in `docs/results` |
 | `validation/public/` | the public campaign, in the order it is run: `01_download.sh` (the mouse example of GEMMA, the GEUVADIS expression table, the 1000 Genomes 30x panel; `downloads.sha256`), `02_prepare.sh` (the files of the cases; `prepared.sha256`), `cases.tsv`, `03_campaign.py` (GEMMA, `-exact` and the default mode over the cases, timed), `04_compare.py` (the comparison, and `--plant` to show that it finds a difference), `05_tables.py` (the tables of the benchmark) |
 | `validation/bench/scaling.sh`, `scaling_cohorts.tsv`, `scaling_cases.tsv`, `scaling_cohorts.sha256` | the simulated cohorts of the benchmark's scaling, through the same campaign and comparison |
-| `docs/results/` | the result tables of the public campaign (`public/`) and of the simulated cohorts (`scaling/`): times, counts, no per-variant result |
+| `docs/results/` | the result tables of the public campaign (`public/`) and of the simulated cohorts (`scaling/`): times, counts, no per-variant result; `charts/`, the tables of the charts, written from those by `validation/bench/chart_tables.py` |
 | `validation/key/` | what makes the key: `make_data.py` (the synthetic sets), `extra_inputs.py`, `log_filter.py`, `make_key.sh` |
 | `examples/` | a runnable example with GEMMA's output |
 | `container/` | the recipes of the tool's images; `container/original/` the recipe of the original. None is built |
@@ -637,11 +637,19 @@ From [fast_core](https://github.com/fast-genetics/fast_core), pinned by tag in `
 * **CI:** `ci.yml` runs the secret scan, the build, `selftest` and the key on Linux x86-64,
   once per pull request and on main (about eleven minutes a run). There is no `release.yml` so far: it is
   added from the template of the port-tool skill with the first release.
-* **Benchmark charts:** after a new run of the public campaign or of the simulated cohorts
-  has replaced the tables of `docs/results`, run `python3 validation/bench/plot_bench.py`
-  and commit `docs/img` with the tables; the numbers in the alternative texts and captions
-  of the README and of `docs/BENCHMARKS.md` are then to be read again. A chart says how
-  often each command was run.
+* **Benchmark charts:** they follow the organisation's one style (the port-tool skill,
+  "The charts"): `validation/bench/plot_bench.py` is the skill's reference script, copied
+  and not edited; take a new copy when the skill's changes. What is this tool's is in
+  `validation/bench/charts.json` (titles, subtitles, names and roles) and
+  `validation/bench/chart_tables.py` (which numbers). After a new run of the public campaign
+  or of the simulated cohorts has replaced the tables of `docs/results`, run
+  `python3 validation/bench/chart_tables.py` and
+  `python3 validation/bench/plot_bench.py validation/bench/charts.json`, and commit
+  `docs/results/charts` and `docs/img` with the tables; the numbers in the alternative
+  texts and captions of the README and of `docs/BENCHMARKS.md` are then to be read again.
+  Grey is GEMMA, light blue `-exact`, blue the default mode, in every chart; a subtitle says
+  the unit, the threads, how often each command was run and whether the data are public or
+  simulated. No chart is edited by hand.
 * **Releasing:** raise `version` in `Cargo.toml` and add `docs/releases/vX.Y.Z.md` in a pull
   request; the release is made when it is merged. Not before the steps listed in
   `docs/VALIDATION.md` under "Not done yet". See [CONTRIBUTING.md](CONTRIBUTING.md) and the

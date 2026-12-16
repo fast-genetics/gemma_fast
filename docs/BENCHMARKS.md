@@ -95,10 +95,11 @@ mode 1,412 (2.56 times less).
 
 <sub>Public data. Each group of three bars is the whole campaign or one row of the table
 below, with its number of cases: CPU seconds (user plus system, summed over the cases) of
-GEMMA 0.98.5, of gemma_fast with `-exact` and of gemma_fast in its default mode, each on
-one thread. Within a group the bars are drawn as a share of GEMMA's (linear scale), so a
-bar longer than GEMMA's is a group in which gemma_fast needs more CPU time; the labels give
-the seconds. Each command was run once.</sub>
+GEMMA 0.98.5 (grey), of gemma_fast with `-exact` (light blue) and of gemma_fast in its
+default mode (blue, its label in bold), each on one thread. Within a group the bars are
+drawn as a share of GEMMA's (linear scale), so a bar longer than GEMMA's is a group in
+which gemma_fast needs more CPU time; the labels give the seconds. Each command was run
+once.</sub>
 
 | Data | Analysis | Cases | GEMMA: CPU s | `-exact`: CPU s | default: CPU s | GEMMA's CPU over default's | default, four threads: on the clock, s | GEMMA's clock over it | peak MB: GEMMA, default (largest) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -200,39 +201,42 @@ all 32 cases, on one thread and on four.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="img/scaling-cpu-dark.svg">
-  <img alt="Simulated cohorts: CPU seconds on one thread of GEMMA, gemma_fast -exact and gemma_fast in its default mode against simulated people and simulated SNPs, for four analyses; the numbers are those of the tables below" src="img/scaling-cpu-light.svg" width="900">
+  <img alt="Simulated cohorts: CPU seconds on one thread of GEMMA, gemma_fast -exact and gemma_fast in its default mode against simulated people and simulated SNPs, for four analyses; the numbers are those of the tables below" src="img/scaling-cpu-light.svg" width="760">
 </picture>
 
 <sub>Simulated data. CPU seconds (user plus system) on one thread; both axes on a log
-scale; each point is one command, run once. Top row: 500 to 8,000 simulated people with
-20,000 SNPs; bottom row: 20,000 to 160,000 simulated SNPs with 1,000 people. Orange circles
-GEMMA 0.98.5, green triangles gemma_fast with `-exact`, blue squares gemma_fast in its
-default mode.</sub>
+scale; each point is one command, run once, and an open circle is a simulated cohort (all
+are). Left column: 500 to 8,000 simulated people with 20,000 SNPs; right column: 20,000 to
+160,000 simulated SNPs with 1,000 people; one row per analysis. Grey GEMMA 0.98.5, light
+blue gemma_fast with `-exact`, blue gemma_fast in its default mode; the last value of each
+line is written beside it.</sub>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="img/scaling-wall4-dark.svg">
-  <img alt="Simulated cohorts: seconds on the clock of GEMMA on one thread and of gemma_fast on four threads, with -exact and in its default mode, against simulated people and simulated SNPs, for four analyses; the numbers are those of the tables below" src="img/scaling-wall4-light.svg" width="900">
+  <img alt="Simulated cohorts: seconds on the clock of GEMMA on one thread and of gemma_fast on four threads, with -exact and in its default mode, against simulated people and simulated SNPs, for four analyses; the numbers are those of the tables below" src="img/scaling-wall4-light.svg" width="760">
 </picture>
 
 <sub>Simulated data. Seconds on the clock; both axes on a log scale; each point is one
-command, run once. Orange circles GEMMA 0.98.5 on one thread (the GEMMA whose bytes these
-are; GEMMA with several threads was not measured), green triangles gemma_fast with `-exact`
-on four threads, blue squares gemma_fast in its default mode on four threads. The
+command, run once. Grey GEMMA 0.98.5 on one thread (the GEMMA whose bytes these
+are; GEMMA with several threads was not measured), light blue gemma_fast with `-exact`
+on four threads, blue gemma_fast in its default mode on four threads. The
 four-thread runs were made one at a time; GEMMA's ran beside two other one-thread runs.</sub>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="img/scaling-memory-dark.svg">
-  <img alt="Simulated cohorts: peak memory in MB on one thread of GEMMA and of gemma_fast in its default mode against simulated people and simulated SNPs, for four analyses; the numbers are those of the tables below" src="img/scaling-memory-light.svg" width="900">
+  <img alt="Simulated cohorts: peak memory in MB on one thread of GEMMA and of gemma_fast in its default mode against simulated people and simulated SNPs, for four analyses; the numbers are those of the tables below" src="img/scaling-memory-light.svg" width="760">
 </picture>
 
 <sub>Simulated data. Peak resident memory in MB on one thread; both axes on a log scale;
-each point is one command, run once. Orange circles GEMMA 0.98.5, blue squares gemma_fast in
-its default mode. A panel spans at least a factor of ten, so that a small difference is not
-drawn large.</sub>
+each point is one command, run once. Grey GEMMA 0.98.5, blue gemma_fast in its default
+mode. A panel spans at least a factor of ten, so that a small difference is not drawn
+large.</sub>
 
-The charts are made by `python3 validation/bench/plot_bench.py` from
-`docs/results/public/times.tsv` and `docs/results/scaling/times.tsv`; nothing is run for
-them.
+The charts are drawn by `validation/bench/plot_bench.py`, the reference chart script of the
+port-tool skill, from the tables that `validation/bench/chart_tables.py` writes to
+`docs/results/charts` out of `docs/results/public/times.tsv` and
+`docs/results/scaling/times.tsv`; nothing is run for them
+([how to draw them again](#running-it-again)).
 
 #### Simulated cohorts: more people
 
@@ -755,7 +759,8 @@ The charts of this document and of the README are made from the same tables (mat
 needed; nothing is run):
 
 ```bash
-python3 validation/bench/plot_bench.py          # writes docs/img/*-light.svg and *-dark.svg
+python3 validation/bench/chart_tables.py                          # docs/results/charts/*.tsv, from the two tables of times
+python3 validation/bench/plot_bench.py validation/bench/charts.json   # docs/img/*-light.svg and *-dark.svg
 ```
 
 The simulated cohorts of "Scaling" (about 1.5 hours here; the data, 0.2 GB, are made in the work
