@@ -468,13 +468,16 @@ GEMMA's eigenvalues and 67 and 74 in the exact mode's.
 
 The cause is in more than one place. A NaN's sign on x86-64 follows the place of each
 operand in each instruction, which a port that keeps the order of the operations does not
-keep. In the multivariate model: `EigenProc` hands LAPACK's `dsyevr` a 2 x 2 matrix of NaN,
-and the shared routine of fast_core (`fast_openblas::v039::syevr`) does not return the
-library's signs for it; above that call the arithmetic of the EM steps on NaNs of both
-signs differs too (the `V_e` that enters the fourth eigen-decomposition is all NaN with
+keep. In the multivariate model: `EigenProc` hands LAPACK's `dsyevr` a 2 x 2 matrix of NaN.
+Since fast_core 0.27.0 the shared routine (`dsyevr_lower_v2` of
+`fast_openblas::v039::syevr`) returns the library's NaNs for it, signs included, and an
+error on the matrices on which the library never returns, where gemma_fast refuses the run
+with status 2 (GEMMA does not end there; no command line that reaches it is known). The
+six command lines of the sweep still differ: above that call the arithmetic of the EM
+steps on NaNs of both signs differs (the `V_e` that enters the fourth eigen-decomposition is all NaN with
 the sign clear here and all NaN with the sign set in GEMMA). Under `-eigen` it is `dsyev`
 (`fast_openblas::v039::syev`) for a matrix of order 3 or more that holds NaN or an
-infinity. The keys of both routines hold finite matrices. This is the one kind of run
+infinity. The key of `dsyev` holds finite matrices. This is the one kind of run
 known in which the exact mode does not write GEMMA's bytes, and it is not repaired. An
 earlier form of this note said that the difference had been followed to the one call of
 `dsyevr`; that was incomplete.
