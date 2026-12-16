@@ -51,7 +51,7 @@ fn an_own_command_with_a_reader_writes_its_text() {
     assert_eq!(out.status.code(), Some(0));
     assert!(out.stderr.is_empty());
     assert!(text.starts_with("The changes of the default mode of gemma_fast, in two kinds."), "{text}");
-    for name in ["lmm_sums", "lmm_logdet", "failed_fit", "sqrt_negative", "gsl_handler", "bed_truncated", "last_line", "na_cr", "lmm_multiple_20000"] {
+    for name in ["lmm_sums", "lmm_logdet", "failed_fit", "sqrt_negative", "gsl_handler", "bed_truncated", "last_line", "na_cr", "lmm_multiple_20000", "output_truncated"] {
         assert!(text.lines().any(|l| l == name), "{name} is not listed: {text}");
     }
     assert!(text.ends_with('\n') && !text.ends_with("\n\n"));

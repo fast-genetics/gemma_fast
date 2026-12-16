@@ -29,10 +29,11 @@ pub const CHANGES: &[(&str, &str)] = &[
     ("last_line", "correction. A BIMBAM genotype file whose last line has no line end: GEMMA's first pass does not count that SNP, so it is in no analysis. Here it is read"),
     ("na_cr", "correction. Files with Windows line ends: where GEMMA reads lines with getline, the carriage return stays in the last field, so NA there is not taken as missing and a name there is another name. Here a carriage return at the end of a line is not part of the last field, in every reader"),
     ("lmm_multiple_20000", "correction. Tests of one trait on a BIMBAM file: when the number of SNPs analysed is a multiple of 20,000 (or 0), GEMMA stops in its last, empty block and writes no results. Here the empty block is skipped and the results are written"),
+    ("output_truncated", "correction. An output file that cannot be written whole (a full disk, a quota): GEMMA tests an output file only when it opens it, so the file is cut short where the first write failed, nothing says so and the run ends with status 0. Here the part that was written is removed and the run stops with the name of the file (status 2); in a batch the job is an error"),
 ];
 
 /// The changes that correct an error of GEMMA; the others are speed-ups.
-pub const CORRECTIONS: &[&str] = &["failed_fit", "sqrt_negative", "gsl_handler", "bed_truncated", "last_line", "na_cr", "lmm_multiple_20000"];
+pub const CORRECTIONS: &[&str] = &["failed_fit", "sqrt_negative", "gsl_handler", "bed_truncated", "last_line", "na_cr", "lmm_multiple_20000", "output_truncated"];
 
 static EXACT_ARG: AtomicBool = AtomicBool::new(false);
 
@@ -83,7 +84,7 @@ pub fn assoc_digits() -> usize {
 }
 
 /// What the corrections did in the run at hand: how often each acted (for `bed_truncated`
-/// nothing, it stops the run; for `lmm_multiple_20000` the number of SNPs).
+/// and `output_truncated` nothing, they stop the run; for `lmm_multiple_20000` the number of SNPs).
 pub type Notes = Vec<(&'static str, u64)>;
 
 static NOTES: Mutex<Notes> = Mutex::new(Vec::new());
@@ -149,7 +150,7 @@ pub fn notes_to_stderr() {
 }
 
 /// Where a run stops: the line of the correction that is the reason (`gsl_handler`), if it is
-/// one. `bed_truncated` writes its own message.
+/// one. `bed_truncated` and `output_truncated` write their own messages.
 pub fn stop_notes_to_stderr() {
     for (name, text) in note_lines() { if name == "gsl_handler" { crate::out::eline(&format!("gemma_fast: {name}: {text}")); } }
 }

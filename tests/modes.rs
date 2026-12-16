@@ -20,7 +20,8 @@
 //! switches (`-exact`, `GEMMA_FAST_OFF`, `gemma_fast changes`) and the vector kernels.
 //!
 //! The corrections of the default mode (`failed_fit`, `sqrt_negative`, `gsl_handler`,
-//! `bed_truncated`, `last_line`, `na_cr`, `lmm_multiple_20000`) change more than last digits
+//! `bed_truncated`, `last_line`, `na_cr`, `lmm_multiple_20000`, `output_truncated`) change more
+//! than last digits
 //! where they act. A case of the key in which one acts is named in [`CORRECTED`] with the
 //! correction and with what may differ for it; every other case must be free of them. Each
 //! correction has a test of its own below, on input made in the test: the error in the exact
@@ -41,7 +42,7 @@ mod cohort;
 
 /// The changes of the default mode that are speed-ups, and those that are corrections.
 const SPEEDUPS: &str = "lmm_sums,lmm_logdet";
-const CORRECTIONS: [&str; 7] = ["failed_fit", "sqrt_negative", "gsl_handler", "bed_truncated", "last_line", "na_cr", "lmm_multiple_20000"];
+const CORRECTIONS: [&str; 8] = ["failed_fit", "sqrt_negative", "gsl_handler", "bed_truncated", "last_line", "na_cr", "lmm_multiple_20000", "output_truncated"];
 
 /// The cases of the key in which a correction acts: the case, the correction, and the starts
 /// of the lines of the log and of standard output that differ for it (beside the lines that
@@ -673,6 +674,108 @@ fn bed_truncated_a_bed_file_of_the_wrong_size_stops_the_run() {
     let _ = std::fs::remove_dir_all(&w);
 }
 
+/// [`ran`] with a limit of 16 blocks of 512 bytes on every file the program writes, and the
+/// signal for it ignored: a write beyond the limit fails, as it does on a full disk, after
+/// the part that fits was written.
+#[cfg(unix)]
+fn ran_limited(w: &Path, env: &[(&str, &str)], args: &str, o: &str) -> Ran {
+    let out = Command::new("sh").current_dir(w).args(["-c", "trap '' XFSZ; ulimit -f 16; exec \"$@\"", "sh"]).arg(bin())
+        .env_remove("GEMMA_FAST_PLAIN").env_remove("GEMMA_FAST_TEST_BAIL").env_remove("GEMMA_FAST_OFF").env_remove("GEMMA_FAST_EXACT").env_remove("GEMMA_FAST_TEST_DIGITS")
+        .env_remove("GEMMA_FAST_THREADS").env_remove("GEMMA_FAST_TEST_BRENT_STEPS").env_remove("GEMMA_FAST_TEST_PIECE").env_remove("GEMMA_FAST_TEST_ROUTES")
+        .envs(env.iter().copied()).args(args.split_whitespace()).args(["-o", o]).output().unwrap();
+    Ran { status: out.status.code().unwrap_or(-1), stdout: String::from_utf8_lossy(&out.stdout).into_owned(), stderr: String::from_utf8_lossy(&out.stderr).into_owned(), name: o.to_string(), dir: w.to_path_buf() }
+}
+
+/// `output_truncated`. An output file that cannot be written whole: GEMMA tests the stream
+/// only when it opens the file, so the file is cut where the first write failed, nothing says
+/// so and the status is 0 (seen in the pinned binary with the output directory on a full
+/// file system, with this limit on the size of a file, and with the file a link to
+/// `/dev/full`; the exact mode left the same bytes in each). The default mode stops with
+/// status 2 and leaves no part of the file.
+#[cfg(unix)]
+#[test]
+fn output_truncated_a_file_that_cannot_be_written_whole_stops_the_run() {
+    let w = scratch("output_truncated");
+    assert_eq!(ran(&w, EXACT, "-bfile data/small -gk 1", "k").status, 0);
+    let analyses = [
+        ("gk", "-bfile data/small -gk 1", "cXX.txt"),
+        ("eigen", "-bfile data/small -k output/k.cXX.txt -eigen", "eigenU.txt"),
+        ("lmm", "-bfile data/small -k output/k.cXX.txt -lmm 4", "assoc.txt"),
+        ("lmmb", "-g data/small.geno.txt -p data/small.pheno.txt -k output/k.cXX.txt -lmm 4", "assoc.txt"),
+        ("lm", "-bfile data/small -lm 4", "assoc.txt"),
+        ("mv", "-bfile data/small -k output/k.cXX.txt -lmm 4 -n 1 2", "assoc.txt"),
+    ];
+    for (tag, args, ext) in analyses {
+        let whole = ran(&w, EXACT, args, &format!("whole_{tag}"));
+        assert_eq!(whole.status, 0, "{tag}: {}", whole.stderr);
+        let all = whole.file(ext);
+        // the exact mode, as GEMMA: the part that fits, no word, status 0, and the log after it
+        let ex = ran_limited(&w, EXACT, args, &format!("ex_{tag}"));
+        let part = ex.file(ext);
+        assert_eq!(ex.status, 0, "{tag}: {}", ex.stderr);
+        assert!(!part.is_empty() && part.len() < all.len() && all.starts_with(&part), "{tag}: {} of {} bytes", part.len(), all.len());
+        assert!(!ex.stdout.contains("error writing") && !ex.stderr.contains("gemma_fast:"), "{tag}: {}{}", ex.stdout, ex.stderr);
+        assert_eq!(ex.stdout, whole.stdout, "{tag}");
+        assert!(ex.has("log.txt"), "{tag}");
+        // the default mode: the stop, and no part of the file
+        let de = ran_limited(&w, DEFAULT, args, &format!("de_{tag}"));
+        assert_eq!(de.status, 2, "{tag}: {}", de.stderr);
+        let line = de.stderr.lines().last().unwrap();
+        assert!(line.starts_with(&format!("gemma_fast: output_truncated: ./output//de_{tag}.{ext} could not be written whole (")), "{tag}: {line}");
+        assert!(!de.has(ext) && !de.has("log.txt"), "{tag}: a file is left");
+        // switched off alone: the exact mode's file and end
+        let no = ran_limited(&w, &[("GEMMA_FAST_OFF", off("output_truncated").as_str())], args, &format!("off_{tag}"));
+        assert_eq!(no.status, 0, "{tag}");
+        assert_eq!(no.file(ext), part, "{tag}");
+        // without the limit: the whole file, no stop, no line
+        let ok = ran(&w, ONLY, args, &format!("ok_{tag}"));
+        assert_eq!(ok.status, 0, "{tag}: {}", ok.stderr);
+        assert_eq!(ok.file(ext), all, "{tag}");
+        assert!(!ok.stderr.contains("output_truncated"), "{tag}");
+    }
+    // a batch: in the exact mode the part of each table, in the default mode every job an error
+    let b = "batch -bfile data/small -k output/k.cXX.txt -lmm 4 --traits 1,2";
+    let ex = ran_limited(&w, EXACT, b, "bx");
+    assert_eq!(ex.status, 0, "{}", ex.stderr);
+    for c in [1, 2] {
+        let whole = ran(&w, EXACT, &format!("-bfile data/small -k output/k.cXX.txt -lmm 4 -n {c}"), &format!("bw_{c}")).file("assoc.txt");
+        let part = read(&w, &format!("bx_{c}.assoc.txt"));
+        assert!(!part.is_empty() && part.len() < whole.len() && whole.starts_with(&part), "job {c}");
+    }
+    let de = ran_limited(&w, DEFAULT, b, "bd");
+    assert_eq!(de.status, 1, "{}", de.stderr);
+    let table = String::from_utf8(de.file("jobs.tsv")).unwrap();
+    assert_eq!(table.lines().filter(|l| l.contains("\terror\t2\t") && l.contains("gemma_fast: output_truncated: ") && l.contains(".assoc.txt could not be written whole")).count(), 2, "{table}");
+    for c in [1, 2] { for e in ["assoc.txt", "assoc.txt.part", "log.txt"] { assert!(!w.join(format!("output/bd_{c}.{e}")).exists(), "bd_{c}.{e} is left"); } }
+    // a file that takes no byte (a full disk from the first write on), and the log alone
+    #[cfg(target_os = "linux")]
+    {
+        for (o, f) in [("fx", "cXX.txt"), ("fd", "cXX.txt"), ("lx", "log.txt"), ("ld", "log.txt")] { std::os::unix::fs::symlink("/dev/full", w.join(format!("output/{o}.{f}"))).unwrap(); }
+        let ex = ran(&w, EXACT, "-bfile data/small -gk 1", "fx");
+        assert!(ex.status == 0 && !ex.stdout.contains("error writing"), "{}", ex.stdout);
+        let de = ran(&w, DEFAULT, "-bfile data/small -gk 1", "fd");
+        assert_eq!(de.status, 2);
+        assert!(de.stderr.lines().last().unwrap().starts_with("gemma_fast: output_truncated: ./output//fd.cXX.txt could not be written whole ("), "{}", de.stderr);
+        // what is not a regular file is not removed
+        assert!(std::fs::symlink_metadata(w.join("output/fd.cXX.txt")).is_ok());
+        let whole = ran(&w, EXACT, "-bfile data/small -gk 1", "k").file("cXX.txt");
+        let ex = ran(&w, EXACT, "-bfile data/small -gk 1", "lx");
+        assert!(ex.status == 0 && !ex.stdout.contains("error writing") && ex.file("cXX.txt") == whole, "{}", ex.stdout);
+        let de = ran(&w, DEFAULT, "-bfile data/small -gk 1", "ld");
+        assert_eq!(de.status, 2);
+        assert!(de.stderr.lines().last().unwrap().starts_with("gemma_fast: output_truncated: ./output//ld.log.txt could not be written whole ("), "{}", de.stderr);
+        assert_eq!(de.file("cXX.txt"), whole, "the matrix was whole before the log failed");
+    }
+    // a file that cannot be opened is GEMMA's own line and status 0, in both modes
+    std::fs::create_dir_all(w.join("output/dir.cXX.txt")).unwrap();
+    for env in [EXACT, DEFAULT] {
+        let r = ran(&w, env, "-bfile data/small -gk 1", "dir");
+        assert_eq!(r.status, 0);
+        assert!(r.stdout.contains("error writing file: ./output//dir.cXX.txt") && !r.stderr.contains("output_truncated"), "{}", r.stdout);
+    }
+    let _ = std::fs::remove_dir_all(&w);
+}
+
 /// The analyses that read a BIMBAM genotype file, and the file each writes.
 const BIMBAM: [(&str, &str, &str); 4] = [
     ("gk", "-gk 1", "cXX.txt"),
@@ -862,7 +965,7 @@ fn lmm_multiple_20000_the_empty_last_block_is_skipped() {
 
 /// Every correction off: the default mode's speed-ups alone, which must leave every discrete
 /// outcome of the exact mode in place.
-const SPEEDUPS_ONLY: &[(&str, &str)] = &[("GEMMA_FAST_OFF", "failed_fit,sqrt_negative,gsl_handler,bed_truncated,last_line,na_cr,lmm_multiple_20000"), ("GEMMA_FAST_TEST_DIGITS", "17"), ("GEMMA_FAST_THREADS", "1")];
+const SPEEDUPS_ONLY: &[(&str, &str)] = &[("GEMMA_FAST_OFF", "failed_fit,sqrt_negative,gsl_handler,bed_truncated,last_line,na_cr,lmm_multiple_20000,output_truncated"), ("GEMMA_FAST_TEST_DIGITS", "17"), ("GEMMA_FAST_THREADS", "1")];
 const EXACT17: &[(&str, &str)] = &[("GEMMA_FAST_EXACT", "1"), ("GEMMA_FAST_TEST_DIGITS", "17"), ("GEMMA_FAST_THREADS", "1")];
 
 /// What the runs of one cohort gave: [both 0, both 130, the exact mode alone 130, the default

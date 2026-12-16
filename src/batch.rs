@@ -298,27 +298,45 @@ fn lmm_of(par: &Param) -> Lmm {
     }
 }
 
-/// The table of results of a job, written as its results come.
-struct Assoc { part: String, file: String, w: Option<std::io::BufWriter<std::fs::File>> }
+/// The table of results of a job, written as its results come, under another name until the
+/// job has ended.
+struct Assoc { part: String, file: String, w: Option<std::io::BufWriter<std::fs::File>>, opened: bool, err: Option<std::io::Error> }
 
 impl Assoc {
     fn open(par: &Param) -> Assoc {
         let file = format!("{}/{}.assoc.txt", par.path_out, par.file_out);
         let part = format!("{file}.part");
         let w = std::fs::File::create(&part).ok().map(std::io::BufWriter::new);
-        let mut a = Assoc { part, file, w };
+        let mut a = Assoc { part, file, opened: w.is_some(), w, err: None };
         let mut s = String::from(lmm::ASSOC_SNP_HEADER);
         lmm::assoc_common_header(par.a_mode as i32, &mut s);
         a.write(s.as_bytes());
         a
     }
+    /// A write that fails is the last, as with the stream of the job's own run.
     fn write(&mut self, b: &[u8]) {
-        if let Some(w) = self.w.as_mut() { if w.write_all(b).is_err() { self.w = None; } }
+        let Some(w) = self.w.as_mut() else { return };
+        if let Err(e) = w.write_all(b) {
+            if let Some(w) = self.w.take() { let _ = w.into_parts(); }
+            self.err = Some(e);
+        }
     }
-    /// The run's `WriteFiles`: the file in place, or its message where it cannot be written.
+    /// The run's `WriteFiles`: the file in place. Where it could not be opened, GEMMA's line
+    /// for that. Where a write failed: the part that was written in place and no word, as
+    /// the run of the job leaves it in the exact mode; in the default mode the end of the
+    /// job (`output_truncated`).
     fn finish(mut self) {
-        let ok = match self.w.take() { Some(mut w) => w.flush().is_ok(), None => false };
-        if !(ok && std::fs::rename(&self.part, &self.file).is_ok()) {
+        if !self.opened {
+            out::line(&format!("error writing file: {}", self.file));
+            return;
+        }
+        if let Some(mut w) = self.w.take() {
+            if let Err(e) = w.flush() { let _ = w.into_parts(); self.err = Some(e); }
+        }
+        if let Some(e) = self.err.take() {
+            if crate::changes::on("output_truncated") { crate::outfile::stop(&self.file, &e, &self.part); }
+        }
+        if std::fs::rename(&self.part, &self.file).is_err() {
             let _ = std::fs::remove_file(&self.part);
             out::line(&format!("error writing file: {}", self.file));
         }

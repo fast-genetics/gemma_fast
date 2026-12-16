@@ -23,7 +23,6 @@ use crate::types::{Mat, SnpInfo};
 use fast_gsl::v26::{blas, cdf, linalg, roots, Status};
 use fast_libm::Glibc;
 use fast_openblas::v039;
-use std::io::Write;
 
 /// Set once the tests of the SNPs begin: `MphNR` then runs for a SNP, not for the null model.
 static IN_SNP_TESTS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -2493,14 +2492,10 @@ impl Mvlmm {
     /// `MVLMM::WriteFiles`: `path_out/file_out.assoc.txt`.
     pub fn write_files(&self) {
         let file_str = format!("{}/{}.assoc.txt", self.path_out, self.file_out);
-        let outfile = match std::fs::File::create(&file_str) {
-            Ok(f) => f,
-            Err(_) => {
-                out::line(&format!("error writing file: {file_str}"));
-                return;
-            }
+        let Some(mut out) = crate::outfile::create(&file_str) else {
+            out::line(&format!("error writing file: {file_str}"));
+            return;
         };
-        let mut out = std::io::BufWriter::new(outfile);
         let n_ph = self.n_ph;
         let mut s = String::from("chr\trs\tps\tn_miss\tallele1\tallele0\taf\t");
         for i in 0..n_ph { s.push_str(&format!("beta_{}\t", i + 1)); }
@@ -2512,7 +2507,7 @@ impl Mvlmm {
             4 => s.push_str("p_wald\tp_lrt\tp_score\n"),
             _ => {}
         }
-        let _ = out.write_all(s.as_bytes());
+        out.write(s.as_bytes());
 
         let mut t = 0usize;
         for i in 0..self.snp_info.len() {
@@ -2532,10 +2527,10 @@ impl Mvlmm {
                 4 => { s.push_str(&format!("{}\t{}\t{}\n", sci(st.p_wald, crate::changes::assoc_digits()), sci(st.p_lrt, crate::changes::assoc_digits()), sci(st.p_score, crate::changes::assoc_digits()))); }
                 _ => {}
             }
-            let _ = out.write_all(s.as_bytes());
+            out.write(s.as_bytes());
             t += 1;
         }
-        let _ = out.flush();
+        out.close();
     }
 }
 

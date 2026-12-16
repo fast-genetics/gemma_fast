@@ -469,7 +469,7 @@ pub fn write_log(argv: &[String], par: &Param) {
         let _ = writeln!(s, "##      time on optimization = {} min ", g(par.time_opt));
     }
     let _ = writeln!(s, "##");
-    if std::fs::write(&file_str, s).is_err() {
+    if !crate::outfile::write(&file_str, s.as_bytes()) {
         out::line(&format!("error writing log file: {file_str}"));
         return;
     }

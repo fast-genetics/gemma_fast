@@ -487,9 +487,9 @@ impl Lm {
 
     /// `LM::WriteFiles`: [`Lm::assoc_txt`] written to `path_out + "/" + file_out +
     /// ".assoc.txt"`. (The original prints `error writing file:` and goes on when the file
-    /// cannot be opened.)
+    /// cannot be opened; a write that fails it does not notice, see [`crate::outfile`].)
     pub fn write_files(&self) -> Result<(), LmError> {
         let file_str = format!("{}/{}.assoc.txt", self.path_out, self.file_out);
-        std::fs::write(&file_str, self.assoc_txt()).map_err(|_| LmError::Io(format!("error writing file: {file_str}")))
+        if crate::outfile::write(&file_str, &self.assoc_txt()) { Ok(()) } else { Err(LmError::Io(format!("error writing file: {file_str}"))) }
     }
 }

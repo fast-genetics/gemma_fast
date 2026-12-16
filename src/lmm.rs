@@ -1201,13 +1201,9 @@ impl Lmm {
     /// `LMM::WriteFiles`: the file `path_out`/`file_out`.assoc.txt.
     pub fn write_files(&self) {
         let file_str = format!("{}/{}.assoc.txt", self.path_out, self.file_out);
-        let f = match std::fs::File::create(&file_str) {
-            Ok(f) => f,
-            Err(_) => { out::line(&format!("error writing file: {file_str}")); return; }
-        };
-        let mut outfile = std::io::BufWriter::new(f);
-        let _ = self.write_assoc(&mut outfile);
-        let _ = outfile.flush();
+        let Some(mut f) = crate::outfile::create(&file_str) else { out::line(&format!("error writing file: {file_str}")); return; };
+        let _ = self.write_assoc(&mut f);
+        f.close();
     }
 
     /// What `WriteFiles` writes, to any sink.

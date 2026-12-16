@@ -18,6 +18,7 @@ pub mod lmm_stream;
 pub mod mathfunc;
 pub mod mvlmm;
 pub mod out;
+pub mod outfile;
 pub mod par;
 pub mod param;
 pub mod selftest;

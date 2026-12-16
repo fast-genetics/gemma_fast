@@ -171,7 +171,7 @@ fn kinds(assoc: &[u8]) -> String {
 
 /// The corrections of the default mode, for `GEMMA_FAST_OFF`: without them the default mode
 /// is the speed-ups alone, which change no discrete outcome.
-const CORRECTIONS: &str = "failed_fit,sqrt_negative,gsl_handler,bed_truncated,last_line,na_cr,lmm_multiple_20000";
+const CORRECTIONS: &str = "failed_fit,sqrt_negative,gsl_handler,bed_truncated,last_line,na_cr,lmm_multiple_20000,output_truncated";
 
 /// The tests of one trait in the default mode with the corrections off (`got`, the speed-ups
 /// alone) against the exact mode (`exact`): the same exit status, standard output and standard
