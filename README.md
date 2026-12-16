@@ -429,7 +429,7 @@ times GEMMA's CPU time on the public data.
   (public data); they finish sooner than GEMMA only with threads.
 - `-gk` and `-lm` on a whole genome need more memory than GEMMA (2.0 against 1.5 GB, 3.5
   against 3.1 GB for 6.7 million SNPs and 449 people).
-- Rests on fast_core 0.26.0 (`Cargo.toml` has the pin).
+- Rests on fast_core 0.27.0 (`Cargo.toml` has the pin).
 - GEMMA uses several threads in its matrix products; gemma_fast gives the bytes of GEMMA on
   one thread, whatever its own number of threads, which GEMMA on several threads does not
   always give.

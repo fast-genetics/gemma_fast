@@ -1,6 +1,6 @@
 [package]
 name = "gemma_fast"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/fast-genetics/gemma_fast"
@@ -19,9 +19,9 @@ path = "src/main.rs"
 # log1p and hypot, each with its answer key. Pinned by tag (dsyev and the faster kernels are
 # in fast_core from 0.26.0 on).
 [dependencies]
-fast_openblas = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.26.0" }
-fast_gsl = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.26.0" }
-fast_libm = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.26.0" }
+fast_openblas = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.27.0" }
+fast_gsl = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.27.0" }
+fast_libm = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.27.0" }
 
 # igzstream of the original: gzip-compressed input files (the pure Rust backend).
 flate2 = "1"

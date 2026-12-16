@@ -26,7 +26,7 @@ the documents; after the repairs all 551 pass in both modes. Known and open: the
 is one run of each command (its charts are made from those); no test was run on another
 platform than Linux x86-64 (the code is compile-checked for the other three); and the exact
 mode can differ from GEMMA in the sign of NaN in runs whose results are all NaN ("The two modes"). The matrix
-kernels are those of fast_core 0.26.0 (see `Cargo.toml` for the pin). The
+kernels are those fast_core has from 0.26.0 on (the pin, in `Cargo.toml`, is 0.27.0). The
 proposal and the measurements of GEMMA's cost are in [fast-genetics/skills, issue 55](https://github.com/fast-genetics/skills/issues/55).
 
 # Part 1: using the tool

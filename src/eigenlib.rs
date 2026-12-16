@@ -7,7 +7,7 @@ use crate::mathfunc::{has_negative_values_but_one, EIGEN_MINVALUE};
 use crate::out;
 use crate::types::Mat;
 use fast_gsl::v26::{linalg, Status};
-use fast_openblas::v039::syevr::{dsyevr_lower, dsyevr_lwork};
+use fast_openblas::v039::syevr::{dsyevr_lower_v2, dsyevr_lwork};
 
 /// `LUDecomp(LU, p, signum)`: `gsl_linalg_LU_decomp`, which reports nothing for a singular
 /// matrix. The value is the sign of the permutation.
@@ -49,7 +49,12 @@ pub fn lapack_eigen_symmv(a: &mut Mat, eval: &mut [f64], evec: &mut Mat, flag_la
         for i in 0..n { for j in 0..n { evec.data[i * n + j] = a.data[j * n + i]; } }
     } else {
         let mut isuppz = vec![0i32; 2 * n];
-        let info = dsyevr_lower(n, &mut a.data, n, 1.0e-7, eval, &mut evec.data, n, &mut isuppz, dsyevr_lwork(n));
+        // On a matrix that holds a NaN or an infinity LAPACK's bisection can run for ever,
+        // and GEMMA with it: there is no result to give, so the run is refused.
+        let info = match dsyevr_lower_v2(n, &mut a.data, n, 1.0e-7, eval, &mut evec.data, n, &mut isuppz, dsyevr_lwork(n)) {
+            Ok(r) => r.info,
+            Err(_) => crate::debug::not_ported("an eigendecomposition on which GEMMA never ends (the matrix holds a NaN or an infinity)"),
+        };
         if info != 0 {
             crate::par::check();
             crate::out::eput(&format!("ERROR: value of INFO is {info}"));
