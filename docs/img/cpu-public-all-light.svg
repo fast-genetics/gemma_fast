@@ -1,0 +1,704 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="760pt" height="1402pt" viewBox="0 0 760 1402" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>CPU time on public data, every group of cases</title>
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:title>CPU time on public data, every group of cases</dc:title>
+    <dc:format>image/svg+xml</dc:format>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 1402 
+L 760 1402 
+L 760 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 3 84 
+L 366.089738 84 
+Q 369.089738 84 369.089738 87 
+L 369.089738 99 
+Q 369.089738 102 366.089738 102 
+L 3 102 
+Q 0 102 0 99 
+L 0 87 
+Q 0 84 3 84 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #898781"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 3 108 
+L 146.423128 108 
+Q 149.423128 108 149.423128 111 
+L 149.423128 123 
+Q 149.423128 126 146.423128 126 
+L 3 126 
+Q 0 126 0 123 
+L 0 111 
+Q 0 108 3 108 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #7fb2ee"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 3 132 
+L 82.832041 132 
+Q 85.832041 132 85.832041 135 
+L 85.832041 147 
+Q 85.832041 150 82.832041 150 
+L 3 150 
+Q 0 150 0 147 
+L 0 135 
+Q 0 132 3 132 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 3 188 
+L 366.089738 188 
+Q 369.089738 188 369.089738 191 
+L 369.089738 203 
+Q 369.089738 206 366.089738 206 
+L 3 206 
+Q 0 206 0 203 
+L 0 191 
+Q 0 188 3 188 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #898781"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 3 212 
+L 140.31095 212 
+Q 143.31095 212 143.31095 215 
+L 143.31095 227 
+Q 143.31095 230 140.31095 230 
+L 3 230 
+Q 0 230 0 227 
+L 0 215 
+Q 0 212 3 212 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #7fb2ee"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 3 236 
+L 69.587486 236 
+Q 72.587486 236 72.587486 239 
+L 72.587486 251 
+Q 72.587486 254 69.587486 254 
+L 3 254 
+Q 0 254 0 251 
+L 0 239 
+Q 0 236 3 236 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 3 292 
+L 366.089738 292 
+Q 369.089738 292 369.089738 295 
+L 369.089738 307 
+Q 369.089738 310 366.089738 310 
+L 3 310 
+Q 0 310 0 307 
+L 0 295 
+Q 0 292 3 292 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #898781"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 3 316 
+L 106.604062 316 
+Q 109.604062 316 109.604062 319 
+L 109.604062 331 
+Q 109.604062 334 106.604062 334 
+L 3 334 
+Q 0 334 0 331 
+L 0 319 
+Q 0 316 3 316 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #7fb2ee"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 3 340 
+L 35.627155 340 
+Q 38.627155 340 38.627155 343 
+L 38.627155 355 
+Q 38.627155 358 35.627155 358 
+L 3 358 
+Q 0 358 0 355 
+L 0 343 
+Q 0 340 3 340 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 3 396 
+L 366.089738 396 
+Q 369.089738 396 369.089738 399 
+L 369.089738 411 
+Q 369.089738 414 366.089738 414 
+L 3 414 
+Q 0 414 0 411 
+L 0 399 
+Q 0 396 3 396 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #898781"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 3 420 
+L 393.373963 420 
+Q 396.373963 420 396.373963 423 
+L 396.373963 435 
+Q 396.373963 438 393.373963 438 
+L 3 438 
+Q 0 438 0 435 
+L 0 423 
+Q 0 420 3 420 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #7fb2ee"/>
+   </g>
+   <g id="patch_13">
+    <path d="M 3 444 
+L 398.264068 444 
+Q 401.264068 444 401.264068 447 
+L 401.264068 459 
+Q 401.264068 462 398.264068 462 
+L 3 462 
+Q 0 462 0 459 
+L 0 447 
+Q 0 444 3 444 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_14">
+    <path d="M 3 500 
+L 366.089738 500 
+Q 369.089738 500 369.089738 503 
+L 369.089738 515 
+Q 369.089738 518 366.089738 518 
+L 3 518 
+Q 0 518 0 515 
+L 0 503 
+Q 0 500 3 500 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #898781"/>
+   </g>
+   <g id="patch_15">
+    <path d="M 3 524 
+L 288.423519 524 
+Q 291.423519 524 291.423519 527 
+L 291.423519 539 
+Q 291.423519 542 288.423519 542 
+L 3 542 
+Q 0 542 0 539 
+L 0 527 
+Q 0 524 3 524 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #7fb2ee"/>
+   </g>
+   <g id="patch_16">
+    <path d="M 3 548 
+L 279.073139 548 
+Q 282.073139 548 282.073139 551 
+L 282.073139 563 
+Q 282.073139 566 279.073139 566 
+L 3 566 
+Q 0 566 0 563 
+L 0 551 
+Q 0 548 3 548 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_17">
+    <path d="M 3 604 
+L 366.089738 604 
+Q 369.089738 604 369.089738 607 
+L 369.089738 619 
+Q 369.089738 622 366.089738 622 
+L 3 622 
+Q 0 622 0 619 
+L 0 607 
+Q 0 604 3 604 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #898781"/>
+   </g>
+   <g id="patch_18">
+    <path d="M 3 628 
+L 186.43218 628 
+Q 189.43218 628 189.43218 631 
+L 189.43218 643 
+Q 189.43218 646 186.43218 646 
+L 3 646 
+Q 0 646 0 643 
+L 0 631 
+Q 0 628 3 628 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #7fb2ee"/>
+   </g>
+   <g id="patch_19">
+    <path d="M 3 652 
+L 190.048791 652 
+Q 193.048791 652 193.048791 655 
+L 193.048791 667 
+Q 193.048791 670 190.048791 670 
+L 3 670 
+Q 0 670 0 667 
+L 0 655 
+Q 0 652 3 652 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_20">
+    <path d="M 3 708 
+L 366.089738 708 
+Q 369.089738 708 369.089738 711 
+L 369.089738 723 
+Q 369.089738 726 366.089738 726 
+L 3 726 
+Q 0 726 0 723 
+L 0 711 
+Q 0 708 3 708 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #898781"/>
+   </g>
+   <g id="patch_21">
+    <path d="M 3 732 
+L 261.912002 732 
+Q 264.912002 732 264.912002 735 
+L 264.912002 747 
+Q 264.912002 750 261.912002 750 
+L 3 750 
+Q 0 750 0 747 
+L 0 735 
+Q 0 732 3 732 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #7fb2ee"/>
+   </g>
+   <g id="patch_22">
+    <path d="M 3 756 
+L 259.035099 756 
+Q 262.035099 756 262.035099 759 
+L 262.035099 771 
+Q 262.035099 774 259.035099 774 
+L 3 774 
+Q 0 774 0 771 
+L 0 759 
+Q 0 756 3 756 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_23">
+    <path d="M 3 812 
+L 366.089738 812 
+Q 369.089738 812 369.089738 815 
+L 369.089738 827 
+Q 369.089738 830 366.089738 830 
+L 3 830 
+Q 0 830 0 827 
+L 0 815 
+Q 0 812 3 812 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #898781"/>
+   </g>
+   <g id="patch_24">
+    <path d="M 3 836 
+L 221.956276 836 
+Q 224.956276 836 224.956276 839 
+L 224.956276 851 
+Q 224.956276 854 221.956276 854 
+L 3 854 
+Q 0 854 0 851 
+L 0 839 
+Q 0 836 3 836 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #7fb2ee"/>
+   </g>
+   <g id="patch_25">
+    <path d="M 3 860 
+L 135.279395 860 
+Q 138.279395 860 138.279395 863 
+L 138.279395 875 
+Q 138.279395 878 135.279395 878 
+L 3 878 
+Q 0 878 0 875 
+L 0 863 
+Q 0 860 3 860 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_26">
+    <path d="M 3 916 
+L 366.089738 916 
+Q 369.089738 916 369.089738 919 
+L 369.089738 931 
+Q 369.089738 934 366.089738 934 
+L 3 934 
+Q 0 934 0 931 
+L 0 919 
+Q 0 916 3 916 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #898781"/>
+   </g>
+   <g id="patch_27">
+    <path d="M 3 940 
+L 178.256351 940 
+Q 181.256351 940 181.256351 943 
+L 181.256351 955 
+Q 181.256351 958 178.256351 958 
+L 3 958 
+Q 0 958 0 955 
+L 0 943 
+Q 0 940 3 940 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #7fb2ee"/>
+   </g>
+   <g id="patch_28">
+    <path d="M 3 964 
+L 104.492369 964 
+Q 107.492369 964 107.492369 967 
+L 107.492369 979 
+Q 107.492369 982 104.492369 982 
+L 3 982 
+Q 0 982 0 979 
+L 0 967 
+Q 0 964 3 964 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_29">
+    <path d="M 3 1020 
+L 366.089738 1020 
+Q 369.089738 1020 369.089738 1023 
+L 369.089738 1035 
+Q 369.089738 1038 366.089738 1038 
+L 3 1038 
+Q 0 1038 0 1035 
+L 0 1023 
+Q 0 1020 3 1020 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #898781"/>
+   </g>
+   <g id="patch_30">
+    <path d="M 3 1044 
+L 453.818 1044 
+Q 456.818 1044 456.818 1047 
+L 456.818 1059 
+Q 456.818 1062 453.818 1062 
+L 3 1062 
+Q 0 1062 0 1059 
+L 0 1047 
+Q 0 1044 3 1044 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #7fb2ee"/>
+   </g>
+   <g id="patch_31">
+    <path d="M 3 1068 
+L 444.558176 1068 
+Q 447.558176 1068 447.558176 1071 
+L 447.558176 1083 
+Q 447.558176 1086 444.558176 1086 
+L 3 1086 
+Q 0 1086 0 1083 
+L 0 1071 
+Q 0 1068 3 1068 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_32">
+    <path d="M 3 1124 
+L 366.089738 1124 
+Q 369.089738 1124 369.089738 1127 
+L 369.089738 1139 
+Q 369.089738 1142 366.089738 1142 
+L 3 1142 
+Q 0 1142 0 1139 
+L 0 1127 
+Q 0 1124 3 1124 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #898781"/>
+   </g>
+   <g id="patch_33">
+    <path d="M 3 1148 
+L 216.109509 1148 
+Q 219.109509 1148 219.109509 1151 
+L 219.109509 1163 
+Q 219.109509 1166 216.109509 1166 
+L 3 1166 
+Q 0 1166 0 1163 
+L 0 1151 
+Q 0 1148 3 1148 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #7fb2ee"/>
+   </g>
+   <g id="patch_34">
+    <path d="M 3 1172 
+L 228.746043 1172 
+Q 231.746043 1172 231.746043 1175 
+L 231.746043 1187 
+Q 231.746043 1190 228.746043 1190 
+L 3 1190 
+Q 0 1190 0 1187 
+L 0 1175 
+Q 0 1172 3 1172 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_35">
+    <path d="M 3 1228 
+L 366.089738 1228 
+Q 369.089738 1228 369.089738 1231 
+L 369.089738 1243 
+Q 369.089738 1246 366.089738 1246 
+L 3 1246 
+Q 0 1246 0 1243 
+L 0 1231 
+Q 0 1228 3 1228 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #898781"/>
+   </g>
+   <g id="patch_36">
+    <path d="M 3 1252 
+L 333.611343 1252 
+Q 336.611343 1252 336.611343 1255 
+L 336.611343 1267 
+Q 336.611343 1270 333.611343 1270 
+L 3 1270 
+Q 0 1270 0 1267 
+L 0 1255 
+Q 0 1252 3 1252 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #7fb2ee"/>
+   </g>
+   <g id="patch_37">
+    <path d="M 3 1276 
+L 330.419825 1276 
+Q 333.419825 1276 333.419825 1279 
+L 333.419825 1291 
+Q 333.419825 1294 330.419825 1294 
+L 3 1294 
+Q 0 1294 0 1291 
+L 0 1279 
+Q 0 1276 3 1276 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_38">
+    <path d="M 3 1332 
+L 366.089738 1332 
+Q 369.089738 1332 369.089738 1335 
+L 369.089738 1347 
+Q 369.089738 1350 366.089738 1350 
+L 3 1350 
+Q 0 1350 0 1347 
+L 0 1335 
+Q 0 1332 3 1332 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #898781"/>
+   </g>
+   <g id="patch_39">
+    <path d="M 3 1356 
+L 230.228485 1356 
+Q 233.228485 1356 233.228485 1359 
+L 233.228485 1371 
+Q 233.228485 1374 230.228485 1374 
+L 3 1374 
+Q 0 1374 0 1371 
+L 0 1359 
+Q 0 1356 3 1356 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #7fb2ee"/>
+   </g>
+   <g id="patch_40">
+    <path d="M 3 1380 
+L 274.760785 1380 
+Q 277.760785 1380 277.760785 1383 
+L 277.760785 1395 
+Q 277.760785 1398 274.760785 1398 
+L 3 1398 
+Q 0 1398 0 1395 
+L 0 1383 
+Q 0 1380 3 1380 
+z
+" clip-path="url(#p6c9a407a58)" style="fill: #2a78d6"/>
+   </g>
+   <g id="text_1">
+    <text style="font-weight: 600; font-size: 17px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="0" y="22" transform="rotate(-0 0 22)">CPU time on public data, every group of cases</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 13px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #59636e" x="0" y="44" transform="rotate(-0 0 44)">CPU seconds summed over the cases, one thread, each command run once; bars as a share of GEMMA's</text>
+   </g>
+   <g id="text_3">
+    <text style="font-weight: 600; font-size: 14px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="0" y="76" transform="rotate(-0 0 76)">The whole public campaign (96 cases)</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="377.089738" y="97" transform="rotate(-0 377.089738 97)">GEMMA 8,239 s</text>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="157.423128" y="121" transform="rotate(-0 157.423128 121)">gemma_fast -exact 3,336 s (2.5 times less)</text>
+   </g>
+   <g id="text_6">
+    <text style="font-weight: 600; font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="93.832041" y="145" transform="rotate(-0 93.832041 145)">gemma_fast 1,916 s (4.3 times less)</text>
+   </g>
+   <g id="text_7">
+    <text style="font-weight: 600; font-size: 14px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="0" y="180" transform="rotate(-0 0 180)">449 people, -lmm with one trait (18 cases)</text>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="377.089738" y="201" transform="rotate(-0 377.089738 201)">GEMMA 2,497 s</text>
+   </g>
+   <g id="text_9">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="151.31095" y="225" transform="rotate(-0 151.31095 225)">gemma_fast -exact 969 s (2.6 times less)</text>
+   </g>
+   <g id="text_10">
+    <text style="font-weight: 600; font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="80.587486" y="249" transform="rotate(-0 80.587486 249)">gemma_fast 491 s (5.1 times less)</text>
+   </g>
+   <g id="text_11">
+    <text style="font-weight: 600; font-size: 14px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="0" y="284" transform="rotate(-0 0 284)">449 people, 40 and 20 traits in a batch (2 cases)</text>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="377.089738" y="305" transform="rotate(-0 377.089738 305)">GEMMA 4,509 s</text>
+   </g>
+   <g id="text_13">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="117.604062" y="329" transform="rotate(-0 117.604062 329)">gemma_fast -exact 1,339 s (3.4 times less)</text>
+   </g>
+   <g id="text_14">
+    <text style="font-weight: 600; font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="46.627155" y="353" transform="rotate(-0 46.627155 353)">gemma_fast 472 s (9.6 times less)</text>
+   </g>
+   <g id="text_15">
+    <text style="font-weight: 600; font-size: 14px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="0" y="388" transform="rotate(-0 0 388)">449 people, -lmm with several traits (5 cases)</text>
+   </g>
+   <g id="text_16">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="377.089738" y="409" transform="rotate(-0 377.089738 409)">GEMMA 375 s</text>
+   </g>
+   <g id="text_17">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="404.373963" y="433" transform="rotate(-0 404.373963 433)">gemma_fast -exact 403 s (1.07 times more)</text>
+   </g>
+   <g id="text_18">
+    <text style="font-weight: 600; font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="409.264068" y="457" transform="rotate(-0 409.264068 457)">gemma_fast 408 s (1.09 times more)</text>
+   </g>
+   <g id="text_19">
+    <text style="font-weight: 600; font-size: 14px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="0" y="492" transform="rotate(-0 0 492)">449 people, -gk (8 cases)</text>
+   </g>
+   <g id="text_20">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="377.089738" y="513" transform="rotate(-0 377.089738 513)">GEMMA 184 s</text>
+   </g>
+   <g id="text_21">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="299.423519" y="537" transform="rotate(-0 299.423519 537)">gemma_fast -exact 146 s (1.3 times less)</text>
+   </g>
+   <g id="text_22">
+    <text style="font-weight: 600; font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="290.073139" y="561" transform="rotate(-0 290.073139 561)">gemma_fast 141 s (1.3 times less)</text>
+   </g>
+   <g id="text_23">
+    <text style="font-weight: 600; font-size: 14px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="0" y="596" transform="rotate(-0 0 596)">449 people, -eigen (2 cases)</text>
+   </g>
+   <g id="text_24">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="377.089738" y="617" transform="rotate(-0 377.089738 617)">GEMMA 37.8 s</text>
+   </g>
+   <g id="text_25">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="197.43218" y="641" transform="rotate(-0 197.43218 641)">gemma_fast -exact 19.4 s (1.9 times less)</text>
+   </g>
+   <g id="text_26">
+    <text style="font-weight: 600; font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="201.048791" y="665" transform="rotate(-0 201.048791 665)">gemma_fast 19.8 s (1.9 times less)</text>
+   </g>
+   <g id="text_27">
+    <text style="font-weight: 600; font-size: 14px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="0" y="700" transform="rotate(-0 0 700)">449 people, -lm (8 cases)</text>
+   </g>
+   <g id="text_28">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="377.089738" y="721" transform="rotate(-0 377.089738 721)">GEMMA 109 s</text>
+   </g>
+   <g id="text_29">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="272.912002" y="745" transform="rotate(-0 272.912002 745)">gemma_fast -exact 78.3 s (1.4 times less)</text>
+   </g>
+   <g id="text_30">
+    <text style="font-weight: 600; font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="270.035099" y="769" transform="rotate(-0 270.035099 769)">gemma_fast 77.4 s (1.4 times less)</text>
+   </g>
+   <g id="text_31">
+    <text style="font-weight: 600; font-size: 14px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="0" y="804" transform="rotate(-0 0 804)">1,940 mice, -lmm with one trait (23 cases)</text>
+   </g>
+   <g id="text_32">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="377.089738" y="825" transform="rotate(-0 377.089738 825)">GEMMA 221 s</text>
+   </g>
+   <g id="text_33">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="232.956276" y="849" transform="rotate(-0 232.956276 849)">gemma_fast -exact 135 s (1.6 times less)</text>
+   </g>
+   <g id="text_34">
+    <text style="font-weight: 600; font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="146.279395" y="873" transform="rotate(-0 146.279395 873)">gemma_fast 82.9 s (2.7 times less)</text>
+   </g>
+   <g id="text_35">
+    <text style="font-weight: 600; font-size: 14px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="0" y="908" transform="rotate(-0 0 908)">1,940 mice, 6 traits in a batch (2 cases)</text>
+   </g>
+   <g id="text_36">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="377.089738" y="929" transform="rotate(-0 377.089738 929)">GEMMA 109 s</text>
+   </g>
+   <g id="text_37">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="189.256351" y="953" transform="rotate(-0 189.256351 953)">gemma_fast -exact 53.7 s (2.0 times less)</text>
+   </g>
+   <g id="text_38">
+    <text style="font-weight: 600; font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="115.492369" y="977" transform="rotate(-0 115.492369 977)">gemma_fast 31.9 s (3.4 times less)</text>
+   </g>
+   <g id="text_39">
+    <text style="font-weight: 600; font-size: 14px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="0" y="1012" transform="rotate(-0 0 1012)">1,940 mice, -lmm with several traits (7 cases)</text>
+   </g>
+   <g id="text_40">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="377.089738" y="1033" transform="rotate(-0 377.089738 1033)">GEMMA 108 s</text>
+   </g>
+   <g id="text_41">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="464.818" y="1057" transform="rotate(-0 464.818 1057)">gemma_fast -exact 133 s (1.24 times more)</text>
+   </g>
+   <g id="text_42">
+    <text style="font-weight: 600; font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="455.558176" y="1081" transform="rotate(-0 455.558176 1081)">gemma_fast 130 s (1.21 times more)</text>
+   </g>
+   <g id="text_43">
+    <text style="font-weight: 600; font-size: 14px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="0" y="1116" transform="rotate(-0 0 1116)">1,940 mice, -gk (11 cases)</text>
+   </g>
+   <g id="text_44">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="377.089738" y="1137" transform="rotate(-0 377.089738 1137)">GEMMA 64.5 s</text>
+   </g>
+   <g id="text_45">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="227.109509" y="1161" transform="rotate(-0 227.109509 1161)">gemma_fast -exact 38.3 s (1.7 times less)</text>
+   </g>
+   <g id="text_46">
+    <text style="font-weight: 600; font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="239.746043" y="1185" transform="rotate(-0 239.746043 1185)">gemma_fast 40.5 s (1.6 times less)</text>
+   </g>
+   <g id="text_47">
+    <text style="font-weight: 600; font-size: 14px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="0" y="1220" transform="rotate(-0 0 1220)">1,940 mice, -eigen (3 cases)</text>
+   </g>
+   <g id="text_48">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="377.089738" y="1241" transform="rotate(-0 377.089738 1241)">GEMMA 19.7 s</text>
+   </g>
+   <g id="text_49">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="344.611343" y="1265" transform="rotate(-0 344.611343 1265)">gemma_fast -exact 17.9 s (1.1 times less)</text>
+   </g>
+   <g id="text_50">
+    <text style="font-weight: 600; font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="341.419825" y="1289" transform="rotate(-0 341.419825 1289)">gemma_fast 17.8 s (1.1 times less)</text>
+   </g>
+   <g id="text_51">
+    <text style="font-weight: 600; font-size: 14px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="0" y="1324" transform="rotate(-0 0 1324)">1,940 mice, -lm (7 cases)</text>
+   </g>
+   <g id="text_52">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="377.089738" y="1345" transform="rotate(-0 377.089738 1345)">GEMMA 4.89 s</text>
+   </g>
+   <g id="text_53">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="241.228485" y="1369" transform="rotate(-0 241.228485 1369)">gemma_fast -exact 3.09 s (1.6 times less)</text>
+   </g>
+   <g id="text_54">
+    <text style="font-weight: 600; font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #1f2328" x="285.760785" y="1393" transform="rotate(-0 285.760785 1393)">gemma_fast 3.68 s (1.3 times less)</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p6c9a407a58">
+   <rect x="0" y="0" width="760" height="1402"/>
+  </clipPath>
+ </defs>
+</svg>

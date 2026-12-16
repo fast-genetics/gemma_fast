@@ -1,0 +1,15 @@
+##
+## GEMMA Version    = 0.98.5 (2021-08-25)
+## GSL Version      = 2.6
+##
+## Command Line Input = gemma -g data/small.geno.txt -p data/small.pheno.txt -gk 2 -pace 150 -outdir output -o pace_gk2_small_bimbam 
+##
+##
+## Summary Statistics:
+## number of total individuals = 150
+## number of analyzed individuals = 141
+## number of covariates = 1
+## number of phenotypes = 1
+## number of total SNPs/var = 400
+## number of analyzed SNPs/var = 346
+##

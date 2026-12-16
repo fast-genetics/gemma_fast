@@ -1,0 +1,1689 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="760pt" height="1302pt" viewBox="0 0 760 1302" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>Simulated cohorts: time on the clock, gemma_fast on four threads</title>
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:title>Simulated cohorts: time on the clock, gemma_fast on four threads</dc:title>
+    <dc:format>image/svg+xml</dc:format>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 1302 
+L 760 1302 
+L 760 0 
+L 0 0 
+z
+" style="fill: #0d1117"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 2 58 
+L 10 58 
+Q 12 58 12 60 
+L 12 68 
+Q 12 70 10 70 
+L 2 70 
+Q 0 70 0 68 
+L 0 60 
+Q 0 58 2 58 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #898781"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 211.2 58 
+L 219.2 58 
+Q 221.2 58 221.2 60 
+L 221.2 68 
+Q 221.2 70 219.2 70 
+L 211.2 70 
+Q 209.2 70 209.2 68 
+L 209.2 60 
+Q 209.2 58 211.2 58 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #1f4f8f"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 2 78 
+L 10 78 
+Q 12 78 12 80 
+L 12 88 
+Q 12 90 10 90 
+L 2 90 
+Q 0 90 0 88 
+L 0 80 
+Q 0 78 2 78 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #3987e5"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 320.5 148.661099 
+L 324.5 148.661099 
+Q 326.5 148.661099 326.5 150.661099 
+L 326.5 154.661099 
+Q 326.5 156.661099 324.5 156.661099 
+L 320.5 156.661099 
+Q 318.5 156.661099 318.5 154.661099 
+L 318.5 150.661099 
+Q 318.5 148.661099 320.5 148.661099 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #898781"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 320.5 169.101465 
+L 324.5 169.101465 
+Q 326.5 169.101465 326.5 171.101465 
+L 326.5 175.101465 
+Q 326.5 177.101465 324.5 177.101465 
+L 320.5 177.101465 
+Q 318.5 177.101465 318.5 175.101465 
+L 318.5 171.101465 
+Q 318.5 169.101465 320.5 169.101465 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #1f4f8f"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 320.5 183.101465 
+L 324.5 183.101465 
+Q 326.5 183.101465 326.5 185.101465 
+L 326.5 189.101465 
+Q 326.5 191.101465 324.5 191.101465 
+L 320.5 191.101465 
+Q 318.5 191.101465 318.5 189.101465 
+L 318.5 185.101465 
+Q 318.5 183.101465 320.5 183.101465 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #3987e5"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 693.8 160.84917 
+L 697.8 160.84917 
+Q 699.8 160.84917 699.8 162.84917 
+L 699.8 166.84917 
+Q 699.8 168.84917 697.8 168.84917 
+L 693.8 168.84917 
+Q 691.8 168.84917 691.8 166.84917 
+L 691.8 162.84917 
+Q 691.8 160.84917 693.8 160.84917 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #898781"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 693.8 228.208825 
+L 697.8 228.208825 
+Q 699.8 228.208825 699.8 230.208825 
+L 699.8 234.208825 
+Q 699.8 236.208825 697.8 236.208825 
+L 693.8 236.208825 
+Q 691.8 236.208825 691.8 234.208825 
+L 691.8 230.208825 
+Q 691.8 228.208825 693.8 228.208825 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #1f4f8f"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 693.8 261.242518 
+L 697.8 261.242518 
+Q 699.8 261.242518 699.8 263.242518 
+L 699.8 267.242518 
+Q 699.8 269.242518 697.8 269.242518 
+L 693.8 269.242518 
+Q 691.8 269.242518 691.8 267.242518 
+L 691.8 263.242518 
+Q 691.8 261.242518 693.8 261.242518 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #3987e5"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 313.8 448.516654 
+L 317.8 448.516654 
+Q 319.8 448.516654 319.8 450.516654 
+L 319.8 454.516654 
+Q 319.8 456.516654 317.8 456.516654 
+L 313.8 456.516654 
+Q 311.8 456.516654 311.8 454.516654 
+L 311.8 450.516654 
+Q 311.8 448.516654 313.8 448.516654 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #898781"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 313.8 476.516654 
+L 317.8 476.516654 
+Q 319.8 476.516654 319.8 478.516654 
+L 319.8 482.516654 
+Q 319.8 484.516654 317.8 484.516654 
+L 313.8 484.516654 
+Q 311.8 484.516654 311.8 482.516654 
+L 311.8 478.516654 
+Q 311.8 476.516654 313.8 476.516654 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #1f4f8f"/>
+   </g>
+   <g id="patch_13">
+    <path d="M 313.8 462.516654 
+L 317.8 462.516654 
+Q 319.8 462.516654 319.8 464.516654 
+L 319.8 468.516654 
+Q 319.8 470.516654 317.8 470.516654 
+L 313.8 470.516654 
+Q 311.8 470.516654 311.8 468.516654 
+L 311.8 464.516654 
+Q 311.8 462.516654 313.8 462.516654 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #3987e5"/>
+   </g>
+   <g id="patch_14">
+    <path d="M 693.8 470.308557 
+L 697.8 470.308557 
+Q 699.8 470.308557 699.8 472.308557 
+L 699.8 476.308557 
+Q 699.8 478.308557 697.8 478.308557 
+L 693.8 478.308557 
+Q 691.8 478.308557 691.8 476.308557 
+L 691.8 472.308557 
+Q 691.8 470.308557 693.8 470.308557 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #898781"/>
+   </g>
+   <g id="patch_15">
+    <path d="M 693.8 536.905253 
+L 697.8 536.905253 
+Q 699.8 536.905253 699.8 538.905253 
+L 699.8 542.905253 
+Q 699.8 544.905253 697.8 544.905253 
+L 693.8 544.905253 
+Q 691.8 544.905253 691.8 542.905253 
+L 691.8 538.905253 
+Q 691.8 536.905253 693.8 536.905253 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #1f4f8f"/>
+   </g>
+   <g id="patch_16">
+    <path d="M 693.8 522.905253 
+L 697.8 522.905253 
+Q 699.8 522.905253 699.8 524.905253 
+L 699.8 528.905253 
+Q 699.8 530.905253 697.8 530.905253 
+L 693.8 530.905253 
+Q 691.8 530.905253 691.8 528.905253 
+L 691.8 524.905253 
+Q 691.8 522.905253 693.8 522.905253 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #3987e5"/>
+   </g>
+   <g id="patch_17">
+    <path d="M 320.5 752 
+L 324.5 752 
+Q 326.5 752 326.5 754 
+L 326.5 758 
+Q 326.5 760 324.5 760 
+L 320.5 760 
+Q 318.5 760 318.5 758 
+L 318.5 754 
+Q 318.5 752 320.5 752 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #898781"/>
+   </g>
+   <g id="patch_18">
+    <path d="M 320.5 780 
+L 324.5 780 
+Q 326.5 780 326.5 782 
+L 326.5 786 
+Q 326.5 788 324.5 788 
+L 320.5 788 
+Q 318.5 788 318.5 786 
+L 318.5 782 
+Q 318.5 780 320.5 780 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #1f4f8f"/>
+   </g>
+   <g id="patch_19">
+    <path d="M 320.5 766 
+L 324.5 766 
+Q 326.5 766 326.5 768 
+L 326.5 772 
+Q 326.5 774 324.5 774 
+L 320.5 774 
+Q 318.5 774 318.5 772 
+L 318.5 768 
+Q 318.5 766 320.5 766 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #3987e5"/>
+   </g>
+   <g id="patch_20">
+    <path d="M 693.8 756.094082 
+L 697.8 756.094082 
+Q 699.8 756.094082 699.8 758.094082 
+L 699.8 762.094082 
+Q 699.8 764.094082 697.8 764.094082 
+L 693.8 764.094082 
+Q 691.8 764.094082 691.8 762.094082 
+L 691.8 758.094082 
+Q 691.8 756.094082 693.8 756.094082 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #898781"/>
+   </g>
+   <g id="patch_21">
+    <path d="M 693.8 812.850777 
+L 697.8 812.850777 
+Q 699.8 812.850777 699.8 814.850777 
+L 699.8 818.850777 
+Q 699.8 820.850777 697.8 820.850777 
+L 693.8 820.850777 
+Q 691.8 820.850777 691.8 818.850777 
+L 691.8 814.850777 
+Q 691.8 812.850777 693.8 812.850777 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #1f4f8f"/>
+   </g>
+   <g id="patch_22">
+    <path d="M 693.8 798.850777 
+L 697.8 798.850777 
+Q 699.8 798.850777 699.8 800.850777 
+L 699.8 804.850777 
+Q 699.8 806.850777 697.8 806.850777 
+L 693.8 806.850777 
+Q 691.8 806.850777 691.8 804.850777 
+L 691.8 800.850777 
+Q 691.8 798.850777 693.8 798.850777 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #3987e5"/>
+   </g>
+   <g id="patch_23">
+    <path d="M 313.8 1072.101895 
+L 317.8 1072.101895 
+Q 319.8 1072.101895 319.8 1074.101895 
+L 319.8 1078.101895 
+Q 319.8 1080.101895 317.8 1080.101895 
+L 313.8 1080.101895 
+Q 311.8 1080.101895 311.8 1078.101895 
+L 311.8 1074.101895 
+Q 311.8 1072.101895 313.8 1072.101895 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #898781"/>
+   </g>
+   <g id="patch_24">
+    <path d="M 313.8 1113.553025 
+L 317.8 1113.553025 
+Q 319.8 1113.553025 319.8 1115.553025 
+L 319.8 1119.553025 
+Q 319.8 1121.553025 317.8 1121.553025 
+L 313.8 1121.553025 
+Q 311.8 1121.553025 311.8 1119.553025 
+L 311.8 1115.553025 
+Q 311.8 1113.553025 313.8 1113.553025 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #1f4f8f"/>
+   </g>
+   <g id="patch_25">
+    <path d="M 313.8 1099.553025 
+L 317.8 1099.553025 
+Q 319.8 1099.553025 319.8 1101.553025 
+L 319.8 1105.553025 
+Q 319.8 1107.553025 317.8 1107.553025 
+L 313.8 1107.553025 
+Q 311.8 1107.553025 311.8 1105.553025 
+L 311.8 1101.553025 
+Q 311.8 1099.553025 313.8 1099.553025 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #3987e5"/>
+   </g>
+   <g id="patch_26">
+    <path d="M 693.8 1060.656051 
+L 697.8 1060.656051 
+Q 699.8 1060.656051 699.8 1062.656051 
+L 699.8 1066.656051 
+Q 699.8 1068.656051 697.8 1068.656051 
+L 693.8 1068.656051 
+Q 691.8 1068.656051 691.8 1066.656051 
+L 691.8 1062.656051 
+Q 691.8 1060.656051 693.8 1060.656051 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #898781"/>
+   </g>
+   <g id="patch_27">
+    <path d="M 693.8 1110.329902 
+L 697.8 1110.329902 
+Q 699.8 1110.329902 699.8 1112.329902 
+L 699.8 1116.329902 
+Q 699.8 1118.329902 697.8 1118.329902 
+L 693.8 1118.329902 
+Q 691.8 1118.329902 691.8 1116.329902 
+L 691.8 1112.329902 
+Q 691.8 1110.329902 693.8 1110.329902 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #1f4f8f"/>
+   </g>
+   <g id="patch_28">
+    <path d="M 693.8 1096.329902 
+L 697.8 1096.329902 
+Q 699.8 1096.329902 699.8 1098.329902 
+L 699.8 1102.329902 
+Q 699.8 1104.329902 697.8 1104.329902 
+L 693.8 1104.329902 
+Q 691.8 1104.329902 691.8 1102.329902 
+L 691.8 1098.329902 
+Q 691.8 1096.329902 693.8 1096.329902 
+z
+" clip-path="url(#pab5db2a909)" style="fill: #3987e5"/>
+   </g>
+   <g id="line2d_1">
+    <defs>
+     <path id="m2a21582f56" d="M 0 3.2 
+C 0.84865 3.2 1.662656 2.862828 2.262742 2.262742 
+C 2.862828 1.662656 3.2 0.84865 3.2 0 
+C 3.2 -0.84865 2.862828 -1.662656 2.262742 -2.262742 
+C 1.662656 -2.862828 0.84865 -3.2 0 -3.2 
+C -0.84865 -3.2 -1.662656 -2.862828 -2.262742 -2.262742 
+C -2.862828 -1.662656 -3.2 -0.84865 -3.2 0 
+C -3.2 0.84865 -2.862828 1.662656 -2.262742 2.262742 
+C -1.662656 2.862828 -0.84865 3.2 0 3.2 
+z
+" style="stroke: #9198a1; stroke-width: 1.6"/>
+    </defs>
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m2a21582f56" x="324.7" y="84" style="fill: #0d1117; stroke: #9198a1; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_2">
+    <path d="M 43.5 340 
+L 314.5 340 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_3">
+    <path d="M 43.5 269.602775 
+L 314.5 269.602775 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_4">
+    <path d="M 43.5 199.205549 
+L 314.5 199.205549 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_5">
+    <path d="M 49.5 252.862667 
+L 114.25 226.839626 
+L 179 204.405329 
+L 243.75 175.626982 
+L 308.5 152.661099 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #898781; stroke-width: 2"/>
+   </g>
+   <g id="line2d_6">
+    <defs>
+     <path id="m29e229e3b2" d="M 0 3.2 
+C 0.84865 3.2 1.662656 2.862828 2.262742 2.262742 
+C 2.862828 1.662656 3.2 0.84865 3.2 0 
+C 3.2 -0.84865 2.862828 -1.662656 2.262742 -2.262742 
+C 1.662656 -2.862828 0.84865 -3.2 0 -3.2 
+C -0.84865 -3.2 -1.662656 -2.862828 -2.262742 -2.262742 
+C -2.862828 -1.662656 -3.2 -0.84865 -3.2 0 
+C -3.2 0.84865 -2.862828 1.662656 -2.262742 2.262742 
+C -1.662656 2.862828 -0.84865 3.2 0 3.2 
+z
+" style="stroke: #898781; stroke-width: 1.6"/>
+    </defs>
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="49.5" y="252.862667" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_7">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="114.25" y="226.839626" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_8">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="179" y="204.405329" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_9">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="243.75" y="175.626982" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_10">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="308.5" y="152.661099" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_11">
+    <path d="M 49.5 312.355224 
+L 114.25 286.046662 
+L 179 258.095676 
+L 243.75 225.582513 
+L 308.5 178.099597 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #1f4f8f; stroke-width: 2"/>
+   </g>
+   <g id="line2d_12">
+    <defs>
+     <path id="m41a5436240" d="M 0 3.2 
+C 0.84865 3.2 1.662656 2.862828 2.262742 2.262742 
+C 2.862828 1.662656 3.2 0.84865 3.2 0 
+C 3.2 -0.84865 2.862828 -1.662656 2.262742 -2.262742 
+C 1.662656 -2.862828 0.84865 -3.2 0 -3.2 
+C -0.84865 -3.2 -1.662656 -2.862828 -2.262742 -2.262742 
+C -2.862828 -1.662656 -3.2 -0.84865 -3.2 0 
+C -3.2 0.84865 -2.862828 1.662656 -2.262742 2.262742 
+C -1.662656 2.862828 -0.84865 3.2 0 3.2 
+z
+" style="stroke: #1f4f8f; stroke-width: 1.6"/>
+    </defs>
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="49.5" y="312.355224" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_13">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="114.25" y="286.046662" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_14">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="179" y="258.095676" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_15">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="243.75" y="225.582513" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_16">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="308.5" y="178.099597" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_17">
+    <path d="M 49.5 337.64706 
+L 114.25 312.479253 
+L 179 276.158619 
+L 243.75 233.249426 
+L 308.5 182.103334 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #3987e5; stroke-width: 2"/>
+   </g>
+   <g id="line2d_18">
+    <defs>
+     <path id="mff7faff5a4" d="M 0 3.2 
+C 0.84865 3.2 1.662656 2.862828 2.262742 2.262742 
+C 2.862828 1.662656 3.2 0.84865 3.2 0 
+C 3.2 -0.84865 2.862828 -1.662656 2.262742 -2.262742 
+C 1.662656 -2.862828 0.84865 -3.2 0 -3.2 
+C -0.84865 -3.2 -1.662656 -2.862828 -2.262742 -2.262742 
+C -2.862828 -1.662656 -3.2 -0.84865 -3.2 0 
+C -3.2 0.84865 -2.862828 1.662656 -2.262742 2.262742 
+C -1.662656 2.862828 -0.84865 3.2 0 3.2 
+z
+" style="stroke: #3987e5; stroke-width: 1.6"/>
+    </defs>
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="49.5" y="337.64706" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_19">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="114.25" y="312.479253" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_20">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="179" y="276.158619" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_21">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="243.75" y="233.249426" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_22">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="308.5" y="182.103334" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_23">
+    <path d="M 423.5 284.617338 
+L 687.8 284.617338 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_24">
+    <path d="M 423.5 205.382662 
+L 687.8 205.382662 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_25">
+    <path d="M 429.5 236.485836 
+L 513.6 216.658211 
+L 597.7 190.567 
+L 681.8 164.84917 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #898781; stroke-width: 2"/>
+   </g>
+   <g id="line2d_26">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="429.5" y="236.485836" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_27">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="513.6" y="216.658211" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_28">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="597.7" y="190.567" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_29">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="681.8" y="164.84917" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_30">
+    <path d="M 429.5 303.12554 
+L 513.6 283.600185 
+L 597.7 258.180787 
+L 681.8 232.208825 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #1f4f8f; stroke-width: 2"/>
+   </g>
+   <g id="line2d_31">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="429.5" y="303.12554" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_32">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="513.6" y="283.600185" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_33">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="597.7" y="258.180787" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_34">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="681.8" y="232.208825" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_35">
+    <path d="M 429.5 332.876398 
+L 513.6 314.633313 
+L 597.7 288.588762 
+L 681.8 265.242518 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #3987e5; stroke-width: 2"/>
+   </g>
+   <g id="line2d_36">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="429.5" y="332.876398" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_37">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="513.6" y="314.633313" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_38">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="597.7" y="288.588762" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_39">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="681.8" y="265.242518" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_40">
+    <path d="M 43.5 594.794451 
+L 307.8 594.794451 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_41">
+    <path d="M 43.5 524.397225 
+L 307.8 524.397225 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_42">
+    <path d="M 43.5 454 
+L 307.8 454 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_43">
+    <path d="M 49.5 603.184843 
+L 112.575 573.45029 
+L 175.65 530.613993 
+L 238.725 495.898055 
+L 301.8 458.061515 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #898781; stroke-width: 2"/>
+   </g>
+   <g id="line2d_44">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="49.5" y="603.184843" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_45">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="112.575" y="573.45029" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_46">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="175.65" y="530.613993" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_47">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="238.725" y="495.898055" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_48">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="301.8" y="458.061515" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_49">
+    <path d="M 49.5 619.894393 
+L 112.575 584.726606 
+L 175.65 551.656168 
+L 238.725 512.639354 
+L 301.8 471.18037 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #1f4f8f; stroke-width: 2"/>
+   </g>
+   <g id="line2d_50">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="49.5" y="619.894393" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_51">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="112.575" y="584.726606" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_52">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="175.65" y="551.656168" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_53">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="238.725" y="512.639354" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_54">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="301.8" y="471.18037" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_55">
+    <path d="M 49.5 620.597255 
+L 112.575 586.773155 
+L 175.65 549.289422 
+L 238.725 511.057633 
+L 301.8 470.308076 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #3987e5; stroke-width: 2"/>
+   </g>
+   <g id="line2d_56">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="49.5" y="620.597255" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_57">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="112.575" y="586.773155" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_58">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="175.65" y="549.289422" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_59">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="238.725" y="511.057633" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_60">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="301.8" y="470.308076" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_61">
+    <path d="M 416.8 644 
+L 687.8 644 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_62">
+    <path d="M 416.8 600.038139 
+L 687.8 600.038139 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_63">
+    <path d="M 416.8 541.923721 
+L 687.8 541.923721 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_64">
+    <path d="M 416.8 497.961861 
+L 687.8 497.961861 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_65">
+    <path d="M 416.8 454 
+L 687.8 454 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_66">
+    <path d="M 422.8 599.721812 
+L 509.133333 563.111953 
+L 595.466667 526.069087 
+L 681.8 474.308557 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #898781; stroke-width: 2"/>
+   </g>
+   <g id="line2d_67">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="422.8" y="599.721812" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_68">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="509.133333" y="563.111953" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_69">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="595.466667" y="526.069087" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_70">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="681.8" y="474.308557" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_71">
+    <path d="M 422.8 623.114385 
+L 509.133333 609.973682 
+L 595.466667 571.429319 
+L 681.8 535.190664 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #1f4f8f; stroke-width: 2"/>
+   </g>
+   <g id="line2d_72">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="422.8" y="623.114385" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_73">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="509.133333" y="609.973682" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_74">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="595.466667" y="571.429319" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_75">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="681.8" y="535.190664" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_76">
+    <path d="M 422.8 627.359925 
+L 509.133333 601.969971 
+L 595.466667 565.826643 
+L 681.8 532.619842 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #3987e5; stroke-width: 2"/>
+   </g>
+   <g id="line2d_77">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="422.8" y="627.359925" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_78">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="509.133333" y="601.969971" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_79">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="595.466667" y="565.826643" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_80">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="681.8" y="532.619842" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_81">
+    <path d="M 43.5 881.59785 
+L 314.5 881.59785 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_82">
+    <path d="M 43.5 786.59785 
+L 314.5 786.59785 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_83">
+    <path d="M 49.5 899.054926 
+L 114.25 879.979682 
+L 179 847.994076 
+L 243.75 817.060832 
+L 308.5 765.434844 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #898781; stroke-width: 2"/>
+   </g>
+   <g id="line2d_84">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="49.5" y="899.054926" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_85">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="114.25" y="879.979682" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_86">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="179" y="847.994076" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_87">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="243.75" y="817.060832" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_88">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="308.5" y="765.434844" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_89">
+    <path d="M 49.5 941.522343 
+L 114.25 923.978962 
+L 179 886.082567 
+L 243.75 837.048758 
+L 308.5 769.652458 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #1f4f8f; stroke-width: 2"/>
+   </g>
+   <g id="line2d_90">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="49.5" y="941.522343" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_91">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="114.25" y="923.978962" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_92">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="179" y="886.082567" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_93">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="243.75" y="837.048758" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_94">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="308.5" y="769.652458" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_95">
+    <path d="M 49.5 940.823039 
+L 114.25 922.064879 
+L 179 884.282588 
+L 243.75 835.99719 
+L 308.5 767.472908 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #3987e5; stroke-width: 2"/>
+   </g>
+   <g id="line2d_96">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="49.5" y="940.823039" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_97">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="114.25" y="922.064879" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_98">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="179" y="884.282588" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_99">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="243.75" y="835.99719" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_100">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="308.5" y="767.472908" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_101">
+    <path d="M 423.5 948 
+L 687.8 948 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_102">
+    <path d="M 423.5 903.497389 
+L 687.8 903.497389 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_103">
+    <path d="M 423.5 869.832463 
+L 687.8 869.832463 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_104">
+    <path d="M 423.5 836.167537 
+L 687.8 836.167537 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_105">
+    <path d="M 423.5 791.664926 
+L 687.8 791.664926 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_106">
+    <path d="M 423.5 758 
+L 687.8 758 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_107">
+    <path d="M 429.5 867.927583 
+L 513.6 831.671131 
+L 597.7 807.283671 
+L 681.8 760.094082 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #898781; stroke-width: 2"/>
+   </g>
+   <g id="line2d_108">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="429.5" y="867.927583" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_109">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="513.6" y="831.671131" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_110">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="597.7" y="807.283671" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_111">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="681.8" y="760.094082" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_112">
+    <path d="M 429.5 919.722823 
+L 513.6 879.23453 
+L 597.7 861.87611 
+L 681.8 812.229946 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #1f4f8f; stroke-width: 2"/>
+   </g>
+   <g id="line2d_113">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="429.5" y="919.722823" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_114">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="513.6" y="879.23453" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_115">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="597.7" y="861.87611" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_116">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="681.8" y="812.229946" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_117">
+    <path d="M 429.5 917.469595 
+L 513.6 877.554603 
+L 597.7 856.274851 
+L 681.8 807.471607 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #3987e5; stroke-width: 2"/>
+   </g>
+   <g id="line2d_118">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="429.5" y="917.469595" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_119">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="513.6" y="877.554603" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_120">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="597.7" y="856.274851" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_121">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="681.8" y="807.471607" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_122">
+    <path d="M 43.5 1252 
+L 307.8 1252 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_123">
+    <path d="M 43.5 1218.335074 
+L 307.8 1218.335074 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_124">
+    <path d="M 43.5 1173.832463 
+L 307.8 1173.832463 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_125">
+    <path d="M 43.5 1140.167537 
+L 307.8 1140.167537 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_126">
+    <path d="M 43.5 1106.502611 
+L 307.8 1106.502611 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_127">
+    <path d="M 43.5 1062 
+L 307.8 1062 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_128">
+    <path d="M 49.5 1185.899789 
+L 112.575 1161.089897 
+L 175.65 1133.803727 
+L 238.725 1106.746062 
+L 301.8 1076.101895 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #898781; stroke-width: 2"/>
+   </g>
+   <g id="line2d_129">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="49.5" y="1185.899789" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_130">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="112.575" y="1161.089897" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_131">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="175.65" y="1133.803727" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_132">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="238.725" y="1106.746062" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_133">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="301.8" y="1076.101895" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_134">
+    <path d="M 49.5 1218.335074 
+L 112.575 1201.993216 
+L 175.65 1174.813672 
+L 238.725 1144.748039 
+L 301.8 1110.816985 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #1f4f8f; stroke-width: 2"/>
+   </g>
+   <g id="line2d_135">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="49.5" y="1218.335074" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_136">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="112.575" y="1201.993216" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_137">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="175.65" y="1174.813672" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_138">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="238.725" y="1144.748039" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_139">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="301.8" y="1110.816985" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_140">
+    <path d="M 49.5 1223.452247 
+L 112.575 1198.642355 
+L 175.65 1172.870685 
+L 238.725 1146.931248 
+L 301.8 1110.289065 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #3987e5; stroke-width: 2"/>
+   </g>
+   <g id="line2d_141">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="49.5" y="1223.452247" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_142">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="112.575" y="1198.642355" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_143">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="175.65" y="1172.870685" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_144">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="238.725" y="1146.931248" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_145">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="301.8" y="1110.289065" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_146">
+    <path d="M 423.5 1252 
+L 687.8 1252 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_147">
+    <path d="M 423.5 1197.914273 
+L 687.8 1197.914273 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_148">
+    <path d="M 423.5 1157 
+L 687.8 1157 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_149">
+    <path d="M 423.5 1116.085727 
+L 687.8 1116.085727 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_150">
+    <path d="M 423.5 1062 
+L 687.8 1062 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #30363d"/>
+   </g>
+   <g id="line2d_151">
+    <path d="M 429.5 1182.427745 
+L 513.6 1150.83996 
+L 597.7 1098.153294 
+L 681.8 1064.656051 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #898781; stroke-width: 2"/>
+   </g>
+   <g id="line2d_152">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="429.5" y="1182.427745" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_153">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="513.6" y="1150.83996" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_154">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="597.7" y="1098.153294" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_155">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m29e229e3b2" x="681.8" y="1064.656051" style="fill: #0d1117; stroke: #898781; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_156">
+    <path d="M 429.5 1232.139114 
+L 513.6 1189.153512 
+L 597.7 1151.913205 
+L 681.8 1108.093222 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #1f4f8f; stroke-width: 2"/>
+   </g>
+   <g id="line2d_157">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="429.5" y="1232.139114" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_158">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="513.6" y="1189.153512" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_159">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="597.7" y="1151.913205" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_160">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#m41a5436240" x="681.8" y="1108.093222" style="fill: #0d1117; stroke: #1f4f8f; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_161">
+    <path d="M 429.5 1228.066685 
+L 513.6 1189.153512 
+L 597.7 1150.310568 
+L 681.8 1106.566581 
+" clip-path="url(#pab5db2a909)" style="fill: none; stroke: #3987e5; stroke-width: 2"/>
+   </g>
+   <g id="line2d_162">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="429.5" y="1228.066685" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_163">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="513.6" y="1189.153512" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_164">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="597.7" y="1150.310568" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="line2d_165">
+    <g clip-path="url(#pab5db2a909)">
+     <use xlink:href="#mff7faff5a4" x="681.8" y="1106.566581" style="fill: #0d1117; stroke: #3987e5; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="text_1">
+    <text style="font-weight: 600; font-size: 17px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="0" y="22" transform="rotate(-0 0 22)">Simulated cohorts: time on the clock, gemma_fast on four threads</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 13px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #9198a1" x="0" y="44" transform="rotate(-0 0 44)">Simulated data; seconds on the clock, GEMMA on one thread, each command run once</text>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 13px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="18" y="69" transform="rotate(-0 18 69)">GEMMA 0.98.5, one thread</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 13px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="227.2" y="69" transform="rotate(-0 227.2 69)">gemma_fast -exact, four threads</text>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 13px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="18" y="89" transform="rotate(-0 18 89)">gemma_fast (default mode), four threads</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 13px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="336.7" y="89" transform="rotate(-0 336.7 89)">simulated</text>
+   </g>
+   <g id="text_7">
+    <text style="font-weight: 600; font-size: 14px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="0" y="116" transform="rotate(-0 0 116)">-lmm 4, one trait, by people</text>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #9198a1" x="0" y="136" transform="rotate(-0 0 136)">seconds on the clock (log scale)</text>
+   </g>
+   <g id="text_9">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="35.5" y="344" transform="rotate(-0 35.5 344)">1 s</text>
+   </g>
+   <g id="text_10">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="35.5" y="273.602775" transform="rotate(-0 35.5 273.602775)">10 s</text>
+   </g>
+   <g id="text_11">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="35.5" y="203.205549" transform="rotate(-0 35.5 203.205549)">100 s</text>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="49.5" y="360" transform="rotate(-0 49.5 360)">500</text>
+   </g>
+   <g id="text_13">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="114.25" y="360" transform="rotate(-0 114.25 360)">1,000</text>
+   </g>
+   <g id="text_14">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="179" y="360" transform="rotate(-0 179 360)">2,000</text>
+   </g>
+   <g id="text_15">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="243.75" y="360" transform="rotate(-0 243.75 360)">4,000</text>
+   </g>
+   <g id="text_16">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="308.5" y="360" transform="rotate(-0 308.5 360)">8,000</text>
+   </g>
+   <g id="text_17">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="179" y="382" transform="rotate(-0 179 382)">simulated people, 20,000 SNPs (log scale)</text>
+   </g>
+   <g id="text_18">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="330.5" y="156.661099" transform="rotate(-0 330.5 156.661099)">458 s</text>
+   </g>
+   <g id="text_19">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="330.5" y="177.101465" transform="rotate(-0 330.5 177.101465)">199 s</text>
+   </g>
+   <g id="text_20">
+    <text style="font-weight: 600; font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="330.5" y="191.101465" transform="rotate(-0 330.5 191.101465)">175 s</text>
+   </g>
+   <g id="text_21">
+    <text style="font-weight: 600; font-size: 14px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="380" y="116" transform="rotate(-0 380 116)">-lmm 4, one trait, by SNPs</text>
+   </g>
+   <g id="text_22">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #9198a1" x="380" y="136" transform="rotate(-0 380 136)">seconds on the clock (log scale)</text>
+   </g>
+   <g id="text_23">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="415.5" y="288.617338" transform="rotate(-0 415.5 288.617338)">10 s</text>
+   </g>
+   <g id="text_24">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="415.5" y="209.382662" transform="rotate(-0 415.5 209.382662)">100 s</text>
+   </g>
+   <g id="text_25">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="429.5" y="360" transform="rotate(-0 429.5 360)">20,000</text>
+   </g>
+   <g id="text_26">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="513.6" y="360" transform="rotate(-0 513.6 360)">40,000</text>
+   </g>
+   <g id="text_27">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="597.7" y="360" transform="rotate(-0 597.7 360)">80,000</text>
+   </g>
+   <g id="text_28">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="681.8" y="360" transform="rotate(-0 681.8 360)">160,000</text>
+   </g>
+   <g id="text_29">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="555.65" y="382" transform="rotate(-0 555.65 382)">simulated SNPs, 1,000 people (log scale)</text>
+   </g>
+   <g id="text_30">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="703.8" y="168.84917" transform="rotate(-0 703.8 168.84917)">325 s</text>
+   </g>
+   <g id="text_31">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="703.8" y="236.208825" transform="rotate(-0 703.8 236.208825)">45.9 s</text>
+   </g>
+   <g id="text_32">
+    <text style="font-weight: 600; font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="703.8" y="269.242518" transform="rotate(-0 703.8 269.242518)">17.6 s</text>
+   </g>
+   <g id="text_33">
+    <text style="font-weight: 600; font-size: 14px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="0" y="420" transform="rotate(-0 0 420)">-gk 1, by people</text>
+   </g>
+   <g id="text_34">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #9198a1" x="0" y="440" transform="rotate(-0 0 440)">seconds on the clock (log scale)</text>
+   </g>
+   <g id="text_35">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="35.5" y="598.794451" transform="rotate(-0 35.5 598.794451)">1 s</text>
+   </g>
+   <g id="text_36">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="35.5" y="528.397225" transform="rotate(-0 35.5 528.397225)">10 s</text>
+   </g>
+   <g id="text_37">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="35.5" y="458" transform="rotate(-0 35.5 458)">100 s</text>
+   </g>
+   <g id="text_38">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="49.5" y="664" transform="rotate(-0 49.5 664)">500</text>
+   </g>
+   <g id="text_39">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="112.575" y="664" transform="rotate(-0 112.575 664)">1,000</text>
+   </g>
+   <g id="text_40">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="175.65" y="664" transform="rotate(-0 175.65 664)">2,000</text>
+   </g>
+   <g id="text_41">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="238.725" y="664" transform="rotate(-0 238.725 664)">4,000</text>
+   </g>
+   <g id="text_42">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="301.8" y="664" transform="rotate(-0 301.8 664)">8,000</text>
+   </g>
+   <g id="text_43">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="175.65" y="686" transform="rotate(-0 175.65 686)">simulated people, 20,000 SNPs (log scale)</text>
+   </g>
+   <g id="text_44">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="323.8" y="456.516654" transform="rotate(-0 323.8 456.516654)">87.6 s</text>
+   </g>
+   <g id="text_45">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="323.8" y="484.516654" transform="rotate(-0 323.8 484.516654)">57.0 s</text>
+   </g>
+   <g id="text_46">
+    <text style="font-weight: 600; font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="323.8" y="470.516654" transform="rotate(-0 323.8 470.516654)">58.7 s</text>
+   </g>
+   <g id="text_47">
+    <text style="font-weight: 600; font-size: 14px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="380" y="420" transform="rotate(-0 380 420)">-gk 1, by SNPs</text>
+   </g>
+   <g id="text_48">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #9198a1" x="380" y="440" transform="rotate(-0 380 440)">seconds on the clock (log scale)</text>
+   </g>
+   <g id="text_49">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="408.8" y="648" transform="rotate(-0 408.8 648)">1 s</text>
+   </g>
+   <g id="text_50">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="408.8" y="604.038139" transform="rotate(-0 408.8 604.038139)">2 s</text>
+   </g>
+   <g id="text_51">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="408.8" y="545.923721" transform="rotate(-0 408.8 545.923721)">5 s</text>
+   </g>
+   <g id="text_52">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="408.8" y="501.961861" transform="rotate(-0 408.8 501.961861)">10 s</text>
+   </g>
+   <g id="text_53">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="408.8" y="458" transform="rotate(-0 408.8 458)">20 s</text>
+   </g>
+   <g id="text_54">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="422.8" y="664" transform="rotate(-0 422.8 664)">20,000</text>
+   </g>
+   <g id="text_55">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="509.133333" y="664" transform="rotate(-0 509.133333 664)">40,000</text>
+   </g>
+   <g id="text_56">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="595.466667" y="664" transform="rotate(-0 595.466667 664)">80,000</text>
+   </g>
+   <g id="text_57">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="681.8" y="664" transform="rotate(-0 681.8 664)">160,000</text>
+   </g>
+   <g id="text_58">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="552.3" y="686" transform="rotate(-0 552.3 686)">simulated SNPs, 1,000 people (log scale)</text>
+   </g>
+   <g id="text_59">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="703.8" y="478.308557" transform="rotate(-0 703.8 478.308557)">14.5 s</text>
+   </g>
+   <g id="text_60">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="703.8" y="544.905253" transform="rotate(-0 703.8 544.905253)">5.56 s</text>
+   </g>
+   <g id="text_61">
+    <text style="font-weight: 600; font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="703.8" y="530.905253" transform="rotate(-0 703.8 530.905253)">5.79 s</text>
+   </g>
+   <g id="text_62">
+    <text style="font-weight: 600; font-size: 14px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="0" y="724" transform="rotate(-0 0 724)">-lmm 4, two traits, by people</text>
+   </g>
+   <g id="text_63">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #9198a1" x="0" y="744" transform="rotate(-0 0 744)">seconds on the clock (log scale)</text>
+   </g>
+   <g id="text_64">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="35.5" y="885.59785" transform="rotate(-0 35.5 885.59785)">10 s</text>
+   </g>
+   <g id="text_65">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="35.5" y="790.59785" transform="rotate(-0 35.5 790.59785)">100 s</text>
+   </g>
+   <g id="text_66">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="49.5" y="968" transform="rotate(-0 49.5 968)">500</text>
+   </g>
+   <g id="text_67">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="114.25" y="968" transform="rotate(-0 114.25 968)">1,000</text>
+   </g>
+   <g id="text_68">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="179" y="968" transform="rotate(-0 179 968)">2,000</text>
+   </g>
+   <g id="text_69">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="243.75" y="968" transform="rotate(-0 243.75 968)">4,000</text>
+   </g>
+   <g id="text_70">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="308.5" y="968" transform="rotate(-0 308.5 968)">8,000</text>
+   </g>
+   <g id="text_71">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="179" y="990" transform="rotate(-0 179 990)">simulated people, 20,000 SNPs (log scale)</text>
+   </g>
+   <g id="text_72">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="330.5" y="760" transform="rotate(-0 330.5 760)">167 s</text>
+   </g>
+   <g id="text_73">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="330.5" y="788" transform="rotate(-0 330.5 788)">151 s</text>
+   </g>
+   <g id="text_74">
+    <text style="font-weight: 600; font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="330.5" y="774" transform="rotate(-0 330.5 774)">159 s</text>
+   </g>
+   <g id="text_75">
+    <text style="font-weight: 600; font-size: 14px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="380" y="724" transform="rotate(-0 380 724)">-lmm 4, two traits, by SNPs</text>
+   </g>
+   <g id="text_76">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #9198a1" x="380" y="744" transform="rotate(-0 380 744)">seconds on the clock (log scale)</text>
+   </g>
+   <g id="text_77">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="415.5" y="952" transform="rotate(-0 415.5 952)">2 s</text>
+   </g>
+   <g id="text_78">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="415.5" y="907.497389" transform="rotate(-0 415.5 907.497389)">5 s</text>
+   </g>
+   <g id="text_79">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="415.5" y="873.832463" transform="rotate(-0 415.5 873.832463)">10 s</text>
+   </g>
+   <g id="text_80">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="415.5" y="840.167537" transform="rotate(-0 415.5 840.167537)">20 s</text>
+   </g>
+   <g id="text_81">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="415.5" y="795.664926" transform="rotate(-0 415.5 795.664926)">50 s</text>
+   </g>
+   <g id="text_82">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="415.5" y="762" transform="rotate(-0 415.5 762)">100 s</text>
+   </g>
+   <g id="text_83">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="429.5" y="968" transform="rotate(-0 429.5 968)">20,000</text>
+   </g>
+   <g id="text_84">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="513.6" y="968" transform="rotate(-0 513.6 968)">40,000</text>
+   </g>
+   <g id="text_85">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="597.7" y="968" transform="rotate(-0 597.7 968)">80,000</text>
+   </g>
+   <g id="text_86">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="681.8" y="968" transform="rotate(-0 681.8 968)">160,000</text>
+   </g>
+   <g id="text_87">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="555.65" y="990" transform="rotate(-0 555.65 990)">simulated SNPs, 1,000 people (log scale)</text>
+   </g>
+   <g id="text_88">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="703.8" y="764.094082" transform="rotate(-0 703.8 764.094082)">95.8 s</text>
+   </g>
+   <g id="text_89">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="703.8" y="820.850777" transform="rotate(-0 703.8 820.850777)">32.7 s</text>
+   </g>
+   <g id="text_90">
+    <text style="font-weight: 600; font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="703.8" y="806.850777" transform="rotate(-0 703.8 806.850777)">36.1 s</text>
+   </g>
+   <g id="text_91">
+    <text style="font-weight: 600; font-size: 14px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="0" y="1028" transform="rotate(-0 0 1028)">-lm 4, by people</text>
+   </g>
+   <g id="text_92">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #9198a1" x="0" y="1048" transform="rotate(-0 0 1048)">seconds on the clock (log scale)</text>
+   </g>
+   <g id="text_93">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="35.5" y="1256" transform="rotate(-0 35.5 1256)">0.1 s</text>
+   </g>
+   <g id="text_94">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="35.5" y="1222.335074" transform="rotate(-0 35.5 1222.335074)">0.2 s</text>
+   </g>
+   <g id="text_95">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="35.5" y="1177.832463" transform="rotate(-0 35.5 1177.832463)">0.5 s</text>
+   </g>
+   <g id="text_96">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="35.5" y="1144.167537" transform="rotate(-0 35.5 1144.167537)">1 s</text>
+   </g>
+   <g id="text_97">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="35.5" y="1110.502611" transform="rotate(-0 35.5 1110.502611)">2 s</text>
+   </g>
+   <g id="text_98">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="35.5" y="1066" transform="rotate(-0 35.5 1066)">5 s</text>
+   </g>
+   <g id="text_99">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="49.5" y="1272" transform="rotate(-0 49.5 1272)">500</text>
+   </g>
+   <g id="text_100">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="112.575" y="1272" transform="rotate(-0 112.575 1272)">1,000</text>
+   </g>
+   <g id="text_101">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="175.65" y="1272" transform="rotate(-0 175.65 1272)">2,000</text>
+   </g>
+   <g id="text_102">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="238.725" y="1272" transform="rotate(-0 238.725 1272)">4,000</text>
+   </g>
+   <g id="text_103">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="301.8" y="1272" transform="rotate(-0 301.8 1272)">8,000</text>
+   </g>
+   <g id="text_104">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="175.65" y="1294" transform="rotate(-0 175.65 1294)">simulated people, 20,000 SNPs (log scale)</text>
+   </g>
+   <g id="text_105">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="323.8" y="1080.101895" transform="rotate(-0 323.8 1080.101895)">3.74 s</text>
+   </g>
+   <g id="text_106">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="323.8" y="1121.553025" transform="rotate(-0 323.8 1121.553025)">1.83 s</text>
+   </g>
+   <g id="text_107">
+    <text style="font-weight: 600; font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="323.8" y="1107.553025" transform="rotate(-0 323.8 1107.553025)">1.85 s</text>
+   </g>
+   <g id="text_108">
+    <text style="font-weight: 600; font-size: 14px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="380" y="1028" transform="rotate(-0 380 1028)">-lm 4, by SNPs</text>
+   </g>
+   <g id="text_109">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #9198a1" x="380" y="1048" transform="rotate(-0 380 1048)">seconds on the clock (log scale)</text>
+   </g>
+   <g id="text_110">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="415.5" y="1256" transform="rotate(-0 415.5 1256)">0.2 s</text>
+   </g>
+   <g id="text_111">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="415.5" y="1201.914273" transform="rotate(-0 415.5 1201.914273)">0.5 s</text>
+   </g>
+   <g id="text_112">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="415.5" y="1161" transform="rotate(-0 415.5 1161)">1 s</text>
+   </g>
+   <g id="text_113">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="415.5" y="1120.085727" transform="rotate(-0 415.5 1120.085727)">2 s</text>
+   </g>
+   <g id="text_114">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: end; fill: #9198a1" x="415.5" y="1066" transform="rotate(-0 415.5 1066)">5 s</text>
+   </g>
+   <g id="text_115">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="429.5" y="1272" transform="rotate(-0 429.5 1272)">20,000</text>
+   </g>
+   <g id="text_116">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="513.6" y="1272" transform="rotate(-0 513.6 1272)">40,000</text>
+   </g>
+   <g id="text_117">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="597.7" y="1272" transform="rotate(-0 597.7 1272)">80,000</text>
+   </g>
+   <g id="text_118">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="681.8" y="1272" transform="rotate(-0 681.8 1272)">160,000</text>
+   </g>
+   <g id="text_119">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: middle; fill: #9198a1" x="555.65" y="1294" transform="rotate(-0 555.65 1294)">simulated SNPs, 1,000 people (log scale)</text>
+   </g>
+   <g id="text_120">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="703.8" y="1068.656051" transform="rotate(-0 703.8 1068.656051)">4.78 s</text>
+   </g>
+   <g id="text_121">
+    <text style="font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="703.8" y="1118.329902" transform="rotate(-0 703.8 1118.329902)">2.29 s</text>
+   </g>
+   <g id="text_122">
+    <text style="font-weight: 600; font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #f0f6fc" x="703.8" y="1104.329902" transform="rotate(-0 703.8 1104.329902)">2.35 s</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pab5db2a909">
+   <rect x="0" y="0" width="760" height="1302"/>
+  </clipPath>
+ </defs>
+</svg>

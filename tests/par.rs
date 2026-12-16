@@ -124,3 +124,35 @@ fn the_last_block_without_its_zero_columns_gives_the_same_bits() {
     }
     assert!(trimmed > 20, "{trimmed} products were trimmed");
 }
+
+/// The relationship matrix's product by its blocks on and above the diagonal
+/// (`gemma_fast::kin::add_xxt_by_blocks`) against the one call, every bit of every element,
+/// below the diagonal too: numbers of people of every remainder by four, below, at and above
+/// the blocks of 128, odd and even; inner dimensions around the chunks of 256; three
+/// products one after the other into the same matrix, as the blocks of SNPs are added.
+#[test]
+fn the_symmetric_product_by_blocks_gives_the_bits_of_the_one_call() {
+    use gemma_fast::kin::add_xxt_by_blocks;
+    let mut rng = Rng(20261216);
+    let (mut products, mut elements) = (0usize, 0usize);
+    let people = [1usize, 2, 3, 4, 5, 6, 7, 8, 9, 31, 127, 128, 129, 130, 131, 132, 133, 255, 256, 257, 259, 301, 386, 449];
+    for &n in &people {
+        let inner: &[usize] = if n > 200 { &[7, 300, 768] } else { &[1, 2, 7, 255, 256, 257, 513, 1100] };
+        for &k in inner {
+            let (mut want, mut got) = (vec![0.0f64; n * n], vec![0.0f64; n * n]);
+            for round in 0..3 {
+                // a tda above k, as in the program, where the block holds more columns than are used
+                let tda = k + (rng.next() % 3) as usize;
+                let x = rng.matrix(n * tda);
+                blas::dgemm(b'N', b'T', n, n, k, 1.0, &x, tda, &x, tda, 1.0, &mut want, n);
+                add_xxt_by_blocks(&x, tda, k, &mut got, n);
+                for (i, (g, w)) in got.iter().zip(want.iter()).enumerate() {
+                    assert!(g.to_bits() == w.to_bits(), "n {n} k {k}, product {round}: element ({}, {}) is {g:e}, and the one call gives {w:e}", i / n, i % n);
+                }
+                products += 1;
+                elements += n * n;
+            }
+        }
+    }
+    assert!(products > 300 && elements > 2_000_000, "{products} products, {elements} elements");
+}

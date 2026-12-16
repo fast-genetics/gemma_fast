@@ -1,0 +1,25 @@
+group	program	value	source
+The whole public campaign (96 cases)	gemma	8239.11	public
+The whole public campaign (96 cases)	exact	3335.54	public
+The whole public campaign (96 cases)	default	1916.01	public
+449 people, -lmm with one trait (18 cases)	gemma	2496.87	public
+449 people, -lmm with one trait (18 cases)	exact	969.49	public
+449 people, -lmm with one trait (18 cases)	default	491.05	public
+449 people, 40 and 20 traits in a batch (2 cases)	gemma	4508.52	public
+449 people, 40 and 20 traits in a batch (2 cases)	exact	1338.84	public
+449 people, 40 and 20 traits in a batch (2 cases)	default	471.84	public
+449 people, -lmm with several traits (5 cases)	gemma	375.12	public
+449 people, -lmm with several traits (5 cases)	exact	402.85	public
+449 people, -lmm with several traits (5 cases)	default	407.82	public
+449 people, -gk (8 cases)	gemma	184.34	public
+449 people, -gk (8 cases)	exact	145.55	public
+449 people, -gk (8 cases)	default	140.88	public
+449 people, -lm (8 cases)	gemma	109.05	public
+449 people, -lm (8 cases)	exact	78.27	public
+449 people, -lm (8 cases)	default	77.42	public
+1,940 mice, -lmm with one trait (23 cases)	gemma	221.30	public
+1,940 mice, -lmm with one trait (23 cases)	exact	134.88	public
+1,940 mice, -lmm with one trait (23 cases)	default	82.91	public
+1,940 mice, -lmm with several traits (7 cases)	gemma	107.62	public
+1,940 mice, -lmm with several traits (7 cases)	exact	133.20	public
+1,940 mice, -lmm with several traits (7 cases)	default	130.50	public

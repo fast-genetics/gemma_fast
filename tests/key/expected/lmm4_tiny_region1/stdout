@@ -3,7 +3,10 @@ Reading Files ...
 ## number of total individuals = 12
 ## number of analyzed individuals = 12
 ## number of covariates = 1
-## number of phenotypes = 2
+## number of phenotypes = 1
 ## number of total SNPs/var        =       40
 ## number of analyzed SNPs         =       24
 Start Eigen-Decomposition...
+pve estimate =0.999636
+se(pve) =0.00054014
+                                                   0%================================================== 100%

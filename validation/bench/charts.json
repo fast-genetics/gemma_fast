@@ -1,0 +1,34 @@
+{
+ "tool": "gemma_fast",
+ "out": "../../docs/img",
+ "programs": {
+  "gemma": {"name": "GEMMA", "role": "original"},
+  "exact": {"name": "gemma_fast -exact", "role": "exact"},
+  "default": {"name": "gemma_fast", "role": "default"},
+  "exact4": {"name": "gemma_fast -exact, four threads", "role": "exact"},
+  "default4": {"name": "gemma_fast, four threads", "role": "default"}
+ },
+ "charts": [
+  {"file": "cpu-public", "type": "bars", "table": "../../docs/results/charts/cpu-public.tsv",
+   "title": "CPU time on public data",
+   "subtitle": "CPU seconds summed over the cases, one thread, each command run once; bars as a share of GEMMA's"},
+  {"file": "cpu-public-all", "type": "bars", "table": "../../docs/results/charts/cpu-public-all.tsv",
+   "title": "CPU time on public data, every group of cases",
+   "subtitle": "CPU seconds summed over the cases, one thread, each command run once; bars as a share of GEMMA's"},
+  {"file": "scaling-cpu", "type": "lines", "table": "../../docs/results/charts/scaling-cpu.tsv", "columns": 2,
+   "title": "Simulated cohorts: CPU time as people and SNPs grow",
+   "subtitle": "Simulated data; CPU seconds, one thread, each command run once; the last value of each line is written",
+   "ylabel": "CPU seconds",
+   "names": {"gemma": "GEMMA 0.98.5", "default": "gemma_fast (default mode)"}},
+  {"file": "scaling-wall4", "type": "lines", "table": "../../docs/results/charts/scaling-wall4.tsv", "columns": 2,
+   "title": "Simulated cohorts: time on the clock, gemma_fast on four threads",
+   "subtitle": "Simulated data; seconds on the clock, GEMMA on one thread, each command run once",
+   "ylabel": "seconds on the clock",
+   "names": {"gemma": "GEMMA 0.98.5, one thread", "default4": "gemma_fast (default mode), four threads"}},
+  {"file": "scaling-memory", "type": "lines", "table": "../../docs/results/charts/scaling-memory.tsv", "columns": 2, "unit": "MB",
+   "title": "Simulated cohorts: peak memory as people and SNPs grow",
+   "subtitle": "Simulated data; peak resident memory in MB, one thread, each command run once",
+   "ylabel": "peak memory",
+   "names": {"gemma": "GEMMA 0.98.5", "default": "gemma_fast (default mode)"}}
+ ]
+}

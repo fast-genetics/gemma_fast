@@ -102,6 +102,24 @@ pub(crate) const BRENT_MIN: f64 = 1e-10;
 /// iterates never came within 1e-5 of each other and this route's did, after ten steps).
 pub(crate) const NEWTON_NOISE: f64 = 1e-12;
 pub(crate) const NEWTON_CLEAR: f64 = 1e-2;
+/// The rounding of the first derivative at a point of Brent's search, for the reckoning of how
+/// far the point that Brent's method hands to Newton's can move by it ([`brent_moves`]):
+/// `BRENT_NOISE * n / lambda + BRENT_FLOOR` (n the people analysed). Measured as the difference
+/// between this route's derivative and GEMMA's at the points of the grid, which both routes
+/// ask at, on the four sets of the bundled key (60 to 600 people, 26,000 SNPs): at most
+/// 1.8e-14 * n / lambda, and at most 6e-14 where lambda is above 100. The constants are six
+/// and eight times that.
+pub(crate) const BRENT_NOISE: f64 = 1e-13;
+pub(crate) const BRENT_FLOOR: f64 = 5e-13;
+/// How far (relative) the lambda that the search returns may move by the rounding of the
+/// points of Brent's search. The search returns the iterate of Newton's method before the
+/// last, and Newton's method starts from Brent's point: where Brent's interpolation is
+/// ill-conditioned (the two values it divides are nearly equal, as at the far end of one
+/// interval that spans the whole range, `-region 1`), that point moves by far more than
+/// rounding, and Newton's method ends one step sooner or later by it. Seen on synthetic data
+/// (`-region 1`: Brent's first point 65,540 in one mode and 65,860 in the other, and lambdas
+/// 1e-5 apart).
+pub(crate) const START_CLEAR: f64 = 1e-7;
 /// Two candidates for the optimum whose likelihoods are within this (relative) of each other
 /// while their lambdas are more than [`TIE_APART`] (relative) apart: which is taken is decided
 /// by rounding.
@@ -110,7 +128,7 @@ pub(crate) const TIE_APART: f64 = 1e-3;
 
 /// Why a trial ended ([`quit`]), for the count of `GEMMA_FAST_TEST_ROUTES`: 0 a place that
 /// calls `par::check`, then the rules in the order of [`REASONS`].
-const REASONS: [&str; 8] = ["carried state, a warning or a stop", "pivot", "not finite", "derivative at the grid", "Newton at an end of the range", "tie", "Newton within rounding", "derivative in Brent's search"];
+const REASONS: [&str; 9] = ["carried state, a warning or a stop", "pivot", "not finite", "derivative at the grid", "Newton at an end of the range", "tie", "Newton within rounding", "derivative in Brent's search", "Brent's point moves by rounding"];
 thread_local! { static REASON: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
 
 /// Ends the trial at hand (`par::bail`) for the reason `why` of [`REASONS`].
@@ -588,6 +606,89 @@ fn brent_badfunc_line(f: &mut impl FnMut(f64) -> f64, x_lower: f64) -> u32 {
     if y - y == 0.0 { 58 } else { 57 }
 }
 
+/// One step of Brent's method (`brent_iterate` of GSL, as `fast_gsl::v26::roots::Brent::iterate`
+/// takes it) on numbers alone: from the state `[a, b, c, d, e, fa, fb, fc]` the point the step
+/// asks the function at, and the decisions it took on the way, one bit each. A step that ends
+/// before it asks (the value at the best point is 0, the bracket is as narrow as it can be)
+/// returns the best point. This is not the search: the search is the library's, and this
+/// reckons how its next point moves when the numbers it rests on move ([`brent_moves`]).
+pub(crate) fn brent_point(st: [f64; 8]) -> (f64, u32) {
+    let [mut a, mut b, mut c, _, mut e, mut fa, mut fb, mut fc] = st;
+    let d;
+    let mut way = 0u32;
+    let mut ac_equal = false;
+    if (fb < 0.0 && fc < 0.0) || (fb > 0.0 && fc > 0.0) {
+        way |= 1;
+        ac_equal = true;
+        c = a;
+        fc = fa;
+        e = b - a;
+    }
+    if fc.abs() < fb.abs() {
+        way |= 2;
+        ac_equal = true;
+        a = b;
+        b = c;
+        c = a;
+        fa = fb;
+        fb = fc;
+        fc = fa;
+    }
+    let tol = 0.5 * f64::EPSILON * b.abs();
+    let m = 0.5 * (c - b);
+    if fb == 0.0 { return (b, way | 4); }
+    if m.abs() <= tol { return (b, way | 8); }
+    if e.abs() < tol || fa.abs() <= fb.abs() {
+        way |= 16;
+        d = m;
+    } else {
+        let (mut p, mut q);
+        let s = fb / fa;
+        if ac_equal {
+            p = 2.0 * m * s;
+            q = 1.0 - s;
+        } else {
+            q = fa / fc;
+            let r = fb / fc;
+            p = s * (2.0 * m * q * (q - r) - (b - a) * (r - 1.0));
+            q = (q - 1.0) * (r - 1.0) * (s - 1.0);
+        }
+        if p > 0.0 { q = -q; } else { p = -p; }
+        let (u, v) = (3.0 * m * q - (tol * q).abs(), (e * q).abs());
+        let least = if u < v { u } else { v };
+        if 2.0 * p < least { d = p / q; } else { way |= 32; d = m; }
+    }
+    if d.abs() > tol { b += d; } else { way |= 64; b += if m > 0.0 { tol } else { -tol }; }
+    (b, way)
+}
+
+/// How far the next point of Brent's search can move by the rounding of what it rests on:
+/// `x_moves[i]` is how far the point a, b or c can have moved, `f_moves[i]` the rounding of
+/// the value there. Each of the eight numbers of the state is moved alone, up and down, and
+/// the movements of the point are added (the steps kept, d and e, are differences of the
+/// points). `None` where a decision of the step changes with one of them: then the point is
+/// another one altogether.
+pub(crate) fn brent_moves(st: [f64; 8], x_moves: [f64; 3], f_moves: [f64; 3]) -> Option<(f64, f64)> {
+    let (at, way) = brent_point(st);
+    let steps = x_moves[0] + x_moves[1] + x_moves[2];
+    let by = [x_moves[0], x_moves[1], x_moves[2], steps, steps, f_moves[0], f_moves[1], f_moves[2]];
+    let mut moves = 0.0f64;
+    for i in 0..8 {
+        if by[i] == 0.0 { continue; }
+        let mut most = 0.0f64;
+        for sign in [1.0, -1.0] {
+            let mut other = st;
+            other[i] += sign * by[i];
+            let (there, way_there) = brent_point(other);
+            if way_there != way { return None; }
+            most = most.max((there - at).abs());
+        }
+        moves += most;
+    }
+    if !moves.is_finite() { return None; }
+    Some((at, moves))
+}
+
 /// `lmm::calc_lambda` with the functions of the evaluator: the same statements.
 fn calc_lambda(func_name: u8, ev: &mut Ev, l_min: f64, l_max: f64, n_region: usize) -> (f64, f64) {
     let mut logf = f64::NAN;
@@ -599,13 +700,23 @@ fn calc_lambda(func_name: u8, ev: &mut Ev, l_min: f64, l_max: f64, n_region: usi
     let restricted = func_name == b'R' || func_name == b'r';
     let ev = RefCell::new(ev);
     let mut dev1 = |l: f64| ev.borrow_mut().dev1(restricted, l);
-    let mut dev1_brent = |l: f64| ev.borrow_mut().dev1_brent(restricted, l);
+    let n_terms = ev.borrow().t.ni_test as f64;
+    // the points Brent's search asked at: the point, the rounding of the value there
+    // ([`BRENT_NOISE`]), and how far the point itself can have moved by rounding
+    let asked: RefCell<Vec<(u64, f64, f64)>> = RefCell::new(Vec::new());
+    let mut dev1_brent = |l: f64| {
+        let d = ev.borrow_mut().dev1_brent(restricted, l);
+        asked.borrow_mut().push((l.to_bits(), BRENT_NOISE * n_terms / l.abs() + BRENT_FLOOR, 0.0));
+        d
+    };
+    let moved = |l: f64| -> (f64, f64) {
+        asked.borrow().iter().rev().find(|p| p.0 == l.to_bits()).map(|p| (p.1, p.2)).unwrap_or_else(|| quit(8))
+    };
     let dev1_grid = |l: f64| ev.borrow_mut().dev1_grid(restricted, l);
     // the second derivative at the last two points Newton's method asked for ([`NEWTON_NOISE`])
     let d2_seen = std::cell::Cell::new((f64::NAN, f64::NAN));
     let dev2 = |l: f64| { let d = ev.borrow_mut().dev12(restricted, l).1; d2_seen.set((d2_seen.get().1, d)); d };
     let dev12 = |l: f64| { let r = ev.borrow_mut().dev12(restricted, l); d2_seen.set((d2_seen.get().1, r.1)); r };
-    let n_terms = ev.borrow().t.ni_test as f64;
     let f = |l: f64| ev.borrow_mut().f(restricted, l);
 
     let mut lambda_lh: Vec<(f64, f64)> = Vec::new();
@@ -633,7 +744,8 @@ fn calc_lambda(func_name: u8, ev: &mut Ev, l_min: f64, l_max: f64, n_region: usi
         for (i, &(lo, hi)) in lambda_lh.iter().enumerate() {
             lambda_l = lo;
             lambda_h = hi;
-            let st = s_f.set(&mut dev1, lambda_l, lambda_h);
+            asked.borrow_mut().clear();
+            let st = s_f.set(&mut dev1_brent, lambda_l, lambda_h);
             if st != Status::Success && !gsl_handler_is_off() {
                 match st {
                     Status::Ebadfunc => debug::gsl_error("function value is not finite", "brent.c", brent_badfunc_line(&mut dev1, lambda_l), st.code()),
@@ -645,6 +757,10 @@ fn calc_lambda(func_name: u8, ev: &mut Ev, l_min: f64, l_max: f64, n_region: usi
             let mut iter = 0u32;
             loop {
                 iter += 1;
+                // how far the point of this step can move by rounding ([`START_CLEAR`])
+                let before = s_f.state();
+                let ((fa, xa), (fb, xb), (fc, xc)) = (moved(before[0]), moved(before[1]), moved(before[2]));
+                let (at, moves) = brent_moves(before, [xa, xb, xc], [fa, fb, fc]).unwrap_or_else(|| quit(8));
                 status = s_f.iterate(&mut dev1_brent);
                 if status != Status::Success && status != Status::Continue {
                     crate::par::check();
@@ -652,8 +768,16 @@ fn calc_lambda(func_name: u8, ev: &mut Ev, l_min: f64, l_max: f64, n_region: usi
                     break;
                 }
                 l = s_f.root();
+                if l.to_bits() != at.to_bits() { quit(8) }
+                if let Some(p) = asked.borrow_mut().iter_mut().rev().find(|p| p.0 == l.to_bits()) { p.2 = moves; }
                 lambda_l = s_f.x_lower();
                 lambda_h = s_f.x_upper();
+                // the search ends when the interval is within a tenth of its nearer end: by which
+                // step that is must not hang on the rounding of its ends
+                {
+                    let (width, tenth) = ((lambda_h - lambda_l).abs(), 0.1 * lambda_l.abs().min(lambda_h.abs()));
+                    if (width - tenth).abs() <= 1.2 * (moved(lambda_l).1 + moved(lambda_h).1) { quit(8) }
+                }
                 status = test_interval(lambda_l, lambda_h, 0.0, 1e-1);
                 if status != Status::Success && status != Status::Continue { break; }
                 if !(status == Status::Continue && iter < crate::lmm::brent_steps()) { break; }
@@ -663,6 +787,10 @@ fn calc_lambda(func_name: u8, ev: &mut Ev, l_min: f64, l_max: f64, n_region: usi
                 break;
             }
             let mut iter2 = 0u32;
+            // how far the iterate at hand can have moved by the rounding of Brent's points: a
+            // step of Newton's method carries it on times the derivative of the step, which is
+            // the change of the second derivative over the step, relative (twice that is taken)
+            let mut start_moves = moved(l).1;
             let _ = s_fdf.set(&mut dev1, dev2, l);
             loop {
                 iter2 += 1;
@@ -678,7 +806,11 @@ fn calc_lambda(func_name: u8, ev: &mut Ev, l_min: f64, l_max: f64, n_region: usi
                 let (d2_a, d2_b) = d2_seen.get();
                 let (step, tol) = ((l - l_temp).abs(), 1e-5 * l.abs());
                 let noise = NEWTON_NOISE * n_terms / (l.abs() * d2_a.abs().min(d2_b.abs()));
-                if !(noise <= NEWTON_CLEAR * tol) || (step - tol).abs() <= noise { quit(6) }
+                let carried = 2.0 * (d2_b - d2_a).abs() / d2_a.abs() * start_moves;
+                if !(noise <= NEWTON_CLEAR * tol) || !((step - tol).abs() > noise + start_moves + carried) { quit(6) }
+                // the iterate before the last is what the search returns
+                if step < tol && !(start_moves <= START_CLEAR * l_temp.abs()) { quit(8) }
+                start_moves = carried;
                 status = test_delta(l, l_temp, 0.0, 1e-5);
                 if status != Status::Success && status != Status::Continue { break; }
                 if !(status == Status::Continue && iter2 < MAX_ITER && l > l_min && l < l_max) { break; }
@@ -721,8 +853,9 @@ fn calc_lambda(func_name: u8, ev: &mut Ev, l_min: f64, l_max: f64, n_region: usi
 /// * a first derivative at a point of the grid that does not stand clear of rounding
 ///   ([`DEV1_MIN`]), an iterate of Newton's method at an end of the range ([`EDGE_MIN`]), a
 ///   step of Newton's method that rounding decides ([`NEWTON_NOISE`]), a first derivative at a
-///   point of Brent's search that does not stand clear of rounding ([`BRENT_MIN`]), two candidates for the
-///   optimum that tie ([`TIE_MIN`]);
+///   point of Brent's search that does not stand clear of rounding ([`BRENT_MIN`]), a point of
+///   Brent's search that moves by rounding far enough to move the lambda returned
+///   ([`START_CLEAR`]), two candidates for the optimum that tie ([`TIE_MIN`]);
 /// * every place where GEMMA warns, stops, or reads or changes what it carries from one SNP
 ///   to the next (an error of GSL, a search of Brent's that fails or runs out of steps, a
 ///   correction that acts): each calls `par::check`.
@@ -852,4 +985,72 @@ pub(crate) fn run(lmm: &Lmm, l: usize, eval: &[f64], utw: &Mat, uty: &[f64], col
         eprintln!("gemma_fast routes: {l} SNPs, {} by GEMMA's route ({})", n_gemma.iter().sum::<usize>(), why.join(", "));
     }
     out
+}
+
+#[cfg(test)]
+mod tests_of_the_reckoning {
+    use super::{brent_moves, brent_point};
+    use fast_gsl::v26::roots::Brent;
+    use fast_gsl::v26::Status;
+
+    struct Rng(u64);
+    impl Rng {
+        fn next(&mut self) -> u64 {
+            self.0 = self.0.wrapping_add(0x9E3779B97F4A7C15);
+            let mut z = self.0;
+            z = (z ^ (z >> 30)).wrapping_mul(0xBF58476D1CE4E5B9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94D049BB133111EB);
+            z ^ (z >> 31)
+        }
+        fn u(&mut self) -> f64 { (self.next() >> 11) as f64 / (1u64 << 53) as f64 }
+    }
+
+    /// `brent_point` names the point the library's step asks at, bit for bit, on functions of
+    /// several shapes (a cubic, one that is flat at an end as the derivative of the likelihood
+    /// is, one with a kink), from random brackets, until the bracket closes.
+    #[test]
+    fn the_point_reckoned_is_the_point_of_the_library() {
+        let mut rng = Rng(20261215);
+        let (mut steps, mut searches) = (0usize, 0usize);
+        for k in 0..3000 {
+            let (r, s) = (0.1 + 5.0 * rng.u(), 0.2 + 3.0 * rng.u());
+            let f = move |x: f64| match k % 3 {
+                0 => (x - r) * (x * x + s),
+                1 => (r - x) / (1.0 + x * x * s) / (x + 1e-3),
+                _ => if x < r { -(r - x).sqrt() } else { s * (x - r) },
+            };
+            let (lo, hi) = (r * rng.u() * 0.99, r * (1.0 + 1e-3 + 1e4 * rng.u() * rng.u() * rng.u()));
+            let mut b = Brent::new();
+            if b.set(f, lo, hi) != Status::Success { continue; }
+            searches += 1;
+            for _ in 0..200 {
+                let before = b.state();
+                let (at, way) = brent_point(before);
+                assert_eq!(b.iterate(f), Status::Success);
+                assert_eq!(b.root().to_bits(), at.to_bits(), "search {k}: the state {before:?}");
+                steps += 1;
+                if way & 12 != 0 { break; }
+                // with nothing moved the point does not move; a value moved by a part in 1e12 moves it
+                // by little where the step is well-conditioned
+                assert_eq!(brent_moves(before, [0.0; 3], [0.0; 3]), Some((at, 0.0)));
+            }
+        }
+        assert!(searches > 2000 && steps > 10 * searches, "{searches} searches, {steps} steps");
+    }
+
+    /// Where the two values the interpolation divides are nearly equal, the point moves by far
+    /// more than the values do: the case of one interval over the whole range of lambda.
+    #[test]
+    fn an_ill_conditioned_step_is_seen() {
+        // a = 1e-5 with a value of 1.1, b = c = 1e5 with a value of -1.2e-8: the first step, then
+        // the second from two values that agree to 3e-8
+        let first = [1e-5, 1e5, 1e5, 1e5 - 1e-5, 1e5 - 1e-5, 1.1354947419134707, -1.1921950577849314e-8, -1.1921950577849314e-8];
+        let (at, moves) = brent_moves(first, [0.0; 3], [1e-22, 1e-13, 1e-13]).unwrap();
+        assert!(at < 1e5 && at > 99999.99 && moves < 1e-6, "{at} {moves}");
+        let second = [1e5, 99999.9989500656, 1e-5, -0.0010499344480798098, 99999.99999, -1.1921950577849314e-8, -1.1921950918288796e-8, 1.1354947419134707];
+        // the rounding of the values is above their difference: bisection or interpolation, by rounding
+        assert_eq!(brent_moves(second, [0.0, 1e-9, 0.0], [1e-13, 1e-13, 1e-22]), None);
+        // with values known to 1e-20 the step is the bisection it is
+        assert!(brent_moves(second, [0.0; 3], [1e-20, 1e-20, 1e-22]).is_some());
+    }
 }

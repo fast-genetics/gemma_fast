@@ -98,6 +98,21 @@ that with status 2. [source: `mvlmm.cpp`]
 **Upstream:** not reported: `-lmm 9` is not a documented option (GEMMA's own commit
 `145fa09` added it as a test mode), so neither kind of the rule holds.
 
+**2.7 `-pace 0` is a division by zero.** The display pace is the number of SNPs between two
+updates of the progress bar, and GEMMA tests `t % d_pace == 0` for every SNP (`PlinkKin`,
+`BimbamKin`, `lm.cpp`, `lmm.cpp`, `mvlmm.cpp`). With `-pace 0`, or a value `atoi` reads as 0
+(`-pace abc`, `-pace 0.5`), the processor raises SIGFPE at the first SNP and the program
+dies with status 136, without a message and without a file. Two analyses do not divide by
+it: `-eigen`, which counts no SNP, and `-lmm` with one trait from a BIMBAM file, whose
+tests take `max(SNPs / 50, d_pace)` as their step (`LMM::Analyze`), so that with 50 SNPs or
+more the run ends as with any other pace, and with fewer it dies as the others.
+gemma_fast refuses the runs that would divide by it, with status 2, in both modes
+(`gemma_fast: -pace 0: GEMMA divides by the display pace here and dies of a division by
+zero (SIGFPE), and has no result`), and runs the two that do not, with GEMMA's bytes.
+[runs; the key's eight `refused_pace0_*`, `pace0_eigen_small` and `pace0_lmm4_small_bimbam`;
+test `pace_0_is_refused_wherever_gemma_divides_by_it`]
+**Upstream:** not reported: the value has no meaning, and the death is at once.
+
 ## 3. Reading the input
 
 **3.1 A truncated `.bed` file is not detected.** `ReadFile_bed` and the passes of the
@@ -289,7 +304,7 @@ issue on it was found (searched: `safe_sqrt`, `sqrt negative`; issue 26, of 2016
 older GEMMA printing `se(pve) =-nan` on such data).
 **Default mode (`sqrt_negative`).** `safe_sqrt` is what its text means: a number within 0.001
 of zero has the root of its absolute value, and one of -0.001 or less gives `nan`. In the
-key this changes two runs of 109, `lmm4_tiny_n2` and `lmm4_flat_n3`; in `lmm4_tiny_n2`: `se(pve)` in the log and on standard output
+key this changes three runs of 137, `lmm4_tiny_n2`, `lmm4_flat_n3` and `lmm4_flat_n3_region1`; in `lmm4_tiny_n2`: `se(pve)` in the log and on standard output
 is `nan`. The run says how many roots were affected.
 
 **5.5 GSL's error handler can stay off.** `CalcLambda` (`lmm.cpp`, line 1940) switches GSL's
@@ -318,7 +333,7 @@ that left no estimates, read outside GEMMA's arrays; gemma_fast refuses both wit
 **Upstream:** not reported: malformed input for the first, and for both no run of ours
 shows what GEMMA writes (they are known from the source only).
 
-**5.7 The multivariate test of a SNP can read memory that was never written.** `MphNR`
+**5.7 The multivariate fit can read memory that was never written.** `MphNR`
 (`mvlmm.cpp`, line 2608) allocates `Qi` and `QixHiy` with `gsl_matrix_alloc` and
 `gsl_vector_alloc` (lines 2634 and 2635), which do not clear them, and fills them in its
 first step only if `V_g` and `V_e` are positive definite (line 2696). When the first `V_g`
@@ -334,13 +349,50 @@ traits scaled to unit variance ran through the first 2,000 SNPs of the region wi
 reaching these lines, with estimates of an ordinary size.
 gemma_fast refuses the run there with status 2, in both modes (`gemma_fast: the
 multivariate test of a SNP whose first V_g or V_e is not positive definite (MphNR): GEMMA
-reads memory it has not written here, and has no defined result`). In the fit of the null
-model the same lines are reached too (the key's `err_mv4_tiny_singular`); there GEMMA
-stopped as it does with zeros in every case seen (the key's case and one of the public
-campaign), and gemma_fast follows it. [public campaign, case `g6_mv2_mhc`; source. No
-bundled case: no synthetic input was found that reaches it in the test of a SNP]
+reads memory it has not written here, and has no defined result`). [public campaign, case
+`g6_mv2_mhc`; source. No bundled case: no synthetic input was found that reaches it in the
+test of a SNP]
+
+In the fit of the null model the same lines are reached too, and there as well the result
+is what the heap held. With `-lmm 4` and two traits of the six people of the set `tiny`
+GEMMA stopped as it does with zeros (`GSL ERROR: matrix is singular in lu.c`, status 130) in
+every run seen. With `-lmin 0` on the 150 people of the set `small` (the first `V_g` is then
+0) it ended with status 0 and wrote standard errors near 7e22. gemma_fast refuses the
+null model too, with status 2, in both modes (`gemma_fast: the multivariate null model with
+a first V_g or V_e that is not positive definite (MphNR): ...`); up to 15 December 2026 it
+went on with zeros there, which gave GEMMA's stop on the first input and not GEMMA's output
+on the others. [runs; the key's `refused_mv4_tiny_null` and `refused_mv4_small_lmin0`; the
+public campaign's `m_mv4_n1356`; found by `validation/sweep/odd_values.py`]
+
+`-nri 0` reaches unwritten memory by another way: the loop of `MphNR` then makes no step,
+the inverse Hessian it was to fill stays as allocated (`mvlmm.cpp`: the caller's
+`gsl_matrix_alloc`), and line 2744 scales it by -1; for the null model its diagonal is
+printed as `se(Vg)` and `se(Ve)` and written to the log. Two runs of the pinned binary
+printed 7.33e-158 and 2.27e-158 for the same number; the table of results was the same.
+gemma_fast refuses the run with status 2 (`gemma_fast: the multivariate null model without
+a Newton-Raphson step (-nri 0): ...`). A value of `-nri` from 1 to 9 gives the tests of the
+SNPs no step (GEMMA divides it by 10 there), which reads nothing unwritten, and runs as
+GEMMA. [runs; the key's `refused_mv1_small_nri0`]
 **Upstream:** `report`: a wrong row without a stop or a warning. Not filed; GEMMA's default
 branch was not read for this note.
+
+**5.8 The sign of NaN in a multivariate run that holds nothing but NaN.** `-lmax` of 1e11
+or more, `nan` or `inf` with two traits makes the variance components of the one-trait
+start NaN (`CalcLambda`), and from there every number of the null model and of the table.
+GEMMA ends with status 0 and prints `-nan` for most of them and `nan` for a few, the same
+way in every run seen. gemma_fast prints `nan` in some places where GEMMA prints `-nan`:
+the same lines, the same columns, NaN where GEMMA has NaN, the sign not always. The cause
+was followed to one call: `EigenProc` hands LAPACK's `dsyevr` a 2 x 2 matrix whose four
+elements are NaN with the sign bit clear; the library in GEMMA returns the eigenvalues
+(-NaN, NaN) and the vectors (NaN, NaN, NaN, -NaN), the shared routine of fast_core
+(`fast_openblas::v039::syevr`) returns (NaN, NaN) and (-NaN, NaN, NaN, NaN). A NaN's sign
+on x86-64 follows the place of each operand in each instruction, which the port of that
+routine does not follow for an input that is NaN; its key holds finite matrices. This is
+the one place known where the exact mode does not write GEMMA's bytes, and it is not
+repaired: a successor of the routine belongs to fast_core, with a key of NaN inputs. No
+finite result is touched: a run reaches it only when the matrix is NaN already.
+[`validation/sweep/odd_values.py`, which lists these command lines apart as "identical but
+for the sign of NaN"; no bundled case, because the key compares every byte]
 
 ## 6. The log
 
@@ -360,10 +412,10 @@ the others. A run in which a correction changed what is written has the line `##
 which none did has neither, and is the exact mode's but for the speed-ups
 ([IMPROVED_MODE.md](IMPROVED_MODE.md)). Each has a test of its name in `tests/modes.rs`.
 
-| Name | Note | What changes | Runs of the key it changes (of 109) |
+| Name | Note | What changes | Runs of the key it changes (of 137) |
 |---|---|---|---:|
 | `failed_fit` | 5.3 | `nan` in place of the previous SNP's `beta`, `se` (`-lmm 1`) or `p_wald` (`-lmm 4`), filesets | 0 |
-| `sqrt_negative` | 5.4 | `nan` in place of the root of the absolute value of a negative variance | 2 (`lmm4_tiny_n2`, `lmm4_flat_n3`) |
+| `sqrt_negative` | 5.4 | `nan` in place of the root of the absolute value of a negative variance | 3 (`lmm4_tiny_n2`, `lmm4_flat_n3`, `lmm4_flat_n3_region1`) |
 | `gsl_handler` | 5.5 | an error of GSL stops the run also after a search ran out of steps | 0 |
 | `bed_truncated` | 3.1 | a `.bed` file of the wrong size or start stops the run, status 2 | 0 |
 | `last_line` | 3.4 | the last line of a genotype file is read without its newline | 0 |
@@ -374,7 +426,7 @@ The key is synthetic and was written to be read by GEMMA without trouble, so the
 say little about real data; no public data have been run yet.
 
 Not corrected: `-loco` with a fileset (4.2, 5.1), the `NA` prefix of `BimbamKin` (3.3), and
-everything that gemma_fast refuses with status 2 (2.3, 2.6, 3.6, 5.6, 5.7), which stays refused
+everything that gemma_fast refuses with status 2 (2.3, 2.6, 2.7, 3.6, 5.6, 5.7), which stays refused
 in both modes.
 
 To be reported to GEMMA's maintainers (the mark `report` above; nothing is filed yet), the

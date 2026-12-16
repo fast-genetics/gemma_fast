@@ -815,6 +815,19 @@ pub fn read_file_eigen_d(file_kd: &str, error: &mut bool, eval: &mut [f64]) {
     if cr_lines > 0 { crate::changes::note("na_cr", cr_lines); }
 }
 
+/// `t % pace == 0` of the loops over SNPs, which decides when the progress bar is drawn. The
+/// one place where the display pace (`-pace`, or the larger step the tests of a BIMBAM file
+/// take) is divided by: with a pace of 0 the original divides by zero and dies of SIGFPE
+/// (status 136 in a shell) at the first SNP it meets, which has no result to follow, so the
+/// run is refused here, at the same SNP, with status 2. An analysis that never asks (`-eigen`,
+/// or the tests of a BIMBAM file of 50 SNPs or more) runs as GEMMA's does.
+pub fn at_pace(t: usize, pace: usize) -> bool {
+    if pace == 0 {
+        crate::debug::not_ported("-pace 0: GEMMA divides by the display pace here and dies of a division by zero (SIGFPE), and has no result");
+    }
+    t % pace == 0
+}
+
 /// `ProgressBar(str, p, total, ratio)` with `ratio` left at its default of -1. It leaves
 /// standard output in fixed notation with no decimals.
 pub fn progress_bar(p: f64, total: f64) {

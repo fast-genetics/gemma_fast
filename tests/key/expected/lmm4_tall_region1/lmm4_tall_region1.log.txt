@@ -1,0 +1,23 @@
+##
+## GEMMA Version    = 0.98.5 (2021-08-25)
+## GSL Version      = 2.6
+##
+## Command Line Input = gemma -bfile data/tall -k output/gk1_tall.cXX.txt -lmm 4 -region 1 -outdir output -o lmm4_tall_region1 
+##
+##
+## Summary Statistics:
+## number of total individuals = 600
+## number of analyzed individuals = 574
+## number of covariates = 1
+## number of phenotypes = 1
+## number of total SNPs/var = 120
+## number of analyzed SNPs/var = 107
+## REMLE log-likelihood in the null model = -919.973
+## MLE log-likelihood in the null model = -920.96
+## pve estimate in the null model = 0.36688
+## se(pve) in the null model = 0.0515625
+## vg estimate in the null model = 1.82333
+## ve estimate in the null model = 1.14791
+## beta estimate in the null model =   -0.498431
+## se(beta) =   0.0447195
+##
