@@ -3,8 +3,8 @@
 **State on 16 December 2026.** The benchmark on public data is made (the sections up to
 "Where GEMMA is as good or better"), and was made again, whole, after the repairs that
 followed the held-out review. Each command was run once, the charts are drawn from those
-single runs (`validation/bench/plot_bench.py`, from the tables of `docs/results`), and
-nothing is released (the held-out review: [VALIDATION.md](VALIDATION.md#the-held-out-review)). The three earlier timings on simulated data, taken while the program
+single runs (`validation/bench/plot_bench.py`, from the tables of `docs/results`); these
+are the numbers of the first release, 0.1.0 (the held-out review: [VALIDATION.md](VALIDATION.md#the-held-out-review)). The three earlier timings on simulated data, taken while the program
 was written, follow and are kept for the record: where they and the benchmark disagree,
 the benchmark holds.
 
@@ -191,8 +191,11 @@ SNPs in both programs, and for `-lm` and `-gk` gemma_fast's is above GEMMA's.
 
 **More people.** The public data have two sizes, 449 people and 1,940 mice, on different
 SNPs, which is no ladder. What follows is therefore from simulated cohorts, made by the
-committed script from the seeds of `validation/bench/scaling_cohorts.tsv` (two populations
-and families, three traits, two covariates and an intercept; `make_bench_data.py`). **Every
+committed script from the seeds of `validation/synthetic/scaling_cohorts.tsv` (two populations
+and families, three traits, two covariates and an intercept; `make_bench_data.py`, whose
+header says what it does not simulate). The two ladders vary the people and the SNPs and
+nothing else: the share of missing genotypes, the frequencies and the share of relatives
+are those of the script in every cohort. **Every
 number from here to the end of this section is from simulated data.** Each command was run
 once; the one-thread runs of the three programs ran side by side on a machine that did
 nothing else, the four-thread runs one at a time. Every run was also compared
@@ -534,7 +537,7 @@ taken before fast_core's new kernels, with the exact port only. Kept for the rec
 * **The machine:** four cores of an Intel Xeon at 2.3 GHz (AVX2, FMA, AVX-512), 15 GB, Linux,
   Rust 1.97. One command was timed at a time. During some of the one-thread rows of `tall` a
   short build and a profile ran on another core; nothing ran beside the rows of four threads.
-* **The data:** two cohorts from `validation/bench/make_bench_data.py` (relatives, two
+* **The data:** two cohorts from `validation/synthetic/make_bench_data.py` (relatives, two
   populations, three traits, three covariates, 0.5 % of the genotypes missing), as PLINK
   filesets: `wide`, 500 people and 200,000 SNPs (seed 12), and `tall`, 2,000 people and
   50,000 SNPs (seed 11). Every SNP passes GEMMA's filters; 492 and 1,981 people have the
@@ -611,7 +614,8 @@ Two things explain why the plain path costs several times GEMMA's CPU time:
   the matrix product and two thirds in the tests (last row of each table). With it and four
   threads the tests of one trait of `tall` end before GEMMA's (126 s against 166 s). Such a binary does
   not start on an x86-64 processor without FMA, which is why it is not the default; which of
-  the two a release should be is not decided.
+  the two a release should be is not settled by a measurement; the released binary is
+  built without that flag (`release.yml`), so that it starts on every x86-64 processor.
 
 ## What the fast path does
 
@@ -773,8 +777,8 @@ GEMMA=/path/to/gemma-0.98.5 OUT=docs/results/scaling bash validation/bench/scali
 The earlier measurements:
 
 ```bash
-python3 validation/bench/make_bench_data.py DATA wide 500 200000 12
-python3 validation/bench/make_bench_data.py DATA tall 2000 50000 11
+python3 validation/synthetic/make_bench_data.py DATA wide 500 200000 12
+python3 validation/synthetic/make_bench_data.py DATA tall 2000 50000 11
 GEMMA=/path/to/gemma-0.98.5 GEMMA_FAST=target/release/gemma_fast \
     bash validation/bench/run_bench.sh DATA wide WORK_wide      # writes WORK_wide/times.tsv and compare.txt
 ```
