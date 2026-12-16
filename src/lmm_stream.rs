@@ -181,6 +181,12 @@ pub(crate) fn generic(fetch_snp: &mut dyn FnMut(usize) -> (String, Vec<f64>), gw
     if num_snps < 50 {
         out::eline(&format!("{num_snps} SNPs"));
         out::eline("**** WARNING: very few SNPs processed");
+        // The warning belongs to every job. Save it before in_turn clears
+        // the shared capture, even when no SNP survives the filters.
+        if out::capturing() {
+            let (_, stderr) = out::capture_take();
+            for job in jobs.iter_mut() { job.stderr.extend_from_slice(&stderr); }
+        }
     }
     let progress_step = if num_snps / 50 > s.d_pace { num_snps / 50 } else { s.d_pace };
     for t in 0..num_snps {

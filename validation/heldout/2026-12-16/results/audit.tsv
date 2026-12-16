@@ -1,0 +1,88 @@
+kind	case	reference_exit	exact_exit	default_exit	exact_vs_GEMMA	default_vs_exact	default_vs_GEMMA	assessment
+single	no_bi	130	130	0	-	exit 1:1:1	exit 1:1:1	lmm_multiple_20000
+single	extreme2	0	0	0	-	output/result.assoc.txt 2738:22:109	output/result.assoc.txt 2738:22:109	last digit
+single	line	0	0	0	-	stdout 273:7:45	stdout 273:7:45	last_line
+single	win	0	0	0	-	stderr 18:2:1	stderr 18:2:1	na_cr
+single	shortbed	0	0	2	-	exit 1:1:1	exit 1:1:1	bed_truncated
+single	gzipall	130	130	130	stdout 185:4:28	-	stdout 185:4:28	annotation diagnostic
+single	near_limit	130	130	0	-	exit 1:1:1	exit 1:1:1	lmm_multiple_20000
+single	joint	0	2	2	exit 1:1:1	stdout 493:16:1	exit 1:1:1	MphNR: documented refusal, sqrt_negative before stop, no notice
+single	setmzjob1	0	0	0	-	output/setmz_2.assoc.txt 1738:24:67	output/setmz_2.assoc.txt 1738:24:67	last digit
+single	mix32	0	0	0	-	stdout 456:16:1	stdout 456:16:1	sqrt_negative
+single	mix48	130	130	130	-	stdout 478:16:1	stdout 478:16:1	sqrt_negative before stop, no notice
+single	mix55	0	0	0	-	stdout 478:16:1	stdout 478:16:1	sqrt_negative
+single	mix60	0	0	0	-	stdout 510:18:8	stdout 510:18:8	sqrt_negative
+single	mix68	130	130	130	-	stdout 478:16:1	stdout 478:16:1	sqrt_negative before stop, no notice
+single	mix75	0	0	0	-	stdout 456:16:1	stdout 456:16:1	sqrt_negative
+single	mix78	0	0	0	-	stdout 463:16:8	stdout 463:16:8	sqrt_negative
+single	mix103	0	0	0	-	stdout 516:18:15	stdout 516:18:15	sqrt_negative
+single	mix138	0	0	0	-	stdout 463:16:8	stdout 463:16:8	sqrt_negative
+single	mix152	0	0	0	-	stdout 545:19:22	stdout 545:19:22	sqrt_negative
+single	mix158	0	0	0	-	stdout 448:15:1	stdout 448:15:1	sqrt_negative
+single	mix170	0	0	0	-	stdout 456:16:1	stdout 456:16:1	sqrt_negative
+single	mix176	0	0	0	-	stdout 493:17:8	stdout 493:17:8	sqrt_negative
+single	mix181	0	0	0	-	stderr 1:1:1	stderr 1:1:1	sqrt_negative
+single	mix198	0	0	0	-	stderr 1:1:1	stderr 1:1:1	sqrt_negative
+single	mix201	0	2	2	exit 1:1:1	-	exit 1:1:1	MphNR: documented refusal
+single	mix212	0	0	0	-	stderr 1:1:1	stderr 1:1:1	sqrt_negative
+single	mix221	0	0	0	-	stdout 448:15:1	stdout 448:15:1	sqrt_negative
+single	mix234	0	0	0	-	stdout 503:18:1	stdout 503:18:1	sqrt_negative
+single	mix242	0	0	0	-	stderr 1:1:1	stderr 1:1:1	sqrt_negative
+single	mix276	0	0	0	-	stdout 478:17:8	stdout 478:17:8	sqrt_negative
+single	mix312	130	2	2	exit 1:1:1	-	exit 1:1:1	MphNR: documented refusal
+single	mix320	0	0	0	-	stdout 538:19:15	stdout 538:19:15	sqrt_negative
+single	mix322	0	0	0	-	stdout 448:15:1	stdout 448:15:1	sqrt_negative
+single	mix329	0	2	2	exit 1:1:1	-	exit 1:1:1	MphNR: documented refusal
+single	mix356	0	0	0	-	stdout 480:16:1	stdout 480:16:1	sqrt_negative
+single	mix357	0	0	0	-	stdout 471:17:1	stdout 471:17:1	sqrt_negative
+single	mix411	0	0	0	-	stdout 478:17:8	stdout 478:17:8	sqrt_negative
+single	mix414	0	0	0	-	stdout 448:15:1	stdout 448:15:1	sqrt_negative
+single	mix416	0	0	0	-	stderr 1:1:1	stderr 1:1:1	sqrt_negative
+single	mix431	0	2	2	exit 1:1:1	stdout 479:16:1	exit 1:1:1	MphNR: documented refusal, sqrt_negative before stop, no notice
+single	mix448	0	0	0	-	stdout 448:15:1	stdout 448:15:1	sqrt_negative
+single	mix467	0	0	0	-	stdout 463:16:8	stdout 463:16:8	sqrt_negative
+single	mix469	0	0	0	-	stderr 1:1:1	stderr 1:1:1	sqrt_negative
+single	mix470	0	0	0	-	stderr 1:1:1	stderr 1:1:1	sqrt_negative
+single	mix490	0	0	0	-	stderr 1:1:1	stderr 1:1:1	sqrt_negative
+single	mix511	0	0	0	-	stderr 18:2:1	stderr 18:2:1	sqrt_negative
+single	mix516	0	0	0	-	stderr 18:2:1	stderr 18:2:1	sqrt_negative
+single	mix520	0	0	0	-	stderr 1:1:1	stderr 1:1:1	sqrt_negative
+single	mix532	0	0	0	-	stdout 1178:50:22	stdout 1178:50:22	sqrt_negative
+single	mix534	130	130	130	-	stdout 486:17:1	stdout 486:17:1	sqrt_negative before stop, no notice
+single	mix556	0	0	0	-	stderr 1:1:1	stderr 1:1:1	sqrt_negative
+single	mix557	0	0	0	-	stderr 1:1:1	stderr 1:1:1	sqrt_negative
+single	mix563	0	0	0	-	stderr 1:1:1	stderr 1:1:1	sqrt_negative
+single	mix569	0	0	0	-	stdout 776:33:8	stdout 776:33:8	sqrt_negative
+single	mix577	130	2	2	exit 1:1:1	stdout 478:16:1	exit 1:1:1	MphNR: documented refusal, sqrt_negative before stop, no notice
+single	mix578	0	0	0	-	stderr 1:1:1	stderr 1:1:1	sqrt_negative
+single	mix583	0	0	0	-	stdout 760:32:1	stdout 760:32:1	sqrt_negative
+single	mix587	0	0	0	-	stdout 480:16:1	stdout 480:16:1	sqrt_negative
+single	mix612	0	0	0	-	stderr 1:1:1	stderr 1:1:1	sqrt_negative
+single	mix617	0	0	0	-	stdout 515:18:15	stdout 515:18:15	sqrt_negative
+single	mix620	0	0	0	-	stdout 448:15:1	stdout 448:15:1	sqrt_negative
+single	mix622	0	0	0	-	stdout 494:17:8	stdout 494:17:8	sqrt_negative
+single	mix630	0	0	0	-	stderr 1:1:1	stderr 1:1:1	sqrt_negative
+single	mix640	0	2	2	exit 1:1:1	-	exit 1:1:1	MphNR: documented refusal
+single	mix652	0	0	0	-	stderr 18:2:1	stderr 18:2:1	sqrt_negative
+single	mix668	0	0	0	-	stderr 1:1:1	stderr 1:1:1	sqrt_negative
+single	mix669	0	0	0	-	stdout 448:15:1	stdout 448:15:1	sqrt_negative
+single	mix685	0	0	0	-	stdout 647:27:1	stdout 647:27:1	sqrt_negative
+single	mix718	130	130	130	-	stdout 480:16:1	stdout 480:16:1	sqrt_negative before stop, no notice
+single	mix730	0	0	0	-	stdout 916:38:1	stdout 916:38:1	sqrt_negative
+single	mix754	0	2	2	exit 1:1:1	-	exit 1:1:1	MphNR: documented refusal
+single	mix784	0	0	0	-	stdout 919:38:1	stdout 919:38:1	sqrt_negative
+single	mix790	0	0	0	-	stdout 515:18:15	stdout 515:18:15	sqrt_negative
+single	mix812	0	0	0	-	stdout 479:16:1	stdout 479:16:1	sqrt_negative
+single	mix814	0	0	0	-	stdout 508:18:8	stdout 508:18:8	sqrt_negative
+single	idmiss	130	130	130	stdout 126:3:31	-	stdout 126:3:31	annotation diagnostic
+single	adj	0	0	0	-	stdout 384:11:10	stdout 384:11:10	sqrt_negative
+single	adjp	0	0	0	-	stdout 384:11:10	stdout 384:11:10	sqrt_negative
+single	geno_missing_gz	0	0	130	-	exit 1:1:1	exit 1:1:1	last_line on incomplete compressed row, no notice
+single	orderitem3	0	0	0	-	stdout 384:11:10	stdout 384:11:10	sqrt_negative
+batch	setpl	0	0	0	-	-	-	-
+batch	setmz	0	0	0	-	output/setmz_2.assoc.txt 1738:24:67	output/setmz_2.assoc.txt 1738:24:67	last digit
+batch	setds	1	1	1	-	-	-	-
+batch	setev	0	0	0	-	-	-	-
+batch	masks	0	0	0	-	-	-	-
+batch	order	0	0	0	-	output/order_3.log.txt 74:4:3	output/order_3.log.txt 74:4:3	sqrt_negative
+batch	region	0	0	0	-	-	-	ns_test is pre-LOCO in both modes

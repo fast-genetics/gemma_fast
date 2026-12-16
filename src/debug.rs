@@ -47,9 +47,9 @@ pub fn trapping() -> bool { TRAP.load(Relaxed) }
 
 fn end(status: i32) -> ! {
     if TRAP.load(Relaxed) { std::panic::resume_unwind(Box::new(Stop { status })); }
-    // not GEMMA's: where a correction of the default mode is why the run ends here, it says so
-    // (what the others did was to be written with results that are now not written)
-    crate::changes::stop_notes_to_stderr();
+    // Even a run that stops can already have printed a corrected result or
+    // tried to parse a line GEMMA would skip. There may be no log to explain it.
+    crate::changes::notes_to_stderr();
     std::process::exit(status);
 }
 
@@ -105,8 +105,14 @@ pub fn stop(what: &str) -> ! {
 
 /// `__enforce_fail`: the line on standard output, then SIGINT.
 pub fn enforce_fail(assertion: &str, file: &str, line: u32, function: &str) -> ! {
+    enforce_fail_bytes(assertion.as_bytes(), file, line, function);
+}
+
+pub(crate) fn enforce_fail_bytes(assertion: &[u8], file: &str, line: u32, function: &str) -> ! {
     crate::par::check();
-    out::put(&format!("ERROR: Enforce failed for {assertion} in {file} at line {line} in {function}"));
+    out::put("ERROR: Enforce failed for ");
+    out::put_bytes(assertion);
+    out::put(&format!(" in {file} at line {line} in {function}"));
     out::endl();
     raise_sigint();
 }

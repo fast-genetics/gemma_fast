@@ -198,6 +198,15 @@ pub fn run(argv: &[String]) -> i32 {
         print_license();
         return 0;
     }
+    match analyze(argv) {
+        Ok(par) => { write_log(argv, &par); 0 }
+        Err(status) => status,
+    }
+}
+
+/// The same analysis for a single run and a plain batch job. Keep the counts for
+/// the job table, even when the run is silent.
+pub(crate) fn analyze(argv: &[String]) -> Result<Param, i32> {
     let mut par = Param::new();
     assign(argv, &mut par);
 
@@ -210,14 +219,13 @@ pub fn run(argv: &[String]) -> i32 {
         let _ = d.create(&par.path_out);
     }
     if !debug::is_quiet_mode() { print_header(); }
-    if par.error { return 1; }
+    if par.error { return Err(1); }
     if debug::is_quiet_mode() { out::silence(); }
     par.check_param();
-    if par.error { return 1; }
+    if par.error { return Err(1); }
     batch_run(&mut par);
-    if par.error { return 1; }
-    write_log(argv, &par);
-    0
+    if par.error { return Err(1); }
+    Ok(par)
 }
 
 fn minutes(since: Instant) -> f64 { since.elapsed().as_secs_f64() / 60.0 }

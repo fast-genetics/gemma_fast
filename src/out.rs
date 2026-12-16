@@ -28,11 +28,14 @@ struct Captured { on: bool, stdout: Vec<u8>, stderr: Vec<u8> }
 static CAPTURED: Mutex<Captured> = Mutex::new(Captured { on: false, stdout: Vec::new(), stderr: Vec::new() });
 
 /// `cout << text`
-pub fn put(s: &str) {
+pub fn put(s: &str) { put_bytes(s.as_bytes()); }
+
+/// A diagnostic may include bytes from a malformed input file.
+pub(crate) fn put_bytes(bytes: &[u8]) {
     crate::par::check();
     let mut c = COUT.lock().unwrap();
     if c.silenced { return; }
-    c.buf.extend_from_slice(s.as_bytes());
+    c.buf.extend_from_slice(bytes);
     if c.buf.len() > 1 << 16 { write_out(&mut c); }
 }
 

@@ -2,18 +2,16 @@
 
 gemma_fast has two modes.
 
-* **The default mode** reaches GEMMA's answer by faster routes. The method is GEMMA's: the
-  same grid of lambdas, the same solvers with the same tolerances, the same tests, the same
-  places where GEMMA warns, stops, or carries a value from one SNP to the next. What changes
-  is the order in which some sums are formed, so the last digits of some numbers can differ
-  from GEMMA's. No test, count, filter, row, `nan`, exit status or chosen optimum differs
-  for that reason: where such an outcome hangs on the last bits of GEMMA's sums, the default
-  mode computes that SNP by GEMMA's own route ("Where a test is ill-posed"). The default
-  mode also corrects eight errors of GEMMA ("The corrections").
-* **The exact mode** is GEMMA 0.98.5's bytes, as before: `-exact` anywhere on the command
-  line (not an option of GEMMA 0.98.5, which answers it with "unrecognized option"), or the
-  environment variable `GEMMA_FAST_EXACT=1` (set, and neither empty nor `0`) for scripts
-  that build GEMMA's command lines. Use it to reproduce an analysis made with GEMMA.
+* **The default mode** uses GEMMA's grid of lambdas, solvers, tolerances and
+  tests. It forms some sums in a different order, which can affect the last
+  digits. If the checks below indicate that rounding might change a decision,
+  the program evaluates that SNP using GEMMA's operation order
+  ([Where a test is ill-posed](#where-a-test-is-ill-posed)). The default mode
+  also [corrects eight errors of GEMMA](#the-corrections).
+* **The exact mode** follows GEMMA 0.98.5's operation order. Use `-exact` anywhere on
+  the command line or set `GEMMA_FAST_EXACT=1`. Both modes stop on a gzip read
+  error or invalid UTF-8 in identifiers or alleles. See
+  [Known and open](VALIDATION.md#known-and-open) for limitations of exact reproduction.
 
 Each change has a name; `gemma_fast changes` lists them, and `GEMMA_FAST_OFF=name[,name]`
 turns some off (a name that is not a change stops the program with status 2). The log of a
@@ -23,13 +21,12 @@ run in the default mode has one more line, after the lines on the build:
 ## gemma_fast mode  = default, GEMMA's method by faster routes and with corrections (changes on: lmm_sums, lmm_logdet, failed_fit, sqrt_negative, gsl_handler, bed_truncated, last_line, na_cr, lmm_multiple_20000, output_truncated; -exact or GEMMA_FAST_EXACT=1 gives GEMMA's numbers)
 ```
 
-(The line names every change that is on, the corrections too.) Every other line of the log,
-standard output, standard error and the exit status are those of the exact mode, unless a
-correction acted in the run: then the log and standard error say so (see "The corrections").
-
-The order of every new sum is fixed by the program, not by the processor or the threads: the
-default mode writes the same bytes on the plain path (`GEMMA_FAST_PLAIN=1`), on one thread
-and on four, with and without the vector instructions, and on every run.
+The line lists all enabled changes. The [corrections](#the-corrections) can
+change results, messages or exit status. The program fixes the order of its
+sums across processors and thread counts. The tests compare the plain path
+(`GEMMA_FAST_PLAIN=1`), one and four threads, and the two implementations of
+the vector sums. See [validation](VALIDATION.md#the-default-mode-against-the-exact-mode)
+for the scope of these comparisons.
 
 ## The changes
 
@@ -149,20 +146,26 @@ example and the test that shows it.
 | `lmm_multiple_20000` (5.2) | the mixed model on BIMBAM files stops when the number of analysed SNPs is a multiple of 20,000, or 0 (no SNP is left to test after the filters or of a `-snps` list) | the empty last block is skipped and the table is written; with no SNP it is the header alone, as GEMMA writes it from a fileset | 0 |
 | `output_truncated` (2.8) | an output file that cannot be written whole (a full disk, a quota) is left cut short where the first write failed, without a word, and the run ends with status 0 | the part that was written is removed and the run stops with status 2 and the name of the file | 0 |
 
-A run in which a correction changed what is written has one line per correction in its log
-(`## gemma_fast <name> = <text>`, after the line of the mode) and on standard error
-(`gemma_fast: <name>: <text>`), with a count where there is one. A run that a correction
-stops has the line on standard error (`bed_truncated` and `output_truncated`: no log, as for
-every stop with status 2; `gsl_handler`: after GSL's message). In `gemma_fast batch` the lines are in the log of the
-job; a job that stops has no log, and its message in the table of jobs is GEMMA's (or the
-`bed_truncated` or `output_truncated` line).
+In multivariate tests with `-crt`, `sqrt_negative` can also turn a Wald p-value
+into `nan`, even when GEMMA prints a very small finite value. The independent
+review of 0.1.0 saw eight such changes in six simulated cases. Two of GEMMA's
+p-values were below 5e-8. A missing p-value gives no evidence for or against
+association.
+
+For a completed single run, each correction that changed the result is named
+in the log (`## gemma_fast <name> = <text>`) and on standard error
+(`gemma_fast: <name>: <text>`), with a count where there is one. On a stop, check
+standard error. As of 0.1.1 it also names corrections that acted before a later
+error stopped the run, even when no log was written. In `gemma_fast batch`, check
+the status of each job in the jobs table. Look in the job's log for notices on
+success and in the table for the message on failure. Earlier files may remain if
+a job stops before writing.
 
 The counts are those of `tests/modes.rs` on the key, which is synthetic and holds no file
 with Windows line ends, no cut `.bed` file, no run on a full disk and no BIMBAM run of
-20,000 SNPs (GEMMA writes nothing there, so there was nothing to store). They say that the corrections leave ordinary
-runs alone, not how often real data meet them. The public campaign does: there
-`failed_fit` and `sqrt_negative` acted, the others did not
-([VALIDATION.md](VALIDATION.md#the-corrections-on-public-data)).
+20,000 SNPs (GEMMA writes nothing there, so there was nothing to store). The counts in a test set cannot estimate how often a
+correction acts in other data. In the 0.1.0 public campaign two corrections acted,
+`failed_fit` and `sqrt_negative` ([the recorded counts](VALIDATION.md#the-corrections-on-public-data)).
 
 ## What was measured
 
@@ -241,40 +244,59 @@ had found a `beta` 5.4e-5 of its `se` apart and a `p_wald` 1.35e-5 apart.
 
 ### Public data, with every digit
 
-The comparison of the public campaign reads the tables as GEMMA prints them, with six
-digits, so its "largest relative difference" is a last printed digit and says nothing below
-1e-6. For the bounds, the 66 cases of the campaign that are a relationship matrix, an
-eigendecomposition or tests of one trait, without the whole genome, were run again in both
-modes with 17 digits (16 December 2026; 11,948,154 rows of tests on the 1,940 mice and the
-449 people, every chain in its own mode), and every row was held against the bounds of
-`tests/modes.rs`:
+The [public campaign](VALIDATION.md#the-public-campaign) compares the association
+tables at GEMMA's usual precision, six digits after the decimal point in scientific
+notation. The largest printed relative difference in `p_lrt` was 9.3e-4 for a p-value
+near 1. Rounding can hide smaller differences or shift a value by one printed unit.
+The [bundled key](#the-bundled-key-both-modes) and [random option sets](#random-option-sets)
+test the numerical bounds at 17 digits after the point.
 
-| Column | Largest difference | Bound of the test |
-|---|---:|---:|
-| `beta` (relative to `se`) | 5.1e-8 | 1e-6 |
-| `se` | 5.5e-9 | 1e-6 |
-| `logl_H1` | 1.0e-9 | 1e-8 |
-| `l_remle` | 2.2e-8 | 1e-7 |
-| `l_mle` | 6.3e-9 | 1e-7 |
-| `p_wald` | 1.1e-7 | 1e-6 |
-| `p_score` | 4.4e-7 | 1e-6 |
-| `p_lrt`, p up to 0.5 | 1.6e-6 (a p of 0.488) | by the likelihoods; none beyond it |
-| `p_lrt`, any p | 9.3e-4 (0.99999 against 0.99906) | by the likelihoods; none beyond it |
+**Correction to the 0.1.0 account.** The 17-digit maxima previously reported here for
+11,948,154 rows cannot be verified from the repository. The campaign runner
+`validation/public/03_campaign.py` clears `GEMMA_FAST_TEST_DIGITS` in its child processes,
+and no separate script or full-precision output was saved here. The 66 cases in
+[the printed results](results/public/default_vs_exact.tsv) of kind `gk`, `eigen`, `lmm`
+or `batch` whose names do not start with `gg_` total 12,397,132 rows, a difference of
+448,978. The reason for the gap is unknown. The public campaign therefore gives no
+full-precision bound for that set.
 
-So on real data a `p_lrt` near 1 moved in its fourth digit, forty times more than in the
-random option sets, and a `p_lrt` below 0.5 by 1.6e-6, more than the 1e-6 of the other
-p-values: the bound of `p_lrt` is the one its two likelihoods give, not a fixed number.
-The largest differences are in `g22_lmm4_s_n50` (a trait of which the matrix explains
-nothing) and in `g6_lmm4_c`. The whole genome was not run with 17 digits. This run is not
-a committed script: it is the campaign with `GEMMA_FAST_TEST_DIGITS=17` in the
-environment and the bounds applied row by row.
+To inspect a single public case at 17 digits, run the executable directly. This
+example uses `m_gk1` and `m_lmm4` from [cases.tsv](../validation/public/cases.tsv) after
+[preparing the data](VALIDATION.md#running-the-campaign). It writes to a fresh directory
+outside the campaign results.
+
+```bash
+(
+  set -eu
+  out=$(mktemp -d)
+  echo "$out"
+  unset GEMMA_FAST_OFF GEMMA_FAST_PLAIN
+  export GEMMA_FAST_TEST_DIGITS=17 GEMMA_FAST_THREADS=1
+  for mode in exact default; do
+    if [ "$mode" = exact ]; then export GEMMA_FAST_EXACT=1; else export GEMMA_FAST_EXACT=0; fi
+    target/release/gemma_fast -bfile "$W/data/mouse_hs1940" -gk 1 -outdir "$out" -o "$mode-gk"
+    target/release/gemma_fast -bfile "$W/data/mouse_hs1940" -k "$out/$mode-gk.cXX.txt" \
+      -lmm 4 -outdir "$out" -o "$mode"
+    head -n 2 "$out/$mode.assoc.txt"
+  done
+  cmp "$out/exact-gk.cXX.txt" "$out/default-gk.cXX.txt"
+  wc -l "$out/"*.assoc.txt
+)
+```
+
+For this check, the two relationship matrices were identical and each association
+file had 10,768 data rows plus a header. You can see differences below the sixth
+decimal place in the first row. This example covers only one mouse analysis.
 
 ### Simulated cohorts
 
-Cohorts from `validation/synthetic/make_bench_data.py` (relatives, two populations, three
-traits, three covariates, 0.5 % of the genotypes missing; generated, not stored): `-lmm 4`
-with the first trait and the covariates on the matrix GEMMA wrote, both modes, 17 digits.
-Largest relative difference per column (here relative to the value itself, `beta` too):
+These measurements predate the final search rule. They do not test the bounds of
+the released version. The three cohorts from `validation/synthetic/make_bench_data.py`
+include relatives, two populations, three traits, three covariates and 0.5% missing
+genotypes. Each analysis used `-lmm 4`, the first trait, the covariates and GEMMA's
+relationship matrix. The first two cohorts were compared at 17 digits and the third
+only at six. The largest relative differences below use each column's own value as
+the denominator, including `beta`.
 
 | Cohort | SNPs | Differ at 6 digits | `beta` | `se` | `logl_H1` | `l_remle` | `l_mle` | `p_wald` | `p_lrt` | `p_score` |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -282,12 +304,12 @@ Largest relative difference per column (here relative to the value itself, `beta
 | 2,000 people (`tall`, seed 11) | 50,000 | 9 rows: `beta` 1, `p_wald` 1, `p_lrt` 7 | 1.2e-8 | 1.2e-13 | 3.8e-15 | 5.5e-13 | 5.3e-13 | 2.0e-11 | 2.7e-8 | 3.9e-12 |
 | 1,000 people (seed 7) | 20,000 | 1 row: `p_lrt` | | | | | | | | |
 
-(The third cohort was compared at six digits only. The first two were measured before the
-rule of "Where a test is ill-posed"; the third again with its items 1 to 8: the same one
-row, and none of its 20,000 SNPs goes GEMMA's route. None was measured again with item 9,
-which only sends more SNPs GEMMA's route; the `l_remle` of 1.6e-6 in the first row is from
-before items 5 and 9 and is above the bound that the tests now enforce.) No discrete difference in any of them: the
-same rows, no `nan` on one side only, no p-value across 5e-8 or 0.05, no lambda that moved
+The first two cohorts predate the rule in "Where a test is ill-posed". The
+`l_remle` difference of 1.6e-6 for the first exceeds today's 1e-7 bound. The third
+cohort was also measured with items 1 to 8 of the rule, with the same one row
+differing and no SNP taking GEMMA's route. None was measured again with item 9.
+All three comparisons gave the same rows and the same pattern of `nan`. No
+p-value crossed 5e-8 or 0.05 and no lambda moved
 by more than the search's tolerance. The largest relative differences of `beta` and `p_lrt`
 are where the value itself is near 0 (`beta`) or the likelihood ratio is near 0 (`p_lrt`
 near 1), where a difference of 1e-12 in the log-likelihood is a relative difference of
@@ -475,8 +497,10 @@ with the corrections off, in two cases.
   apart). Searches over about 650 synthetic cohorts (40 to 200 people, unrelated and in
   families) found no such row, so the key has no case of it.
 
-With both items the public campaign has no discrete difference in 25.7 million tests of a
-SNP, and neither have the key and the synthetic searches run again.
+With both items in place the 0.1.0 public comparison reported no unexplained
+discrete differences in 25.7 million tests of a SNP. Its correction checks were
+at the [case level](VALIDATION.md#the-public-campaign). The key and the repeated
+synthetic searches also found no discrete difference from the changed sums.
 
 **What the held-out review found.** The rule then had no item 9, and the documents gave
 the largest differences of the public campaign as if they were bounds (`beta`, `se` and

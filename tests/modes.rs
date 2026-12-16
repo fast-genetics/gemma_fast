@@ -826,6 +826,18 @@ fn last_line_a_last_line_without_its_newline_is_read() {
         assert_eq!(no.file(ext), ex_cut.file(ext), "{tag}");
         assert!(said(&no).is_none());
     }
+    // An incomplete last record changes whether the run stops. The failed
+    // run has no log, so the correction must also be visible on stderr.
+    std::fs::write(w.join("short.geno.txt"), format!("{geno}rsLAST,A,C,1")).unwrap();
+    let args = "-g short.geno.txt -p data/small.pheno.txt -lm 1";
+    let ex = ran(&w, EXACT, args, "short_ex");
+    assert_eq!(ex.status, 0);
+    assert_eq!(ex.assoc(), first);
+    let de = ran(&w, DEFAULT, args, "short_de");
+    assert_eq!(de.status, 130);
+    assert!(de.stderr.contains("Parsing input file"));
+    assert_eq!(de.stderr.matches("gemma_fast: last_line:").count(), 1);
+    assert!(!de.has("log.txt") && !de.has("assoc.txt"));
     let _ = std::fs::remove_dir_all(&w);
 }
 

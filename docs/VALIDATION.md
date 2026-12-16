@@ -1,16 +1,14 @@
 # Validation of gemma_fast
 
-**State on 16 December 2026, for the first release (0.1.0).** Two tiers of the answer key
-exist: the bundled one (137 runs on synthetic data) and a campaign on public data (99
-command lines on 1,940 mice and on 449 people with up to 6.7 million SNPs). In the exact
-mode both pass in every byte on Linux x86-64: of the public campaign, all 679 outputs of
-the 96 cases that GEMMA ran and gemma_fast does not refuse. One difference of the exact
-mode is known and not repaired: in a run whose results are all NaN it gives NaN wherever
-GEMMA gives NaN and can differ in its sign ("The held-out review", the sweep). The campaign found four things that the bundled key had not,
-all repaired ("What the campaign found"). One held-out review was made, on 15 and 16 December 2026: its first run failed on 1 of 551
-calls in each mode and showed three errors of the documents; after the repairs the same
-reviewer ran its unchanged set again, and every call passed ("The held-out review"). What
-is known and open is listed at the end.
+See the [independent review and fixes for 0.1.1](#independent-review-of-010).
+
+**Evidence for 0.1.0.** On Linux x86-64 the bundled key checked 126 synthetic
+cases against GEMMA and required 11 refusals. In the public campaign the exact mode
+matched all 679 outputs from 96 of the 99 cases. The other three comprised two
+refusals and one command skipped by GEMMA. See [the public campaign](#the-public-campaign)
+for the limits of those checks and [the first held-out review](#the-held-out-review)
+for the 551 checks on a separate set. The results below identify which runs preceded
+the changes in 0.1.1.
 
 ## The original, pinned
 
@@ -269,10 +267,11 @@ corrects eight errors of GEMMA; the exact mode is what the key holds. What is ch
   analysis and both formats, in both modes: status 2, the `gemma_fast:` line and no file
   where GEMMA divides by the pace, and the bytes of the same run without `-pace` where it
   does not.
-* **Three simulated cohorts** (500 people and 200,000 SNPs, 2,000 and 50,000, 1,000 and
-  20,000; measured before the held-out review and not again): 5, 9 and 1 rows of the tests
-  differ at six digits, none discretely. The tables are in
-  [IMPROVED_MODE.md](IMPROVED_MODE.md#simulated-cohorts).
+* **Three earlier simulated cohorts** (500 people and 200,000 SNPs, 2,000 and 50,000,
+  1,000 and 20,000) had 5, 9 and 1 differing rows at six digits and no discrete change.
+  They predate the final search rule. The first had an `l_remle` difference larger than
+  today's bound, and the third was compared only at six digits. See
+  [the historical measurements](IMPROVED_MODE.md#simulated-cohorts).
 * **The corrections** (`tests/modes.rs`, one test each): on input the test makes (a cohort
   of two people on which a fit fails, a cut `.bed` file, a genotype file without its last
   newline, files with Windows line ends, 20,000 and 0 analysed SNPs of the set `wide`, a
@@ -284,7 +283,7 @@ corrects eight errors of GEMMA; the exact mode is what the key holds. What is ch
   the exact mode's own values for every field the correction does not touch. Each error was
   also seen in the pinned binary, except `gsl_handler`, which no known input reaches
   ([GEMMA_NOTES.md](GEMMA_NOTES.md), section 7). Counts on the key: `sqrt_negative` changes
-  3 runs of 137, the other six none; on public data see "The public campaign".
+  3 runs of 137, the other seven none; on public data see "The public campaign".
 * **Where a test is ill-posed** (`tests/modes.rs`,
   `the_modes_end_alike_where_a_test_is_ill_posed`): with the filters off, a SNP that equals
   a covariate stops GEMMA with an error of GSL in some runs and gives a row without meaning
@@ -302,11 +301,17 @@ corrects eight errors of GEMMA; the exact mode is what the key holds. What is ch
 
 ## The public campaign
 
-Run on 15 and 16 December 2026 on Linux x86-64, on public data only, whole, after the
-repairs that followed the held-out review. Three programs ran every
-case: the pinned binary of GEMMA 0.98.5, `gemma_fast -exact` and `gemma_fast` in its default
-mode. The tables of results are in `docs/results/public/` (times and counts, no result per
-variant); the scripts are in `validation/public/`, numbered in the order they are run.
+The results here come from the 0.1.0 campaign on 15 and 16 December 2026, on
+Linux x86-64. The programs were GEMMA 0.98.5, `gemma_fast -exact` and `gemma_fast` in
+its default mode. [The saved tables](results/public/) contain times and counts.
+The [scripts](../validation/public/) are numbered in the order they run.
+
+**Limits of the 0.1.0 checks.** The preparation script recorded hashes without
+checking them against the committed list. The comparison script could pass with
+missing cases. It also allowed a correction in one batch job to explain a difference
+in another. The published counts reconcile with the tables, but those tables cannot
+establish that each changed value had a correction in its own job. Version 0.1.1
+adds the checks described below. The 0.1.0 tables are unchanged.
 
 ### The data
 
@@ -335,9 +340,9 @@ simulated cohorts below.
 raw.githubusercontent.com, the expression table from ftp.ebi.ac.uk, the sample table and the
 22 VCF files, 29.8 GB, from ftp.1000genomes.ebi.ac.uk), checks each against its SHA-256 in
 `validation/public/downloads.sha256`, and converts each VCF file to a fileset with PLINK 2
-and removes it. `02_prepare.sh` makes the sets above; the SHA-256 of the 27 files it makes
-are in `validation/public/prepared.sha256`, so that a second machine can see that it runs
-the same input. No file of the data is in the repository.
+and removes it. As of 0.1.1, `02_prepare.sh` checks all 27 prepared files against
+[`prepared.sha256`](../validation/public/prepared.sha256) before recording success.
+No file of the data is in the repository.
 
 ### The cases
 
@@ -352,7 +357,7 @@ eigendecomposition of an earlier case: every chain is `-gk`, then `-eigen` or `-
 | `-eigen` | 5 | of both matrices, of the matrix of the whole genome |
 | `-lmm`, one trait | 42 | `-lmm 1` to `4`, with and without covariates, both formats with and without annotation, `-d -u`, each trait of the mice, the filters, `-snps`, `-notsnp`, `-loco`, a matrix of the SNPs that are tested, chromosome 6 with a trait of the MHC, the whole genome |
 | `-lmm`, several traits | 14 | 2, 3 and 4 traits, each test, covariates, `-crt`, both formats, `-d -u`, `-snps`, `-loco` |
-| `-lm` | 15 | `-lm 1` to `4`, covariates, both formats, the MHC, the whole genome |
+| `-lm` | 15 | `-lm 1` to `4`, covariates, both formats, all of chromosome 6 for an MHC trait (`g6_lm1_mhc`), the whole genome |
 | `gemma_fast batch` | 4 | 6 traits of the mice from both formats (every trait has its own pattern of missing values), 40 and 20 traits of `geuv` (one group); GEMMA runs one run per trait |
 
 Three cases are not three programs against each other. `gg_lmm4_c` (the whole genome, `-lmm
@@ -364,7 +369,12 @@ three ran. `g6_mv2_mhc` and `m_mv4_n1356` are runs on which GEMMA has no defined
 
 ### What is compared
 
-`04_compare.py`, in four parts.
+From 0.1.1, `04_compare.py` rejects an empty selection and missing runs, streams or
+required outputs. Select a subset explicitly with `--only REGEX`. Every selected
+case must be present for both modes and for GEMMA, except for the explicit GEMMA
+skip. If a four-thread or routes directory exists, it too must cover the selection.
+The script checks successful batch jobs against their own tables, including the row
+count in `ns_test`. The comparison has four parts.
 
 1. **The exact mode against GEMMA**: exit status, standard output, standard error and every
    file, byte for byte, with the lines of the log left out that the bundled key leaves out
@@ -374,10 +384,11 @@ three ran. `g6_mv2_mhc` and `m_mv4_n1356` are runs on which GEMMA has no defined
 2. **The default mode against the exact mode**: the exit status, which files exist, the rows
    of every table, every field that is not a number, every `nan` and infinity, every p-value
    on its side of 5e-8 and of 0.05 and the optimum of lambda (two values of `l_remle` or
-   `l_mle` more than 1e-3 apart, relative, are two optima) must be equal, unless the difference is of the kind a
-   correction makes and the log of the run says that correction acted; such differences are
-   counted per correction. Numbers are compared per column (how many differ as printed, and
-   the largest relative difference).
+   `l_mle` more than 1e-3 apart, relative, are two optima) must be equal. A correction
+   can account for a difference only if it affects that kind of field and is named
+   in that job's log, or on standard error for a single run that stopped without a log.
+   The script counts these differences per correction. It also reports how many
+   printed values differ and the largest relative difference per column.
 3. **Threads**: the files of the runs on four threads against those on one.
 4. **The routes**: how many tests of a SNP the default mode computed by GEMMA's own route,
    and why (`GEMMA_FAST_TEST_ROUTES=1`).
@@ -398,8 +409,9 @@ modes, where GEMMA dies with status 130, the first after 193 CPU seconds (findin
 below). The largest files compared are the tables of the whole genome: 6,671,528 rows each
 (`gg_lmm1`, `gg_lm1_c`).
 
-**The default mode against the exact mode.** All 99 cases; nothing discrete differs that a
-correction does not account for. The numbers are in "The two modes on public data".
+**The default mode against the exact mode.** Across 99 cases, the 0.1.0 checker
+reported no unexplained discrete differences. Its batch checks pooled notices across
+jobs. The numbers are in "The two modes on public data".
 
 **Threads.** The default mode on four threads wrote the bytes of the default mode on one
 thread in all 99 cases (634 outputs; of the standard error of a batch, whose last line says
@@ -433,10 +445,9 @@ key had passed with each of them.
    7e22.
    Since 16 December 2026 both modes refuse the null model there too; the key's case is
    `refused_mv4_tiny_null` (with `refused_mv4_small_lmin0`), and `m_mv4_n1356` is marked
-   `undefined` like `g6_mv2_mhc`. No small synthetic
-   input that reaches the refusal in the test of a SNP was found (the sets of the key,
-   pairs of their traits, traits scaled by 50 to 1,000), so no bundled case holds that
-   one; the public case does.
+   `undefined` like `g6_mv2_mhc`. The bundled key did not reach the refusal in
+   the test of a SNP. The subsequent independent review of 0.1.0 reached it in
+   five simulated cases, including `mix201`.
 2. **The default mode differed discretely from the exact mode in one case** with the
    corrections off, `g22_lmm1_own` (183,388 SNPs of chromosome 22, the relationship matrix
    of those same SNPs, a trait of which that matrix explains nothing): in 4 rows GEMMA and
@@ -466,11 +477,10 @@ key had passed with each of them.
 
 ### The two modes on public data
 
-The default mode against the exact mode, each in its own chain (a test of the default mode
-reads the relationship matrix the default mode made, which is now the exact mode's, byte
-for byte). Of 523 files and streams, 414 are the same bytes. No row, name, `nan`, exit
-status, side of a p-value or optimum of lambda differs but where a correction acted (next
-section).
+Each mode read the relationship matrix it had computed. Of 523 files and streams,
+414 were identical. The 0.1.0 comparison attributed the discrete differences to
+corrections at the case level. The original totals below do not distinguish the
+jobs in a batch.
 
 | What | Cases | Numbers | Differ as printed | Largest difference |
 |---|---:|---:|---:|---|
@@ -485,7 +495,7 @@ tests that read it then differed too, one case by 2e-3 in a `p_wald`. That chang
 removed ("The held-out review"), and with it every difference outside the tests of one
 trait.
 
-The comparison reads the tables as printed, with six digits:
+The comparison used scientific notation with six digits after the decimal point.
 
 | Column | Numbers | Differ as printed | Largest relative difference, as printed |
 |---|---:|---:|---:|
@@ -501,24 +511,19 @@ The comparison reads the tables as printed, with six digits:
 | `beta_1`, `beta_2`, ... (several traits) | 1,420,434 | 0 | 0 |
 | `Vbeta_1_1`, ... (several traits) | 2,277,811 | 0 | 0 |
 
-A difference of about 1e-6 in this table is one unit of the last printed digit, not the
-size of the difference. For that, 66 of the cases (every one that is a matrix, an
-eigendecomposition or tests of one trait, without the whole genome) were run again in both
-modes with 17 digits and held, row by row, against the bounds that `tests/modes.rs`
-enforces on the key: in 11,948,154 rows of tests the largest differences were 5.1e-8 of
-its `se` for `beta`, 5.5e-9 for `se`, 1.0e-9 for `logl_H1`, 2.2e-8 for `l_remle`, 6.3e-9
-for `l_mle`, 1.1e-7 for `p_wald` and 4.4e-7 for `p_score`, each within its bound, and no
-`p_lrt` beyond the bound its two likelihoods give
-([IMPROVED_MODE.md](IMPROVED_MODE.md#public-data-with-every-digit)). That run is not a
-committed script and was not made for the whole genome.
+A relative difference of about 1e-6 can be a single unit in the last printed
+digit. These rounded tables cannot establish the bounds on the underlying doubles.
+The earlier 17-digit summary for 66 cases could not be reproduced from the scripts
+or reconciled with the recorded row counts.
+[IMPROVED_MODE.md](IMPROVED_MODE.md#public-data-with-every-digit) explains the gap
+and shows how to inspect one public case at 17 digits.
 
 What stands out, and why:
 
 * **`p_lrt`, 518,006 values.** Nearly all are p-values near 1: the statistic is twice the
   difference of two likelihoods that agree in ten or more digits, so its last digits are
   those of the sums, and near 1 the p-value moves with them (at most 9.3e-4, a `p_lrt` of
-  0.99999 against 0.99906). For a `p_lrt` up to 0.5 the largest difference with every
-  digit was 1.6e-6. No p-value crosses 0.05 or 5e-8.
+  0.99999 against 0.99906). No finite p-value crossed 0.05 or 5e-8 in these printed tables.
 * **The log and standard output**: no number differs but in the lines of a correction.
 
 **By GEMMA's own route.** Of the 25,740,188 tests of a SNP in the 46 cases of the tests of
@@ -534,37 +539,41 @@ after the held-out review) 4,346.
 
 ### The corrections on public data
 
-A correction acted when the log of the default mode's run has its line. In the 99 cases:
+These are the original counts from 0.1.0. In a stopped run with no log, that
+checker inferred `sqrt_negative` from the standard errors on standard output.
+Version 0.1.1 checks the notice on standard error for those runs.
 
-| Correction | Cases | Count in the logs | Where |
+| Correction | Cases | Count recorded by the 0.1.0 checker | Where |
 |---|---:|---:|---|
 | `failed_fit` | 4 | 506 rows | `g22_lmm1_own` (12 rows), `g6_lmm4_c` (52), `g6_lmm1_n102` (131), and 11 of the 40 jobs of `g22_batch40` (311) |
 | `sqrt_negative` | 15 | 42 | 10 cases of the tests of one trait and the two batches of `geuv`: `se(pve)` of the null model, the root of a negative variance, is `nan` (traits of which the matrix explains nothing); `g22_mv1_n123_c`, `gb_mv4_n1to4_snps22` and the run that is refused: standard errors of `Vg` and `Ve` |
 | `gsl_handler`, `bed_truncated`, `last_line`, `na_cr`, `lmm_multiple_20000` | 0 | 0 | the inputs of the campaign are well-formed, and no case has a multiple of 20,000 SNPs analysed |
 | `output_truncated` | 0 | 0 | added after the first campaign and counted in the lanes run again on 16 December 2026; it acts only where a write to an output file fails |
 
-`failed_fit` is the one that matters to a reader of GEMMA's tables: in those 506 rows GEMMA
-writes the `beta` and `se` (or, with `-lmm 4`, the `p_wald`) of the SNP before, beside a
-`nan`. Every field the comparison found changed is one of these two kinds, in a run whose
-log names the correction.
+On the 506 rows attributed to `failed_fit`, GEMMA wrote the preceding SNP's `beta`
+and `se` (`-lmm 1`) or `p_wald` (`-lmm 4`) beside a `nan`.
 
 ### Running the campaign
 
 ```bash
 # PLINK 2 and python3 with numpy are needed; the work directory needs about 25 GB (3 GB of data, the rest the outputs of five lanes)
 export W=$HOME/gemma_fast_public                      # any directory outside the repository
-bash validation/public/01_download.sh $W              # 30 files, 29.8 GB downloaded, each checked by its SHA-256
-bash validation/public/02_prepare.sh $W               # the sets; checks validation/public/prepared.sha256
+bash validation/public/01_download.sh "$W"              # 30 files, 29.8 GB downloaded, each checked by its SHA-256
+bash validation/public/02_prepare.sh "$W"               # the sets; checks validation/public/prepared.sha256
 cargo build --release
-GEMMA=/path/to/gemma-0.98.5 python3 validation/public/03_campaign.py --work $W    # GEMMA, -exact and the default mode, one thread each, side by side
-python3 validation/public/03_campaign.py --work $W --programs default4,routes     # four threads, alone
-python3 validation/public/04_compare.py --work $W --out docs/results/public       # exit status 1 on any difference
-python3 validation/public/04_compare.py --work $W --plant gb_lmm1_c_noanno
-python3 validation/public/05_tables.py docs/results/public/times.tsv totals       # the tables of BENCHMARKS.md
+GEMMA=/path/to/gemma-0.98.5 python3 validation/public/03_campaign.py --work "$W" --programs gemma,exact,default
+python3 validation/public/03_campaign.py --work "$W" --programs default4,routes     # four threads, alone
+python3 validation/public/04_compare.py --work "$W" --out "$W/results"
+python3 validation/public/04_compare.py --work "$W" --plant gb_lmm1_c_noanno
+python3 validation/public/05_tables.py "$W/results/times.tsv" totals
 ```
 
-`03_campaign.py` checks the SHA-256 of the binary of GEMMA and does not run a case again
-that is in its table of times. On the machine of [BENCHMARKS.md](BENCHMARKS.md) the three
+Use a fresh work directory for a new build. `03_campaign.py` checks the SHA-256 of
+the binary of GEMMA and skips cases already in its table of times. Keep new results
+outside `docs/results/public` to preserve the historical campaign. To test the
+comparison logic with small inputs, run `python3 validation/test_comparisons.py`.
+
+**History of the 0.1.0 campaign.** On the machine of [BENCHMARKS.md](BENCHMARKS.md) the three
 lanes took about two and a half hours on the clock (GEMMA's lane is the longest), the runs
 on four threads about 45 minutes. Last run on 15 and 16 December 2026, with the result
 above. Two changes to `src/` were made after it (the last before them is the commit
@@ -576,9 +585,9 @@ correction `output_truncated`). After both, on 16 December 2026, the lanes of th
 mode and of the default mode on one thread were run again with the binary of commit
 `214c6f5` against GEMMA's stored lane (two runs at once, so their times are not those of
 the benchmark and the tables of times were not replaced), and `04_compare.py` gave the
-result above: 679 of 679 outputs of the exact mode identical to GEMMA's, no discrete
-difference between the modes that a correction does not explain, the same counts of the
-corrections (`output_truncated`: 0). After the pin of fast_core was raised to 0.27.0 and the
+same result. All 679 outputs of the exact mode matched GEMMA's. The checker
+reported no unexplained discrete difference and the same correction counts
+(`output_truncated` acted zero times). After the pin of fast_core was raised to 0.27.0 and the
 eigendecomposition moved to `dsyevr_lower_v2` (the same day), the same two lanes were run
 once more with that build, with the same result in every count, and the sweep of odd
 values below was run again. The lane on four threads and the lane of the routes
@@ -632,33 +641,52 @@ sets drawn at random from a seed, 5 options documented as not ported, 3 inputs d
 as undefined in GEMMA and 4 calls outside what the documents list. The data: 1000 Genomes
 phase 3, chromosome 21 (661, 489 and 2,504 people, up to 60,000 SNPs, as PLINK and as
 BIMBAM) with simulated phenotypes, and simulated cohorts of 12 to 500 people from the
-reviewer's own seeds. GEMMA ran 546 of the calls, twice, with the same bytes both times
-(about 2,700 seconds); the other 5 are the refusals. None of the calls is a run of the
-bundled key: the reviewer wrote them on data of its own before it could read the key. What is compared: exit
-status, standard output and error, every file, and the log without the lines on the
-machine, the date and the timings (the rules are the docstring of `common.py`).
+reviewer's own seeds. Of the 551 calls, **543 had GEMMA references**. Eight tested
+only a refusal, five for unsupported options and three for inputs undefined in GEMMA.
+The reviewer reported running the reference cases twice with the same bytes each
+time. No call came from the bundled key. The comparison covered exit status, standard
+output and error, files and logs, with the exceptions in `common.py` for volatile
+log lines and the rules for batch jobs and refusals.
 
-**The two runs.** The tool at commit `5e753ea` for the first, at `a4e9378` for the second.
+**The two runs.** The first used commit `5e753ea` and the second `a4e9378`.
+The original summary labelled every pass “identical”, including expected refusals.
+The counts below separate tests with and without a GEMMA reference.
 
-| Run | Mode | Identical | Differing as documented | Failing |
-|---|---|---:|---:|---:|
-| first, 15 December | `-exact` | 550 | 0 | 1 |
-| first, 15 December | default | 461 | 89 | 1 |
-| after the repairs, 16 December | `-exact` | 551 | 0 | 0 |
-| after the repairs, 16 December | default | 495 | 56 | 0 |
+| Run | Mode | With a GEMMA reference (543) | Passed refusal checks (of 8 without a reference) | Failed refusal checks |
+|---|---|---|---:|---:|
+| first, 15 December | `-exact` | 539 matches, 4 unlisted passes | 7 | 1 |
+| first, 15 December | default | 454 same, 89 differing | 7 | 1 |
+| after the repairs, 16 December | `-exact` | 539 matches, 4 unlisted passes | 8 | 0 |
+| after the repairs, 16 December | default | 487 same, 56 differing | 8 | 0 |
 
-The first-run result was posted in the issue before anything was repaired. The 56
-differences of the default mode in the second run: 12 calls in which a correction acted
-and said so (`bed_truncated` 4, `last_line` 2, `na_cr` 2, `lmm_multiple_20000` 2,
-`failed_fit` 2), 1 refusal of an analysis mode outside the documents, and 43 tests of one
-trait whose last digits differ by `lmm_sums` and `lmm_logdet`. The reviewer ran its 318
-calls with tests of one trait again with 17 digits and held them to the bounds of
-`tests/modes.rs`: none was exceeded (largest: lambda 7.4e-10, `beta` 3.6e-8 of its `se`,
-`se` 1.1e-8, `p_wald` 2.8e-8, `p_score` 1.1e-7, `logl_H1` 1.4e-9, `p_lrt` 1.2e-6 for p up
-to 0.5 and 1.4e-4 for a p near 1), and no p-value crossed 0.05 or 5e-8. These bounds are of
-the doubles: in a printed table of seven digits a value can move by one unit of its last
-digit while its bound holds. Time over the set on four cores: `-exact` 776 and 819
-seconds, default 643 and 674.
+In exact mode 539 of the 543 required a match. Four unlisted calls allowed either
+a match or a refusal. The saved `OK` for those four does not distinguish the two.
+The failure in both modes was `ud_pace0`, which had no GEMMA reference. To recount
+the exact checks, run `python3 -I summary.py results/compare_exact2.txt` in
+[`validation/heldout/2026-12-15`](../validation/heldout/2026-12-15/). Use
+`compare_exact.txt` for the first run. The frozen comparison script and its
+original reports are unchanged.
+
+The default-mode classifications (`results/classify_default.tsv` and
+`results/classify_default2.tsv`) omit the extra mode line from logs. The first run
+exposed numerical changes in the default mode, detailed below. Of the 56
+differences in the second run, 12 were named corrections (`bed_truncated` in four,
+`last_line`, `na_cr`, `lmm_multiple_20000` and `failed_fit` in two each). One was a
+refusal of `-lmm 5`. The other 43 were last-digit changes from `lmm_sums` and
+`lmm_logdet` in tests of one trait.
+
+The reviewer also reported a 17-digit check on 318 calls with tests of one trait.
+The [saved report](../validation/heldout/2026-12-15/results/d17_bounds.txt)
+lists 2,643 differences in five cases. Two fields changed with `na_cr`, one table
+length with `last_line`, one table was absent with `bed_truncated`, and 2,639
+fields became `nan` with `failed_fit`. The [classification](../validation/heldout/2026-12-15/results/classify_default2.tsv)
+records the corresponding notices. No further bound violation or threshold crossing
+was reported. The largest relative differences from the sums were 7.4e-10 for
+lambda, 3.6e-8 of `se` for `beta`, 1.1e-8 for `se`, 2.8e-8 for `p_wald`, 1.1e-7 for
+`p_score`, 1.4e-9 for `logl_H1`, and 1.2e-6 for `p_lrt` up to 0.5 or 1.4e-4 near 1.
+The bounds apply to the underlying doubles. A printed value can move by one unit
+of its last digit while its bound holds. On four cores the two exact runs took
+776 and 819 seconds, and the two default runs took 643 and 674 seconds.
 
 **What the reviewer could not confirm, and what it did not test.** The refusals of the
 multivariate null model rest on a reading of GEMMA's source: the reviewer's one call near
@@ -708,11 +736,18 @@ part of the public key now, and a later review makes its own.
 (with `-exact`, on two threads) on odd values of every option that takes a number (0,
 negative, a fraction, text, `nan`, `inf`, very large) in every analysis and both formats,
 on the sets of the key, and compares exit status, standard output and error and every
-file. Last run on 16 December 2026, with
-a limit of 120 seconds a run: 2,540 command lines, of which 2,474 ended as GEMMA's in
-every byte, 6 in every byte but the sign of a NaN, 54 were refused, 6 ran out of time in
-both programs (searches that never end early, as `-emp 0`), and none failed; no run of
-gemma_fast ended with a status other than GEMMA's or 2. The 54 refusals: 40 with a pace
+file. On 16 December 2026, with a limit of 120 seconds per run, the 0.1.0
+checker reported 2,540 command lines, of which 2,474 matched in every byte,
+six passed its NaN-sign comparison, 54 were refused and six ran out of time in
+both programs. The NaN-sign comparison in that checker omitted standard error.
+A warning present on only one side could pass even if neither run printed any NaN.
+Version 0.1.1 includes both streams when removing signs from NaNs.
+Rechecking the six cases with the corrected script, GEMMA 0.98.5 and the
+published 0.1.0 binary confirmed that all six differed only in NaN signs.
+One GEMMA call timed out under load. The three BIMBAM checks used a longer
+900-second limit.
+
+The 54 refusals: 40 with a pace
 that reads as 0 (`-pace 0`, `0.5`, `abc`, `nan`, `inf`: GEMMA dies of SIGFPE, status 136);
 10 with `-nri` reading as 0 in the multivariate model and 4 with `-lmin` reading as 0
 there, where GEMMA ended with status 0 on numbers it took from memory it had not written
@@ -729,9 +764,102 @@ What the sweep found before the repairs, beside the panic: the null model of the
 multivariate fit went on with zeros where GEMMA reads unwritten memory, and `-nri 0`
 printed standard errors GEMMA has no defined value for; both are refused now.
 
+## Independent review of 0.1.0
+
+A maintainer requested this review under [fast-genetics/skills#65](https://github.com/fast-genetics/skills/issues/65)
+on 16 December 2026. The public commit history credits Claude Fable 5.2 for
+the [original port](https://github.com/fast-genetics/gemma_fast/commit/d6b398d)
+and Claude Opus 5.5 for work including [batch](https://github.com/fast-genetics/gemma_fast/commit/603d7eb)
+and [default mode](https://github.com/fast-genetics/gemma_fast/commit/558a056)
+in Claude Code. Codex reviewed the [published 0.1.0](https://github.com/fast-genetics/gemma_fast/commit/6e865e50663dae63677fa8ef8f58ecafd6c69203)
+Linux binary before reading the implementation, tests and key. The reviewer
+recorded the manifest digest in the review conversation before running the port.
+
+**Manifest SHA-256** `16499d6a1d330f2715847c09ebd4afb3f6870f85ff7903c0a806b7ef855e296c`
+
+The [review record](../validation/heldout/2026-12-16/) contains the generation
+and replay commands, [original verdict](../validation/heldout/2026-12-16/results/first.json)
+and [first differences](../validation/heldout/2026-12-16/results/audit.tsv).
+The set uses chromosomes 7 and 9 of the public GAPIT maize panel and two
+simulated cohorts. Its 1,202 calls include 901 seeded random combinations and
+31 single-job references for seven extra batches. None of the command lines
+matched the bundled key. The pinned GEMMA executable ran in a Docker adaptation
+of the original recipe with one Haswell OpenBLAS thread.
+
+### First result
+
+* Exact mode matched 1,192 single calls. In eight multivariate calls the port
+  refused a calculation that reads uninitialized memory in GEMMA. Varying the
+  allocator changed one standard error from 0.0808841 to 0.000000768654 on
+  the same input. These refusals stand. The other two differences were the
+  text of malformed annotation errors. Both programs returned 130.
+* The first checker counted 1,130 differences between modes and 1,137
+  between default mode and GEMMA. It expected one space before the equals
+  sign in the mode header. The released binary wrote two. Recognizing the
+  documented line in the saved files left 73 and 80 differences respectively.
+  Of the 73, 63 named a correction, two involved last digits and eight were
+  stops without an explanation of a preceding correction.
+* The negative-square-root rule made eight multivariate `-crt` Wald p-values
+  unavailable in six calls. Two had been below 5×10⁻⁸ in GEMMA. Turning off
+  only `sqrt_negative` restored both numbers. This is the documented
+  correction of an invalid square root. Rounding alone moved no finite
+  p-value across 0.05 or 5×10⁻⁸.
+* All seven exact batches matched the separate GEMMA jobs under the frozen
+  comparison. It used the log's SNP count, which precedes chromosome selection.
+  A separate row count exposed incorrect job metadata. In default mode five
+  batches matched exact after accounting for the header and elapsed time.
+  Two differed through last digits or a negative-square-root correction.
+
+### What changed in 0.1.1
+
+1. **Batch output.** A 242-byte ID fit the final filename but exceeded the
+   filesystem limit when the batch appended `.part`. The job reported success
+   for trait 2 with all 27 rows still from trait 1. With a short exclusive
+   temporary name, both modes returned the trait 2 control's first beta,
+   −0.2062184, in place of −0.1005013. A failed open or rename is a job
+   error. A 1,024-byte limit that prevented the logs being written left no
+   regular result files for either failed job in default mode.
+2. **Job counts.** With BIMBAM `-loco 2`, four jobs reported 466 tests for 119
+   rows and one reported 460 for 118. The table now counts the selected SNPs.
+   The plain path also reports its individual, covariate and test counts.
+   A small BIMBAM panel checks that every job counts the shared warning.
+3. **Gzip.** Flipping a checksum bit gave 424 rows in GEMMA and 466 in the
+   port. Both reported success. On a small file the counts were 0 and 21.
+   The intact controls agreed. Both modes now refuse the damaged streams.
+   The tests also check valid concatenated members and terminal zero padding.
+4. **Names.** Two IDs ending in distinct non-UTF-8 bytes became the same
+   text. A list selecting one marker selected both. Both modes now reject
+   invalid names, and the tests check distinct valid UTF-8 names too.
+5. **Public validator.** An empty run directory used to pass. A correction
+   in one job could excuse a changed standard error in another job. The
+   validator now requires the selected runs and their outputs, checks row
+   counts and uses the correction notice from the affected job. Preparation
+   verifies the 27 expected hashes. The tests plant missing and changed data.
+6. **Precision.** The public runner clears the setting for 17 digits. The
+   recorded cases also total a different number of rows from the previous
+   precision claim. [The evidence](IMPROVED_MODE.md#public-data-with-every-digit)
+   now separates reproducible bounds tests from the six-digit campaign and
+   earlier simulated runs.
+7. **Prior checks.** The [recount](#the-held-out-review) separates refusals
+   from matches. The odd-value sweep now compares standard error even when
+   ignoring NaN signs. A warning on just one side fails the comparison.
+8. **Benchmark scope.** `g6_lm1_mhc` had no subset filter and wrote 786,418
+   rows. [The description](BENCHMARKS.md) now identifies the full chromosome.
+   Only 54,947 markers fall within the MHC subset. The review made no new timing claims.
+
+Before the full replay, the 11 [batch and input regression tests](../tests/)
+failed against the published 0.1.0 binary and passed against the candidate.
+For the warning-count case the individual run and plain job each reported
+two warnings, while the 0.1.0 shared job reported only one.
+The [batch tests](../tests/batch_review.rs), [input tests](../tests/input_review.rs)
+and [validator tests](../validation/test_comparisons.py) exercise the small
+reproductions. Run `cargo test --release --locked` and
+`python3 -B validation/test_comparisons.py`. Set `GEMMA_FAST_BIN` to an absolute
+binary path to run the two review test targets on a release asset.
+
 ## Known and open
 
-What the first release does not have. None of it is hidden by a number above.
+The following limitations apply to the evidence above.
 
 * **The names of the models and the harness** that ported and that reviewed, in "The
   held-out review": for the maintainer to add.
@@ -743,8 +871,8 @@ What the first release does not have. None of it is hidden by a number above.
   Nothing was run with tens of thousands of people.
 * **Bundled cases for two of the campaign's findings.** The refusal where GEMMA's
   multivariate test reads unwritten memory, and the SNP whose derivative crosses 0 three
-  times inside one interval of the grid, are held by the public cases only: no small
-  synthetic input that reaches either was found.
+  times inside one interval of the grid, have no bundled regression cases. The
+  independent review of 0.1.0 also reached the first in simulated cohorts.
 * **Speed of the multivariate model on one thread.** It needs 1.09 to 1.21 times GEMMA's CPU
   time on the public data (products of small matrices per SNP).
 * **The other platforms.** Not run: `cargo check` for the three targets, nothing more
@@ -753,18 +881,16 @@ What the first release does not have. None of it is hidden by a number above.
   multivariate model with `-lmax` of 1e11 or more, `nan` or `inf`, and `-eigen` with a
   matrix file that holds `nan` or `inf`. NaN wherever GEMMA gives NaN, `nan` against
   `-nan` in places; no number is affected ("The held-out review", the sweep).
-* **An output file that cannot be opened** is GEMMA's line on standard output and status 0
-  in both modes; the default mode stops only where a file that was opened could not be
-  written whole (`output_truncated`). A failure that the system reports only when the file
-  is closed is seen by neither mode ([AGENTS.md](../AGENTS.md#things-that-go-wrong)).
-* **The images of the release** are built, and `selftest` is run in each, by the release
-  workflow; before the first release no image had been built, so its run is the first
-  check of the two recipes. The recipe of the original's container
-  (`container/original/`) has not been built: the key was made with the executable run
-  directly.
-* **The public campaign after the last two changes to `src/`**: the lanes of the two modes
-  on one thread were run again and compared; the lane on four threads and the lane of the
-  routes were not ("Running the campaign").
+* **Output failures.** A single run keeps GEMMA's status 0 and message on standard
+  output if opening an output file fails. Batch jobs in 0.1.1 report an open or
+  rename failure in both modes. For a write failure after opening a file,
+  the default mode removes partial results and stops. With `-exact` or
+  `GEMMA_FAST_OFF=output_truncated`, a short write can still leave a partial file
+  with status 0. Failures reported only at close can escape either mode
+  ([AGENTS.md](../AGENTS.md#things-that-go-wrong)).
+* **The 0.1.0 campaign after the last changes to `src/`.** Only the two modes on
+  one thread were run again after the final edits. The four-thread and routes
+  results are from an earlier build ("Running the campaign").
 * **The public campaign in CI.** It needs 30 GB of downloads and hours of GEMMA; it is run
   by hand ("Running the campaign"), not by a workflow.
 * **Gaps of the key that are known:** no case with a truncated or malformed fileset, with

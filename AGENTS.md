@@ -7,22 +7,23 @@ several traits together, the linear model) and writes GEMMA's files, byte for by
 "The two modes"). Part 1
 is how to use it, part 2 how to work on this repository.
 
-**State: version 0.1.0, the first release** (the Linux x86-64 binary, the Apptainer image
+**State: version 0.1.1** (the Linux x86-64 binary, the Apptainer image
 and the Docker image; the other platforms build from source). The exact port passes its bundled answer key
 (137 runs of GEMMA's binary on synthetic data: 126 compared in every byte, and 11 on which
-GEMMA dies or has no defined result, which must be refused) and a campaign on public data (99 command
+GEMMA dies or has no defined result, which must be refused) and the 0.1.0 public campaign (99 command
 lines on GEMMA's example of 1,940 mice and on 449 people with up to 6.7 million SNPs:
 every output of the 96 cases that GEMMA ran and gemma_fast does not refuse is GEMMA's bytes), on Linux x86-64. Beside it
 there is a fast path (threads over the SNPs and in the matrix products, less work in the
 tests of one trait) that writes the same bytes, a default mode, and a batch mode for many
 traits (`gemma_fast batch`) that writes each trait's files as its own run does. The
-benchmark on those public data ([docs/BENCHMARKS.md](docs/BENCHMARKS.md), one run of each
+0.1.0 benchmark on those public data ([docs/BENCHMARKS.md](docs/BENCHMARKS.md), one run of each
 command): over the campaign one thread needs 2.5 times less CPU time than GEMMA with
 `-exact` and 4.3 times less in the default mode; the tests of one trait 2.7 and 5.1 times
 less (mice, people), many traits in a batch 3.4 and 9.6 times less, the relationship
 matrix, `-eigen` and `-lm` 1.1 to 1.9 times less, and the tests of several traits 1.09 to
-1.21 times more than GEMMA. A held-out review by an independent agent (551 calls of its own) failed on 1 call in its first run and found three errors of
-the documents; after the repairs all 551 pass in both modes. Known and open: the benchmark
+1.21 times more than GEMMA. The first held-out review passed 551 checks after repairs,
+including refusals. The [independent review of 0.1.0](docs/VALIDATION.md#independent-review-of-010)
+led to the [fixes in 0.1.1](docs/releases/v0.1.1.md). Known and open: the benchmark
 is one run of each command (its charts are made from those); no test was run on another
 platform than Linux x86-64 (the code is compile-checked for the other three); and the exact
 mode can differ from GEMMA in the sign of NaN in runs whose results are all NaN ("The two modes"). The matrix
@@ -70,7 +71,7 @@ of GEMMA is added to this tool, not made as a new one. The method is the
 * **To reproduce or continue an analysis made with GEMMA:** `-exact`, which writes GEMMA's
   bytes. Everything else: the default mode, and say which mode and version gave the numbers
   (README, "How to cite").
-* **What was measured.** The held-out review passed on its second run, after repairs
+* **What was measured.** The first held-out review passed on its second run, after repairs
   ([docs/VALIDATION.md](docs/VALIDATION.md#the-held-out-review)). On public data (one machine, one run of each command;
   [docs/BENCHMARKS.md](docs/BENCHMARKS.md)) it needs less CPU time than GEMMA on one thread
   in everything but the tests of several traits: the tests of one trait 2.7 times less on
@@ -130,11 +131,10 @@ by the release workflow, which runs `selftest` in each.
   `beta` 1e-6 of its `se`; `se`, `p_wald` and `p_score` 1e-6; `logl_H1` 1e-8; `p_lrt` what
   the difference of the two `logl_H1` allows (for a p up to 0.5, 1.5 times p times twice
   that difference; a `p_lrt` near 1 is the difference of two likelihoods that nearly
-  cancel, and moved by up to 2.2e-5 relative in 1,800 random command lines). On 11.9
-  million tests of the public data, compared with every digit, the largest differences were
-  5.1e-8 (`beta`, of its `se`), 1.1e-7 (`p_wald`), 4.4e-7 (`p_score`), 1.6e-6 for a `p_lrt`
-  up to 0.5 and 9.3e-4 for a `p_lrt` near 1 (0.99999 against 0.99906); none beyond its
-  bound (`docs/IMPROVED_MODE.md`, "Public data, with every digit"). No test, row, `nan`, warning, exit status or chosen
+  cancel, and moved by up to 2.2e-5 relative in 1,800 random command lines). The public campaign
+  compared the printed files at six digits after the decimal point. See
+  [the limits of that evidence](docs/IMPROVED_MODE.md#public-data-with-every-digit).
+  No test, row, `nan`, warning, exit status or chosen
   optimum differs for that reason: a SNP
   whose test is ill-posed, so that its outcome hangs on the last bits of GEMMA's sums, is
   computed by GEMMA's own route (the rule is in
@@ -158,8 +158,9 @@ by the release workflow, which runs `selftest` in each.
   quota, stops the run with status 2; GEMMA leaves the file cut short and ends with status
   0). When one of them changed what a run writes, the log has a line
   `## gemma_fast <name> = <text>` and standard error a line `gemma_fast: <name>: <text>`,
-  with a count where there is one; a run without such a line is GEMMA's but for the last
-  digits above. Tell the user when a run has such a line. In the bundled key three runs of 137
+  with a count where there is one. Check standard error when a single run stops.
+  It names earlier corrections even when no log was written. For a batch, check each
+  successful job's log and the failed jobs' messages in the table. Tell the user when a run has such a line. In the bundled key three runs of 137
   have one (`sqrt_negative`). "Things that go wrong" says what each mode does.
 * **Exact:** `-exact` anywhere on the command line (it is not an option of GEMMA 0.98.5), or
   `GEMMA_FAST_EXACT=1` (set, not empty, not `0`). GEMMA 0.98.5's result byte for byte,
@@ -267,7 +268,8 @@ command of GEMMA.
 * **The jobs:** `--traits 1-100,105` takes these phenotype columns, the job of column `c`
   named `<prefix>_<c>`; or `--jobs FILE`, a tab-separated table with a header and the
   columns `job_id` and `n` (a column number), one row per job. `-o PREFIX` (default `result`)
-  names the table of jobs and the jobs of `--traits`. `-n` is refused.
+  names the table of jobs and the jobs of `--traits`. A job name cannot start with
+  `-` or contain whitespace or a path separator. `-n` is refused.
 * **What is shared.** The people of a job are those with its phenotype and every covariate.
   Jobs with the same people form a group. A group reads the genotype file once for the SNP
   filters, reads and decomposes the relationship matrix once, and reads and rotates each
@@ -278,11 +280,17 @@ command of GEMMA.
 * **The table of jobs**, `<outdir>/<prefix>.jobs.tsv`, a row per job in the order given:
   `job_id`, `n`, `status` (`ok` or `error`), `exit` (the exit status of the job's own run),
   `group` and `group_size` (0 for a job that stopped before its people were known), `ni_test`
-  (people analysed), `n_cvt` (covariates), `ns_test` (SNPs tested), `warnings` (lines its run
+  (people analysed), `n_cvt` (covariates), `ns_test` (association rows after any chromosome selection, even when the GEMMA
+  log counts SNPs before selection), `warnings` (lines its run
   would write to standard error that are warnings), `message` (for an error: the line of
   GEMMA, such as `ERROR: Enforce failed ...` or `GSL ERROR: ...`).
-* **A job that stops** (where its own run ends with 1, 130 or 2) has no files, as its run
-  would leave none, and the other jobs go on. A stop in what a group shares (a relationship
+* **A job that stops** leaves the other jobs running. In either mode an error
+  creating or replacing an output makes the job fail with exit 2. A default-mode
+  write error after opening also fails the job. On these errors the batch removes
+  regular association and log files for that job, including any earlier result
+  at the same name. If a job fails before writing, files from an earlier run can
+  still exist. Use a fresh output directory and check the status of every job.
+  A stop in what a group shares (a relationship
   matrix that cannot be read, say) stops every job of the group. The standard output and
   standard error of the jobs are not written; the program writes a line of progress per group
   and one at the end on standard error (`-silence` turns them off).
@@ -312,7 +320,10 @@ command of GEMMA.
   multivariate model. What standard output had not yet flushed is lost, as in GEMMA. A
   script that calls GEMMA and treats 130 as "interrupted by the user" must not do so here
   or there.
-* 2: not GEMMA's. The message starts with `gemma_fast:`. Either the text of `selftest`,
+* 2: the message starts with `gemma_fast:`. Both modes stop on a gzip read error
+  or invalid UTF-8 in an identifier or allele. Replace damaged input files and
+  convert names consistently to UTF-8 before running again. Other causes include
+  the following. Either the text of `selftest`,
   `changes` or `batch -h` could not be written to standard output (`gemma_fast: cannot
   write to standard output: ...`), or the option or analysis is
   not ported (the table above; also `-lmm 9` with several traits), or GEMMA dies without a
@@ -425,11 +436,12 @@ in GEMMA's source.
   written whole, with status 2 and `gemma_fast: output_truncated: FILE could not be written
   whole (the system's reason); the part that was written is removed. ...`; the files
   written before it stay, and no log is written. In `batch` such a job is an `error` with
-  this message and has no files, and the other jobs go on. A file that cannot be opened at
+  this message and has no files, and the other jobs go on. Outside batch mode, a file that cannot be opened at
   all (a directory that does not allow it) is GEMMA's line `error writing file: NAME` on
   standard output and status 0, in both modes. With `-exact`, check the free space before a
   large run, and the rows of `.assoc.txt` against the number of analysed SNPs that standard
-  output reports. What the system reports only when the file is closed (some network file
+  output reports. With `-loco`, count the selected rows separately.
+  What the system reports only when the file is closed (some network file
   systems) is not seen by either mode.
 * **An option that needs a value and has none** (the last word, or followed by a word that
   starts with `-`) is skipped without a message. `-maf` after `-notsnp` is ignored.
@@ -648,8 +660,8 @@ From [fast_core](https://github.com/fast-genetics/fast_core), pinned by tag in `
   `GEMMA_FAST_TEST_ROUTES=1` (for measurements) counts the SNPs that went GEMMA's route and
   why. Where the relationship matrix explains something of the trait it is about none (none
   of 353,247 tests on the mice of the public campaign); where it explains nothing it is
-  many (2.2% of 25 million tests on the 449 people, up to a quarter in one case; 4,233 of
-  71,378 in the key, nearly all in the set `wide`).
+  many (2.2% of 25 million tests on the 449 people, up to a quarter in one case; 9,519 of
+  94,635 in the key, including the cases with `-region 1`).
 * **A correction** of an error of GEMMA is a named entry of `CHANGES` too, whose text starts
   with `correction. ` (a speed-up's with `speed-up. `) and whose name is in `CORRECTIONS`;
   eight exist. It is checked with `changes::on(name)` at the one place where GEMMA slips,

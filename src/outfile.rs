@@ -21,7 +21,13 @@ pub struct OutFile {
 /// `ofstream outfile(name, ofstream::out)`: `None` where the file cannot be opened (the
 /// caller prints GEMMA's line for it).
 pub fn create(name: &str) -> Option<OutFile> {
-    let f = std::fs::File::create(name).ok()?;
+    let f = match std::fs::File::create(name) {
+        Ok(f) => f,
+        // A batch captures the job's stdout. GEMMA's line and status 0 would
+        // disappear and the job table would report success without a file.
+        Err(e) if crate::debug::trapping() => crate::batch::output_error(name, &e),
+        Err(_) => return None,
+    };
     Some(OutFile { name: name.to_string(), w: Some(std::io::BufWriter::with_capacity(1 << 16, f)), err: None })
 }
 
@@ -64,6 +70,7 @@ impl Write for OutFile {
 /// removed if it is a regular file, and the run ends with status 2.
 pub fn stop(name: &str, e: &std::io::Error, written: &str) -> ! {
     if std::fs::metadata(written).map(|m| m.is_file()).unwrap_or(false) { let _ = std::fs::remove_file(written); }
+    if crate::debug::trapping() { crate::batch::discard_outputs(name); }
     crate::debug::stop(&format!("output_truncated: {name} could not be written whole ({e}); the part that was written is removed. GEMMA goes on without a word, leaves the file cut short and ends with status 0 (-exact or GEMMA_FAST_OFF=output_truncated does the same)"));
 }
 
