@@ -43,7 +43,7 @@ gemma_fast is not all of GEMMA 0.98.5. It covers the association tests and what 
 | The linear mixed model for one trait: `-lmm 1` (Wald), `2` (likelihood ratio), `3` (score), `4` (all), with covariates (`-c`), from a matrix (`-k`) or its eigendecomposition (`-d`, `-u`) | the same |
 | The multivariate linear mixed model: `-lmm 1` to `4` with several traits in `-n`, with `-crt` | the same |
 | The linear model: `-lm 1` to `4` | the same |
-| Input as a PLINK 1 binary fileset (`-bfile`) or as BIMBAM mean genotypes (`-g`, `-p`, `-a`), plain or gzip-compressed | the same |
+| Input as a PLINK 1 binary fileset (`-bfile`) or as BIMBAM mean genotypes (`-g` and `-p` plain or gzip-compressed, `-a` plain text) | the same |
 | The SNP filters `-miss`, `-maf`, `-hwe`, `-r2`, `-notsnp`, `-snps`, and `-loco` | the same |
 | The help texts `-h`, `-h 1` to `-h 14`, `-license` | the same |
 | The tests of one trait (`-lmm 1` to `4`) for many phenotype columns at once, each written as its own run of GEMMA writes it | `gemma_fast batch` (not GEMMA's command) |

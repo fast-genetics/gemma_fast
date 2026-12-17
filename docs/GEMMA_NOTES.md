@@ -153,12 +153,16 @@ matrix that lacks its last rows, beside status 0 and no warning. No issue on it 
 **Default mode (`output_truncated`).** A write that fails is remembered. When the file is
 closed, the part that was written is removed (if it is a regular file) and the run stops
 with status 2: `gemma_fast: output_truncated: FILE could not be written whole (No space
-left on device (os error 28)); the part that was written is removed. ...`. Files written
-whole before it stay; the log, which is written last, is not written. In `gemma_fast
-batch` the job is an `error` with this message and the other jobs go on. A file that cannot
-be opened is left to GEMMA's own line and status in both modes. An error that the system
-reports only when the file is closed is not seen: neither GEMMA's stream nor this
-program's is asked for it.
+left on device (os error 28)); the part that was written is removed. ...`. In a single
+run, earlier complete files stay. An open failure keeps GEMMA's diagnostic and
+status 0 in either mode.
+
+In a batch, failure to create or replace a job's output gives that job status 2
+in either mode. A short write after opening gives status 2 in the default mode
+and can leave a partial file with status 0 in exact mode. On a detected output
+error, gemma_fast tries to remove both regular files for that job (the table and
+the log) and continues with other jobs. Both modes can miss errors reported
+only at close.
 
 ## 3. Reading the input
 
@@ -498,9 +502,10 @@ original does. [key, for the lines that are compared]
 
 Eight errors, each a named change of `src/changes.rs` that `gemma_fast changes` lists as a
 correction, `GEMMA_FAST_OFF=<name>` switches off alone and `-exact` switches off with all
-the others. A run in which a correction changed what is written has the line `## gemma_fast
-<name> = <text>` in its log and `gemma_fast: <name>: <text>` on standard error; a run in
-which none did has neither, and is the exact mode's but for the speed-ups
+the others. A correction that changes the output is reported on standard
+error as `gemma_fast: <name>: <text>`. A completed run also records the change
+as `## gemma_fast <name> = <text>` in its log. A single run that stops before
+writing a log still reports earlier corrections on standard error
 ([IMPROVED_MODE.md](IMPROVED_MODE.md)). Each has a test of its name in `tests/modes.rs`.
 
 | Name | Note | What changes | Runs of the key it changes (of 137) |

@@ -584,8 +584,10 @@ fn gsl_handler_an_error_of_gsl_stops_the_run_after_brent_ran_out_of_steps() {
         let r = ran(&w, env, args, tag);
         assert!(stopped(&r), "{tag}: status {}: {}", r.status, r.stderr);
         assert!(said(&r).is_some(), "{tag}: {}", r.stderr);
-        // a run that stops writes no results, and names no correction but the one that stopped it
-        r.only_notes(&["gsl_handler"]);
+        // Even without a log the run reports the five failed fits before the GSL stop.
+        assert!(r.note("failed_fit").is_some_and(|l| l.starts_with("gemma_fast: failed_fit: 5 SNPs ")), "{tag}: {}", r.stderr);
+        r.only_notes(&["failed_fit", "gsl_handler"]);
+        assert_eq!(notes_of(&r.stderr).len(), 2, "{tag}: {}", r.stderr);
         let gsl = |x: &Ran| x.stderr.lines().find(|l| l.contains("GSL ERROR: ")).unwrap().rsplit("GSL ERROR: ").next().unwrap().to_string();
         if tag == "on1" { assert_eq!(gsl(&r), gsl(&ex), "another error than with 100 steps"); }
     }

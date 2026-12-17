@@ -6,12 +6,12 @@
   <a href="https://github.com/fast-genetics/gemma_fast/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/fast-genetics/gemma_fast?color=2a78d6"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-GPL--3.0-2a78d6"></a>
   <a href="#install"><img alt="platform" src="https://img.shields.io/badge/platform-Linux%20x86--64%20tested-59636e"></a>
-  <a href="docs/VALIDATION.md"><img alt="validated" src="https://img.shields.io/badge/bundled%20key-137%20runs%20as%20GEMMA-1baf7a"></a>
+  <a href="docs/VALIDATION.md"><img alt="validated" src="https://img.shields.io/badge/bundled%20key-126%20matches%20%2B%2011%20refusals-1baf7a"></a>
 </p>
 
 | 4.3× | 0 of 679 | 1 file |
 |:---:|:---:|:---:|
-| less CPU time than GEMMA on one thread, over 96 command lines on public data, one run each (2.5× with `-exact`); the tests of several traits need 1.09 to 1.21 times GEMMA's | outputs of the 0.1.0 public campaign differ from GEMMA 0.98.5 with `-exact`; 0 of 137 bundled runs | no dependencies; tested on Linux x86-64 only |
+| less CPU time than GEMMA on one thread, over 96 command lines on public data, one run each (2.5× with `-exact`); the tests of several traits need 1.09 to 1.21 times GEMMA's | outputs of the 0.1.0 public campaign differ from GEMMA 0.98.5 with `-exact`. The bundled key has 126 matches and 11 expected refusals | no dependencies; tested on Linux x86-64 only |
 
 gemma_fast is a rewrite in Rust of the parts of
 [GEMMA](https://github.com/genetics-statistics/GEMMA) 0.98.5 that most analyses use: the
@@ -100,7 +100,7 @@ byte with what GEMMA 0.98.5 wrote; it prints one line and exits 0, or prints
 
 | System | Results |
 |---|---|
-| Linux, x86-64 | the reference platform: identical to GEMMA 0.98.5 on the bundled key |
+| Linux, x86-64 | the reference platform for all 614 compared outputs and 11 expected refusals |
 | Linux, arm64 | not run; the code compiles for it (`cargo check`) |
 | macOS on Apple silicon | not run; the code compiles for it (`cargo check`) |
 | Windows, x86-64 | not run; the code compiles for it (`cargo check`) |
@@ -157,7 +157,8 @@ If you use `-exact`, check available space too. Like GEMMA, it can leave a parti
 file if a write fails after the file was opened. See
 [AGENTS.md](AGENTS.md#batch-many-traits).
 
-Use UTF-8 for identifiers and alleles in text files. Both modes stop on invalid
+For BIMBAM, `-g` and `-p` accept gzip. Use plain text for the annotation file
+(`-a`). Use UTF-8 for identifiers and alleles. Both modes stop on invalid
 name bytes or a gzip decompression error. Convert legacy encodings consistently
 across files, and get a fresh copy of any damaged file.
 
