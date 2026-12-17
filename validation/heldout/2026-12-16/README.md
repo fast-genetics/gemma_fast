@@ -49,6 +49,45 @@ no difference. The final column records the reviewer's assessment.
   119 rows for four jobs and 118 for one. Both modes reported 466 and 460
   respectively. The replay counts each successful job's actual rows separately.
 
+## Replay on the 0.1.1 candidate
+
+On 16–17 December 2026 the replay used the same manifest, input hashes and GEMMA
+answers on Linux x86-64. It checked the saved 0.1.0 outputs against the first
+verdict before comparing the candidate. After an interruption it kept five
+completed runs, repeated the two unfinished runs from the beginning and
+completed all 2,418 runs. The locally built executable had SHA-256
+`9c953f3ce0b43efd4407806b9a797db9aeb7ae28644be8906b2a2f814fe3b5ae`.
+
+| Comparisons with a difference | Single calls | Batches |
+|---|---:|---:|
+| Exact vs GEMMA | 9 | 1 |
+| Default vs exact, recorded | 1,129 | 7 |
+| Default vs GEMMA, recorded | 1,135 | 7 |
+| Default vs exact, after checking the header and elapsed time | 72 | 2 |
+| Default vs GEMMA, after checking the header and elapsed time | 78 | 3 |
+
+[The changes since 0.1.0](results/replay.tsv) list every affected call, its exits
+and the files or streams that changed. A dash means unchanged. Both modes now
+match GEMMA on `gzipall` and `idmiss`. Eight undefined multivariate cases still
+give status 2 in exact mode. The ninth difference is a new refusal on damaged
+gzip data. Of the 72 differences between modes, 65 had a `sqrt_negative`
+notice, five named another correction and two changed only last digits.
+
+The frozen checker uses GEMMA's log to predict `ns_test`, so it flags `region`
+in both modes. Only the five job counts differ from those predictions. The
+progress report uses the new counts as well. The separate check found 30
+successful jobs per mode and all 30 counts matched the actual rows. The 31st
+job stopped as expected. All association tables present in both releases were
+identical within each mode, 1,072 in exact and 1,073 in default. The one removed
+table was the exact result from the truncated gzip file.
+
+The separate [public campaign on 0.1.1](../../../docs/VALIDATION.md#public-campaign-on-011)
+has a [case table](results/public.tsv). `reference` follows the campaign's
+`cases.tsv`. A dash in a status or output count marks a missing comparison
+by design. The output counts compare exact with GEMMA. The row counts and
+`unexplained_discrete` compare default with exact at normal output precision.
+A dash in `corrections` means no named correction was recorded.
+
 ## Reproducing 0.1.0
 
 Start at the repository root on Linux x86-64. The first run used AVX2 and FMA,

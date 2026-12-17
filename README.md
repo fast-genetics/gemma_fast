@@ -11,7 +11,7 @@
 
 | 4.3× | 0 of 679 | 1 file |
 |:---:|:---:|:---:|
-| less CPU time than GEMMA on one thread, over 96 command lines on public data, one run each (2.5× with `-exact`); the tests of several traits need 1.09 to 1.21 times GEMMA's | outputs of the 0.1.0 public campaign differ from GEMMA 0.98.5 with `-exact`. The bundled key has 126 matches and 11 expected refusals | no dependencies; tested on Linux x86-64 only |
+| less CPU time than GEMMA on one thread, over 96 command lines on public data, one run each (2.5× with `-exact`); the tests of several traits need 1.09 to 1.21 times GEMMA's | outputs of the 0.1.1 public campaign differ from GEMMA 0.98.5 with `-exact`. The bundled key has 126 matches and 11 expected refusals | no dependencies; tested on Linux x86-64 only |
 
 gemma_fast is a rewrite in Rust of the parts of
 [GEMMA](https://github.com/genetics-statistics/GEMMA) 0.98.5 that most analyses use: the
@@ -168,7 +168,7 @@ across files, and get a fresh copy of any damaged file.
 |---|---:|---:|
 | Bundled key, exact mode: exit status, standard output, standard error and every output file, on five synthetic sets (12 to 600 people, 40 to 21,000 SNPs) | 137 runs: 126 compared in 614 outputs, 11 on which GEMMA dies or has no defined result and which must be refused | **0** |
 | Default vs exact at 17 digits | 137 bundled runs and 360 random option sets | Within the [tested bounds](#default-mode). Three bundled runs changed through `sqrt_negative`. The [three earlier simulated cohorts](docs/IMPROVED_MODE.md#simulated-cohorts) predate the final search rule. |
-| Public data, exact mode in 0.1.0: 99 command lines on 1,940 mice and on 449 people ([docs/VALIDATION.md](docs/VALIDATION.md#the-public-campaign)) | 679 outputs of the 96 cases that GEMMA ran and gemma_fast does not refuse | **0** |
+| Public data, [exact mode in 0.1.1](docs/VALIDATION.md#public-campaign-on-011), 99 command lines on 1,940 mice and on 449 people ([docs/VALIDATION.md](docs/VALIDATION.md#the-public-campaign)) | 679 outputs of the 96 cases that GEMMA ran and gemma_fast does not refuse | **0** |
 | Public data with more than 1,940 people | not done: none was found to download | |
 | [First held-out review](docs/VALIDATION.md#the-held-out-review) | 543 calls with GEMMA references and 8 refusal checks | One failure per mode on the first run. All 551 checks passed after repairs, including refusals. |
 | [Independent review of 0.1.0](docs/VALIDATION.md#independent-review-of-010) | 1,202 single calls and 7 batches | 10 exact differences in single calls, including 8 documented refusals. A separate row count exposed incorrect batch metadata. |

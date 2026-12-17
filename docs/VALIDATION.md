@@ -857,6 +857,47 @@ reproductions. Run `cargo test --release --locked` and
 `python3 -B validation/test_comparisons.py`. Set `GEMMA_FAST_BIN` to an absolute
 binary path to run the two review test targets on a release asset.
 
+### Replay on 0.1.1
+
+The [replay](../validation/heldout/2026-12-16/README.md#replay-on-the-011-candidate)
+ran all 1,202 calls and seven batches in each mode against the frozen references.
+[Ten single calls and one batch](../validation/heldout/2026-12-16/results/replay.tsv)
+changed relative to 0.1.0. Both annotation diagnostics now match GEMMA. Seven
+stopped default runs now report the negative square roots encountered before
+the stop. Both modes reject the damaged gzip stream with status 2. That refusal
+and the eight documented multivariate refusals account for all nine exact
+differences in single calls.
+
+The batch comparison flagged only the five corrected counts for `region` in
+exact mode. All 30 successful jobs per mode reported the number of rows written.
+Across the replay, all 1,072 exact and 1,073 default association tables retained
+from 0.1.0 matched their previous bytes. The exact table from the damaged gzip
+stream is no longer produced.
+
+### Public campaign on 0.1.1
+
+On 16–17 December 2026 the same Linux x86-64 candidate ran the [99 public
+cases](../validation/heldout/2026-12-16/results/public.tsv) in both modes on
+one thread. To limit disk use we prepared chromosomes in stages, verified all
+30 source and 27 prepared file hashes, and ran the [campaign](#running-the-campaign)
+in groups with `--only`. Every case occurred in exactly one group. Interrupted
+calls were repeated. All comparisons exited 0. The planted differences in
+`gb_lmm1_c_noanno` were all detected.
+
+* Exact matched all 679 outputs across 96 cases (164 GEMMA runs). Both modes
+  refused `m_mv4_n1356` and `g6_mv2_mhc` with status 2. GEMMA was skipped
+  for `gg_lmm4_c`, which was compared only between modes.
+* The two modes agreed on exit status in all 99 cases. At the usual output
+  precision, 537,822 of 34,907,138 association rows differed as printed.
+  There were no unexplained discrete differences. The checker counted 506
+  failed fits in four cases and 44 negative square roots in 15 cases. The
+  stopped `g6_mv2_mhc` run reported six on standard error. The old checker
+  had inferred four from standard output, accounting for the change from 42.
+* The locked Rust suite passed all 60 tests, including the bundled key on the
+  plain path and with one and four threads. The seven Python validator tests
+  passed. The public four-thread runs, route counts and benchmarks remain
+  those of 0.1.0.
+
 ## Known and open
 
 The following limitations apply to the evidence above.

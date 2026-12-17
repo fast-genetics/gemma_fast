@@ -10,7 +10,7 @@ is how to use it, part 2 how to work on this repository.
 **State: version 0.1.1** (the Linux x86-64 binary, the Apptainer image
 and the Docker image; the other platforms build from source). The exact port passes its bundled answer key
 (137 runs of GEMMA's binary on synthetic data: 126 compared in every byte, and 11 on which
-GEMMA dies or has no defined result, which must be refused) and the 0.1.0 public campaign (99 command
+GEMMA dies or has no defined result, which must be refused) and the 0.1.1 public campaign (99 command
 lines on GEMMA's example of 1,940 mice and on 449 people with up to 6.7 million SNPs:
 every output of the 96 cases that GEMMA ran and gemma_fast does not refuse is GEMMA's bytes), on Linux x86-64. Beside it
 there is a fast path (threads over the SNPs and in the matrix products, less work in the
