@@ -18,7 +18,7 @@ program is status 101.
 Prints a line per command line that is not identical, and a summary; ends with status 1 if
 one of them is a failure. Needs the pinned binary, so it is not a part of `cargo test`.
 """
-import hashlib, os, shutil, subprocess, sys
+import hashlib, os, re, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 GEMMA = os.environ.get("GEMMA")
@@ -60,6 +60,10 @@ def limits():
     resource.setrlimit(resource.RLIMIT_FSIZE, (1 << 30, 1 << 30))
 
 
+def without_nan_sign(data):
+    return re.sub(rb"(?<![\w.-])-nan(?![\w.-])", b"nan", data)
+
+
 def run(program, env, args, work, name):
     d = os.path.join(work, name)
     shutil.rmtree(d, ignore_errors=True)
@@ -70,7 +74,7 @@ def run(program, env, args, work, name):
         p = subprocess.run(program + args + ["-outdir", "out", "-o", "r"], cwd=d, env=e, capture_output=True, timeout=LIMIT, preexec_fn=limits)
         status = p.returncode if p.returncode >= 0 else 128 - p.returncode
         res = {"status": status, "stdout": p.stdout, "stderr": p.stderr}
-        unsigned = {"status": status, "stdout": p.stdout.replace(b"-nan", b"nan")}
+        unsigned = {"status": status, "stdout": without_nan_sign(p.stdout), "stderr": without_nan_sign(p.stderr)}
     except subprocess.TimeoutExpired:
         return {"status": "time"}
     o = os.path.join(d, "out")
@@ -78,7 +82,7 @@ def run(program, env, args, work, name):
         b = open(os.path.join(o, f), "rb").read()
         if f.endswith(".log.txt"): b = log_filter(b.decode("latin-1")).encode("latin-1")
         res["file " + f] = hashlib.sha256(b).hexdigest()
-        unsigned["file " + f] = hashlib.sha256(b.replace(b"-nan", b"nan")).hexdigest()
+        unsigned["file " + f] = hashlib.sha256(without_nan_sign(b)).hexdigest()
     res["unsigned"] = unsigned
     return res
 
@@ -142,10 +146,11 @@ def main():
             print("FAILED %s: gemma %s: GEMMA status %s, gemma_fast status %s; differ: %s" % (name, " ".join(args), g["status"], f["status"], ", ".join(diff)))
             if f["status"] not in ("time",) and f.get("stderr"): print("    gemma_fast stderr: " + f["stderr"].decode("latin-1").strip().splitlines()[-1][:200])
         counts[kind] += 1
+    if not sum(counts.values()): sys.exit("no matching command lines")
     print("%d command lines: %s" % (sum(counts.values()), ", ".join("%d %s" % (v, k) for k, v in counts.items())))
     for (msg, st), names in sorted(refused.items(), key=lambda x: str(x)):
         print("refused (GEMMA: %s) %d times: %s\n    e.g. %s" % (st, len(names), msg, "; ".join(names[:4])))
     sys.exit(1 if counts["FAILED"] else 0)
 
 
-main()
+if __name__ == "__main__": main()

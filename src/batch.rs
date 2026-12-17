@@ -298,16 +298,46 @@ fn lmm_of(par: &Param) -> Lmm {
     }
 }
 
+/// GEMMA's log counts SNPs before the chromosome selection. The batch table
+/// counts the SNPs in the association file. Count once per group.
+fn tested_snps(par: &Param, info: &[crate::types::SnpInfo]) -> usize {
+    if par.setGWASnps.is_empty() { return par.ns_test; }
+    info.iter().zip(&par.indicator_snp)
+        .filter(|(snp, pass)| **pass != 0 && par.setGWASnps.contains(&snp.rs_number)).count()
+}
+
+/// An output error invalidates the pair, including a table already written when
+/// the log fails. Never remove a directory, special file or link.
+pub(crate) fn discard_outputs(name: &str) {
+    let Some(base) = name.strip_suffix(".assoc.txt").or_else(|| name.strip_suffix(".log.txt")) else { return };
+    for ext in ["assoc.txt", "log.txt"] {
+        let path = format!("{base}.{ext}");
+        if std::fs::symlink_metadata(&path).is_ok_and(|m| m.is_file()) {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+}
+
+pub(crate) fn output_error(name: &str, e: &std::io::Error) -> ! {
+    discard_outputs(name);
+    debug::stop(&format!("error writing file: {name} ({e})"));
+}
+
 /// The table of results of a job, written as its results come, under another name until the
 /// job has ended.
 struct Assoc { part: String, file: String, w: Option<std::io::BufWriter<std::fs::File>>, opened: bool, err: Option<std::io::Error> }
 
 impl Assoc {
-    fn open(par: &Param) -> Assoc {
+    fn open(par: &Param, job: usize) -> Assoc {
         let file = format!("{}/{}.assoc.txt", par.path_out, par.file_out);
-        let part = format!("{file}.part");
-        let w = std::fs::File::create(&part).ok().map(std::io::BufWriter::new);
-        let mut a = Assoc { part, file, opened: w.is_some(), w, err: None };
+        // A legal final name can already be at the filesystem's length limit.
+        // Keep the temporary name short and never truncate another run's file.
+        let part = format!("{}/.gemma_fast-{}-{job}.part", par.path_out, std::process::id());
+        let (w, err) = match std::fs::File::create_new(&part) {
+            Ok(f) => (Some(std::io::BufWriter::new(f)), None),
+            Err(e) => (None, Some(e)),
+        };
+        let mut a = Assoc { part, file, opened: w.is_some(), w, err };
         let mut s = String::from(lmm::ASSOC_SNP_HEADER);
         lmm::assoc_common_header(par.a_mode as i32, &mut s);
         a.write(s.as_bytes());
@@ -321,29 +351,26 @@ impl Assoc {
             self.err = Some(e);
         }
     }
-    /// The run's `WriteFiles`: the file in place. Where it could not be opened, GEMMA's line
-    /// for that. Where a write failed: the part that was written in place and no word, as
+    /// A failed open or rename leaves no usable result in either mode. Where a
+    /// write failed after opening: the part that was written in place and no word, as
     /// the run of the job leaves it in the exact mode; in the default mode the end of the
     /// job (`output_truncated`).
     fn finish(mut self) {
-        if !self.opened {
-            out::line(&format!("error writing file: {}", self.file));
-            return;
-        }
+        if !self.opened { output_error(&self.file, self.err.as_ref().unwrap()); }
         if let Some(mut w) = self.w.take() {
             if let Err(e) = w.flush() { let _ = w.into_parts(); self.err = Some(e); }
         }
         if let Some(e) = self.err.take() {
             if crate::changes::on("output_truncated") { crate::outfile::stop(&self.file, &e, &self.part); }
         }
-        if std::fs::rename(&self.part, &self.file).is_err() {
+        if let Err(e) = std::fs::rename(&self.part, &self.file) {
             let _ = std::fs::remove_file(&self.part);
-            out::line(&format!("error writing file: {}", self.file));
+            output_error(&self.file, &e);
         }
     }
     fn discard(mut self) {
         self.w = None;
-        let _ = std::fs::remove_file(&self.part);
+        if self.opened { let _ = std::fs::remove_file(&self.part); }
     }
 }
 
@@ -386,7 +413,7 @@ pub fn main(argv: &[String]) -> i32 {
     {
         let mut seen = std::collections::BTreeSet::new();
         for (id, _) in &jobs {
-            if id.is_empty() || id.contains('/') || id.chars().any(|c| c.is_whitespace()) {
+            if id.is_empty() || id.starts_with('-') || id.contains(std::path::is_separator) || id.chars().any(|c| c.is_whitespace()) {
                 return usage_error(&format!("'{id}' cannot be the name of a job (it is part of file names)"));
             }
             if !seen.insert(id.clone()) { return usage_error(&format!("the job {id} is given twice")); }
@@ -431,7 +458,14 @@ pub fn main(argv: &[String]) -> i32 {
             let r = guarded(|| {
                 out::reset();
                 lmm::gsl_handler_reset();
-                match crate::gemma::run(&job_argv(k)) { 0 => Ok(()), s => Err(s) }
+                let _ = crate::changes::notes_take();
+                let args = job_argv(k);
+                let par = crate::gemma::analyze(&args)?;
+                row.ni_test = par.ni_test;
+                row.n_cvt = par.n_cvt;
+                row.ns_test = tested_snps(&par, &par.snpInfo);
+                write_log(&args, &par);
+                Ok(())
             });
             row.warnings = last_warnings();
             if let Err(e) = r { row.end = Some(e); }
@@ -473,7 +507,6 @@ pub fn main(argv: &[String]) -> i32 {
                     let (w, y) = cvt_phen(&par);
                     rows[k].ni_test = par.ni_test;
                     rows[k].n_cvt = par.n_cvt;
-                    rows[k].ns_test = par.ns_test;
                     if lead.is_none() { lead = Some((par.clone(), w)); }
                     slim(&mut par);
                     ready.push((k, Ready { par, y, notes: crate::changes::notes_take() }));
@@ -483,6 +516,8 @@ pub fn main(argv: &[String]) -> i32 {
         }
         let (Some((mut lead_par, w)), GenoPass::Shared { kept: Some(kept) }) = (lead, pass) else { continue };
         let kept: SharedPass = kept;
+        let ns_test = tested_snps(&lead_par, &kept.snp_info);
+        for (k, _) in &ready { rows[*k].ns_test = ns_test; }
         // the relationship matrix, its decomposition, U'W
         let _ = crate::changes::notes_take();
         let dec = guarded(|| decompose(&mut lead_par, &w));
@@ -497,7 +532,7 @@ pub fn main(argv: &[String]) -> i32 {
                 continue;
             }
         };
-        progress(&format!("group {} of {}: {} jobs, {} individuals, {} SNPs", gi + 1, groups.len(), ready.len(), lead_par.ni_test, kept.ns_test));
+        progress(&format!("group {} of {}: {} jobs, {} individuals, {} SNPs", gi + 1, groups.len(), ready.len(), lead_par.ni_test, ns_test));
         // U'y of every job, on several threads (one product per job, as each run makes it)
         let utys: Vec<Vec<f64>> = crate::par::map(ready.len(), || (), |_, j| {
             let y = &ready[j].1.y;
@@ -538,7 +573,7 @@ pub fn main(argv: &[String]) -> i32 {
         if live.is_empty() { continue; }
         // the tests, for all jobs of the group at once
         let lmms: Vec<Lmm> = live.iter().map(|(_, p, _)| lmm_of(p)).collect();
-        let mut assocs: Vec<Option<Assoc>> = live.iter().map(|(_, p, _)| Some(Assoc::open(p))).collect();
+        let mut assocs: Vec<Option<Assoc>> = live.iter().map(|(k, p, _)| Some(Assoc::open(p, *k))).collect();
         let mut sjobs: Vec<Job> = live.iter().zip(&lmms).zip(&live_uty).map(|(((_, _, off), l), uty)| Job::new(l, uty, *off)).collect();
         for (job, notes) in sjobs.iter_mut().zip(live_notes) { job.notes = notes; }
         let _ = crate::changes::notes_take();

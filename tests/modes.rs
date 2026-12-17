@@ -584,8 +584,10 @@ fn gsl_handler_an_error_of_gsl_stops_the_run_after_brent_ran_out_of_steps() {
         let r = ran(&w, env, args, tag);
         assert!(stopped(&r), "{tag}: status {}: {}", r.status, r.stderr);
         assert!(said(&r).is_some(), "{tag}: {}", r.stderr);
-        // a run that stops writes no results, and names no correction but the one that stopped it
-        r.only_notes(&["gsl_handler"]);
+        // Even without a log the run reports the five failed fits before the GSL stop.
+        assert!(r.note("failed_fit").is_some_and(|l| l.starts_with("gemma_fast: failed_fit: 5 SNPs ")), "{tag}: {}", r.stderr);
+        r.only_notes(&["failed_fit", "gsl_handler"]);
+        assert_eq!(notes_of(&r.stderr).len(), 2, "{tag}: {}", r.stderr);
         let gsl = |x: &Ran| x.stderr.lines().find(|l| l.contains("GSL ERROR: ")).unwrap().rsplit("GSL ERROR: ").next().unwrap().to_string();
         if tag == "on1" { assert_eq!(gsl(&r), gsl(&ex), "another error than with 100 steps"); }
     }
@@ -826,6 +828,18 @@ fn last_line_a_last_line_without_its_newline_is_read() {
         assert_eq!(no.file(ext), ex_cut.file(ext), "{tag}");
         assert!(said(&no).is_none());
     }
+    // An incomplete last record changes whether the run stops. The failed
+    // run has no log, so the correction must also be visible on stderr.
+    std::fs::write(w.join("short.geno.txt"), format!("{geno}rsLAST,A,C,1")).unwrap();
+    let args = "-g short.geno.txt -p data/small.pheno.txt -lm 1";
+    let ex = ran(&w, EXACT, args, "short_ex");
+    assert_eq!(ex.status, 0);
+    assert_eq!(ex.assoc(), first);
+    let de = ran(&w, DEFAULT, args, "short_de");
+    assert_eq!(de.status, 130);
+    assert!(de.stderr.contains("Parsing input file"));
+    assert_eq!(de.stderr.matches("gemma_fast: last_line:").count(), 1);
+    assert!(!de.has("log.txt") && !de.has("assoc.txt"));
     let _ = std::fs::remove_dir_all(&w);
 }
 

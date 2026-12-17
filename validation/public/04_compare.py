@@ -5,6 +5,10 @@
     python3 validation/public/04_compare.py [--work DIR] [--out DIR] [--only REGEX] [--cases FILE]
     python3 validation/public/04_compare.py --plant CASE [--work DIR]
 
+Every selected case needs an exact and a default run, and a GEMMA run unless the case
+explicitly says skip. If an optional lane is present, it must cover the selection too.
+Use --only for a subset. Missing runs, streams or required outputs are errors.
+
 1. The exact mode against GEMMA (runs/exact against runs/gemma): the exit status, standard
    output, standard error and every file of every case, byte for byte. Of a log the lines
    on the program, the machine and the clock are left out (the rule of
@@ -21,8 +25,9 @@
    difference over `se`); of a matrix the elements that differ and the largest difference
    over its largest element; of a log and of standard output the largest relative
    difference of a number. A line `## gemma_fast <name> = ...` of a log is a correction
-   that acted: its runs and its count are collected, and what a correction changed is
-   listed apart, not held to be equal.
+   that acted for this job. For a stopped run without a log the notice must be on
+   standard error. The counts and the differences explained by a correction are listed
+   separately.
 3. Threads: runs/default4 against runs/default and runs/exact4 against runs/exact, where
    they exist: every byte (of the standard error of a batch, which ends with the seconds it
    took, every byte but those seconds).
@@ -62,7 +67,10 @@ def read_times(d):
     if os.path.exists(p):
         for l in open(p):
             f = l.rstrip("\n").split("\t")
-            if f[0] != "case": t[f[0]] = dict(threads=int(f[2]), runs=int(f[3]), wall=float(f[4]), cpu=float(f[5]), peak=float(f[6]), status=int(f[7]))
+            if f[0] == "case": continue
+            if f[0] in t or f[1] != os.path.basename(d):
+                sys.exit("duplicate run or wrong program in %s: %s" % (p, f[0]))
+            t[f[0]] = dict(threads=int(f[2]), runs=int(f[3]), wall=float(f[4]), cpu=float(f[5]), peak=float(f[6]), status=int(f[7]))
     return t
 
 def log_lines(path, mode_lines=False):
@@ -111,8 +119,78 @@ def jobs_table(path):
     rows = {}
     if os.path.exists(path):
         lines = [l.rstrip("\n").split("\t") for l in open(path)]
-        for r in lines[1:]: rows[r[0]] = dict(zip(lines[0], r))
+        for r in lines[1:]:
+            if r[0] in rows: sys.exit("duplicate job in " + path + ": " + r[0])
+            rows[r[0]] = dict(zip(lines[0], r))
     return rows
+
+def require_run(c, program, d, row):
+    """Do not count an absent run, or two equally missing outputs, as agreement."""
+    name, args = c["case"], c["args"]
+    label = program + "/" + name
+    if row is None: sys.exit("missing run in times.tsv: " + label)
+    if row["threads"] != (4 if program in ("exact4", "default4", "routes") else 1):
+        sys.exit("wrong thread count: " + label)
+
+    def require(path, nonempty=False):
+        if not os.path.isfile(path) or (nonempty and not os.path.getsize(path)):
+            sys.exit("missing validation output: " + path)
+
+    def streams(prefix):
+        for ext in (".stdout", ".stderr"): require(os.path.join(d, prefix + ext))
+
+    def output(prefix, ext):
+        path = os.path.join(d, "output", prefix + "." + ext + ".txt")
+        require(path, nonempty=True)
+        return path
+
+    expected_runs = 1
+    if program != "gemma" or c["kind"] != "batch": streams(name)
+    if c["kind"] == "batch":
+        traits = []
+        for part in args[args.index("--traits") + 1].split(","):
+            a, _, b = part.partition("-")
+            traits.extend(range(int(a), int(b or a) + 1))
+        if not traits: sys.exit("empty batch: " + label)
+        jobs = {name + "_" + str(n): str(n) for n in traits}
+        if program == "gemma":
+            expected_runs = len(jobs)
+        else:
+            table = jobs_table(os.path.join(d, "output", name + ".jobs.tsv"))
+            if list(table) != list(jobs): sys.exit("missing or unexpected jobs: " + label)
+        statuses = []
+        for job, trait in jobs.items():
+            if program == "gemma":
+                streams(job)
+                path = os.path.join(d, job + ".status")
+                require(path, nonempty=True)
+                with open(path) as f: status = int(f.read())
+            else:
+                entry = table[job]
+                status = int(entry["exit"])
+                if entry["n"] != trait or entry["status"] != ("error" if status else "ok"):
+                    sys.exit("inconsistent job: " + program + "/" + job)
+            statuses.append(status)
+            if not status:
+                output(job, "log")
+                table_path = output(job, "assoc")
+                if program != "gemma":
+                    with open(table_path, "rb") as f: rows = sum(1 for _ in f) - 1
+                    if int(entry["ns_test"]) != rows:
+                        sys.exit("ns_test differs from row count: " + program + "/" + job)
+        if row["status"] != (max(statuses) if program == "gemma" else int(any(statuses))):
+            sys.exit("batch status differs from job statuses: " + label)
+    elif row["status"] == 0 and not (program == "gemma" and c["gemma"] == "undefined"):
+        output(name, "log")
+        if c["kind"] == "eigen":
+            output(name, "eigenD")
+            output(name, "eigenU")
+        elif c["kind"] == "gk":
+            output(name, "cXX" if args[args.index("-gk") + 1] == "1" else "sXX")
+        else:
+            output(name, "assoc")
+    if row["runs"] != expected_runs:
+        sys.exit("wrong number of runs: " + label)
 
 # ---------------------------------------------------------------- 1. the exact mode against GEMMA
 
@@ -263,11 +341,12 @@ def compare_matrix(a, b, absolute=False):
             if s != t: differ += 1; worst = max(worst, abs(p - q))
     return n, differ, (worst if absolute else worst / big if big > 0 else 0.0), discrete
 
-def notes_of(path):
-    """The corrections that a log says acted: {name: count}."""
+def notes_of(path, stderr=False):
+    """The corrections that a log or a stopped run's stderr says acted: {name: count}."""
     out = {}
+    pattern = rb"gemma_fast: (\w+): (.*)" if stderr else rb"## gemma_fast (\w+)\s*= (.*)"
     for line in open(path, "rb"):
-        m = re.match(rb"## gemma_fast (\w+)\s*= (.*)", line)
+        m = re.match(pattern, line)
         if m and m.group(1).decode() in CORRECTIONS:
             c = re.match(rb"(\d+) ", m.group(2))
             out[m.group(1).decode()] = int(c.group(1)) if c else 1
@@ -278,28 +357,30 @@ def default_vs_exact(case, kind, de, dd, te, td, cols):
     r = dict(case=case, kind=kind, rows=0, rows_differ=0, elements=0, elements_differ=0, matrix_rel=0.0,
              text_rel=0.0, files=0, files_same=0, discrete=[], notes={}, rows_by={}, corrected=[], eig=0, eig_differ=0, eigd_rel=0.0, eigu_abs=0.0)
     fe, fd = files_of(de, case, kind), files_of(dd, case, kind)
+    # The case total is for reporting only. A batch correction belongs to one job.
+    notes = {}
     for f in fd:
         if f.endswith(".log.txt"):
-            for k, v in notes_of(fd[f]).items(): r["notes"][k] = r["notes"].get(k, 0) + v
-    # A run that stops writes no log, so it cannot say that `sqrt_negative` acted before the
-    # stop: there its lines are known by their kind alone, and counted as it shows them.
-    no_log = kind != "batch" and not any(f.endswith(".log.txt") for f in fd)
-    if no_log: r["notes"]["sqrt_negative"] = 0
+            job = f[:-len(".log.txt")]
+            notes[job] = notes_of(fd[f])
+            for k, v in notes[job].items(): r["notes"][k] = r["notes"].get(k, 0) + v
+    if kind != "batch" and not notes and td["status"] != 0:
+        r["notes"] = notes_of(os.path.join(dd, case + ".stderr"), stderr=True)
     # A discrete difference is the work of a correction only where it is of the kind that
-    # correction makes and the log of the run says the correction acted: an item is a text, or
+    # correction makes and the run says the correction acted: an item is a text, or
     # (corrections that make such a difference, text). Everything else is discrete.
     def disc(label, items, by=()):
-        for kind in ("corrected", "discrete"):
+        allowed = notes.get(label.rsplit(".", 2)[0], {}) if kind == "batch" else r["notes"]
+        for bucket in ("corrected", "discrete"):
             mine = []
             for i in items:
                 why, text = (i if isinstance(i, tuple) else ("", i))
-                why = [w for w in (why.split() if why else list(by)) if w in r["notes"]]
-                if (kind == "corrected") == bool(why):
+                why = [w for w in (why.split() if why else list(by)) if w in allowed]
+                if (bucket == "corrected") == bool(why):
                     mine.append(text)
                     if why: r["rows_by"][why[0]] = r["rows_by"].get(why[0], 0) + 1
-                    if why and no_log and why[0] == "sqrt_negative": r["notes"]["sqrt_negative"] += 1
-            r[kind].extend("%s: %s" % (label, i) for i in mine[:8])
-            if len(mine) > 8: r[kind].append("%s: and %d more" % (label, len(mine) - 8))
+            r[bucket].extend("%s: %s" % (label, i) for i in mine[:8])
+            if len(mine) > 8: r[bucket].append("%s: and %d more" % (label, len(mine) - 8))
     def root_gone(item):
         # a line of the log or of standard output whose only change is that numbers which were
         # roots (so not negative) in the exact mode are nan in the default mode
@@ -326,7 +407,7 @@ def default_vs_exact(case, kind, de, dd, te, td, cols):
     else:
         for name in ("stdout", "stderr"):
             la = open(os.path.join(de, case + "." + name), "rb").readlines()
-            lb = [l for l in open(os.path.join(dd, case + "." + name), "rb") if not re.match(rb"gemma_fast: (%s): " % "|".join(CORRECTIONS).encode(), l)]
+            lb = [l for l in open(os.path.join(dd, case + "." + name), "rb") if name != "stderr" or not re.match(rb"gemma_fast: (%s): " % "|".join(CORRECTIONS).encode(), l)]
             r["files"] += 1
             n, w, d = compare_numbers(la, lb)
             if n == 0: r["files_same"] += 1
@@ -370,7 +451,6 @@ def default_vs_exact(case, kind, de, dd, te, td, cols):
             if n == 0: r["files_same"] += 1
             r["text_rel"] = max(r["text_rel"], w)
             if d: disc(f, d)
-    if no_log and r["notes"].get("sqrt_negative") == 0: del r["notes"]["sqrt_negative"]
     return r
 
 # ---------------------------------------------------------------- 3 and 4
@@ -482,11 +562,18 @@ def main():
     ap.add_argument("--plant", default="")
     a = ap.parse_args()
     cases = [c for c in read_cases(a.cases) if re.search(a.only, c["case"])]
+    if not cases: sys.exit("no cases selected")
+    if len({c["case"] for c in cases}) != len(cases): sys.exit("duplicate selected case")
     if a.plant: plant(a.work, cases, a.plant)
     runs = os.path.join(a.work, "runs")
-    progs = [p for p in ("gemma", "exact", "default", "exact4", "default4", "routes") if os.path.isdir(os.path.join(runs, p))]
+    progs = ["gemma", "exact", "default"]
+    progs += [p for p in ("exact4", "default4", "routes") if os.path.isdir(os.path.join(runs, p))]
     d = {p: os.path.join(runs, p) for p in progs}
     t = {p: read_times(d[p]) for p in progs}
+    for c in cases:
+        for p in progs:
+            if p == "gemma" and c["gemma"] == "skip": continue
+            require_run(c, p, d[p], t[p].get(c["case"]))
     report = []; bad = False
     def say(s=""): report.append(s); print(s)
 
@@ -496,7 +583,7 @@ def main():
     refused = []
     for c in cases:
         name = c["case"]
-        if name not in t.get("gemma", {}) or name not in t.get("exact", {}): continue
+        if c["gemma"] == "skip": continue
         if c["gemma"] == "undefined":
             # GEMMA reads memory it has not written on this input: gemma_fast must refuse it
             err = os.path.join(d["exact"], name + ".stderr")
@@ -513,7 +600,7 @@ def main():
         n_cases, sum(e[3] for e in ev), ", ".join("%d with %d" % (v, k) for k, v in sorted(status.items())), n_all, same_all))
     for name, sg in refused:
         say("   refused by gemma_fast with status 2, because GEMMA reads memory it has not written there (GEMMA ended with status %d): %s" % (sg, name))
-    not_run = [c["case"] for c in cases if c["case"] in t.get("exact", {}) and c["case"] not in t.get("gemma", {})]
+    not_run = [c["case"] for c in cases if c["gemma"] == "skip"]
     if not_run: say("   not run by GEMMA, so not compared: " + ", ".join(not_run))
 
     # 2
@@ -521,7 +608,6 @@ def main():
     cols = Columns(); dv = []; notes_runs = {k: [0, 0, []] for k in CORRECTIONS}
     for c in cases:
         name = c["case"]
-        if name not in t.get("exact", {}) or name not in t.get("default", {}): continue
         r = default_vs_exact(name, c["kind"], d["exact"], d["default"], t["exact"][name], t["default"][name], cols)
         dv.append(r)
         for k, v in r["notes"].items(): notes_runs[k][0] += 1; notes_runs[k][1] += v; notes_runs[k][2].append(name)
@@ -545,7 +631,7 @@ def main():
     say("   per column of the tables of results (numbers, differ as printed, largest relative difference):")
     for k, (n, df, w) in cols.c.items(): say("      %-10s %12d %10d   %.1e" % (k, n, df, w))
     fields = {k: sum(r["rows_by"].get(k, 0) for r in dv) for k in CORRECTIONS}
-    say("   corrections that acted (runs, the count of their lines in the logs, fields and lines found changed by them, cases):")
+    say("   corrections that acted (runs, the count in logs or on standard error, fields and lines found changed by them, cases):")
     for k in CORRECTIONS: say("      %-20s %3d %8d %8d   %s" % (k, notes_runs[k][0], notes_runs[k][1], fields[k], " ".join(notes_runs[k][2])))
 
     # 3
@@ -555,7 +641,6 @@ def main():
         n_all = same_all = k = 0
         for c in cases:
             name = c["case"]
-            if name not in t[four] or name not in t[one]: continue
             n, same, diffs = same_bytes(name, c["kind"], d[one], d[four], t[one][name], t[four][name])
             n_all += n; same_all += same; k += 1
             for x in diffs: say("   DIFFERS %s, %s: %s on four threads against one" % (name, x, one)); bad = True
@@ -594,7 +679,7 @@ def main():
             o.write("column\tnumbers\tdiffer_as_printed\tlargest_relative_difference\n")
             for k, (n, df, w) in cols.c.items(): o.write("%s\t%d\t%d\t%.1e\n" % (k, n, df, w))
         with open(os.path.join(a.out, "corrections.tsv"), "w") as o:
-            o.write("correction\truns\tcount_in_logs\tfields_and_lines_changed\tcases\n")
+            o.write("correction\truns\tcount_in_notices\tfields_and_lines_changed\tcases\n")
             for k in CORRECTIONS: o.write("%s\t%d\t%d\t%d\t%s\n" % (k, notes_runs[k][0], notes_runs[k][1], fields[k], ",".join(notes_runs[k][2]) or "-"))
         open(os.path.join(a.out, "summary.txt"), "w").write("\n".join(report) + "\n")
     sys.exit(1 if bad else 0)

@@ -1307,7 +1307,7 @@ pub(crate) fn bimbam_fetcher<'a>(infile: &'a mut dyn BufRead, file_geno: String,
         };
         let mut tk = crate::text::Strtok::new(&line);
         let tok = match tk.next(DELIMS) { Some(t) => t, None => fail(1677) };
-        let snp = String::from_utf8_lossy(tok).into_owned();
+        let snp = crate::cstr::text_in(tok, &file_geno);
         if tk.next(DELIMS).is_none() { fail(1681); }
         if tk.next(DELIMS).is_none() { fail(1682); }
         let mut gs = vec![f64::NAN; ni_total];

@@ -135,7 +135,7 @@ Seconds on the clock / CPU seconds / peak memory in MB.
 | `gg_lm1_c` | the whole genome, `-lm 1` with covariates | 87 / 87 / 3,062 | 63 / 62 / 3,498 | 63 / 62 / 3,498 | 49 / 77 / 3,607 |
 | `g6_lmm4_c` | chromosome 6 with the MHC, 786,418 SNPs, a trait of the MHC, `-lmm 4` with covariates | 796 / 793 / 537 | 259 / 258 / 357 | 97 / 96 / 357 | 47 / 101 / 372 |
 | `g6_lmm1_n102` | the same SNPs, the other trait of the MHC, `-lmm 1` | 120 / 120 / 537 | 68 / 68 / 357 | 54 / 53 / 357 | 45 / 73 / 371 |
-| `g6_lm1_mhc` | the 54,947 SNPs of the MHC, `-lm 1` | 9.5 / 9.4 / 395 | 6.9 / 6.9 / 433 | 6.9 / 6.9 / 433 | 4.8 / 7.7 / 494 |
+| `g6_lm1_mhc` | all 786,418 SNPs of chromosome 6, an MHC trait, `-lm 1` with covariates | 9.5 / 9.4 / 395 | 6.9 / 6.9 / 433 | 6.9 / 6.9 / 433 | 4.8 / 7.7 / 494 |
 | `g22_lmm4_c` | chromosome 22, 183,388 SNPs, `-lmm 4` with covariates | 190 / 189 / 243 | 72 / 72 / 88 | 19 / 19 / 88 | 7.8 / 21 / 101 |
 | `g22_batch40` | 40 traits on chromosome 22, `-lmm 1` with covariates | 4,208 / 4,175 / 243 (40 runs) | 1,242 / 1,228 / 118 | 424 / 423 / 117 | 276 / 510 / 118 |
 | `gb_batch20` | 20 traits, 47,601 SNPs from BIMBAM files, `-lmm 4` | 336 / 334 / 184 (20 runs) | 113 / 111 / 140 | 48 / 48 / 140 | 44 / 92 / 149 |

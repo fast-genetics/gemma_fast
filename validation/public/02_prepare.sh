@@ -27,9 +27,10 @@
 #   geuv.covar.txt    an intercept, the sex, and one column for each of the populations
 #                     FIN, GBR, TSI and YRI (CEU is the one without)
 #
-# and <work dir>/prepared.sha256, the SHA-256 of every file made.
+# Check every prepared input against the committed hashes before recording success.
 set -euo pipefail
 W=${1:-${GEMMA_FAST_PUBLIC:-$HOME/.cache/gemma_fast/public}}
+HERE=$(cd "$(dirname "$0")" && pwd)
 PLINK2=${PLINK2:-plink2}
 D=$W/data; T=$W/tmp
 mkdir -p "$D" "$T"
@@ -121,6 +122,7 @@ open(d + "geuv_genome.fam", "w").write(fam); open(d + "geuv_thin.fam", "w").writ
 print("geuv_genome %d variants, geuv_thin %d, geuv_b %d" % tuple(counts))
 PY
 rm -rf "$T"
-(cd "$D" && sha256sum * ) > "$W/prepared.sha256"
+(cd "$D" && sha256sum --check --strict "$HERE/prepared.sha256")
+cp "$HERE/prepared.sha256" "$W/prepared.sha256"
 wc -l "$D"/*.bim
 echo "prepared: $(wc -l < "$W/prepared.sha256") files in $D, hashes in $W/prepared.sha256"

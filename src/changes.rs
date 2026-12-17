@@ -149,12 +149,6 @@ pub fn notes_to_stderr() {
     for (name, text) in note_lines() { crate::out::eline(&format!("gemma_fast: {name}: {text}")); }
 }
 
-/// Where a run stops: the line of the correction that is the reason (`gsl_handler`), if it is
-/// one. `bed_truncated` and `output_truncated` write their own messages.
-pub fn stop_notes_to_stderr() {
-    for (name, text) in note_lines() { if name == "gsl_handler" { crate::out::eline(&format!("gemma_fast: {name}: {text}")); } }
-}
-
 /// `gemma_fast changes`: the list.
 pub fn print_list() {
     let mut t = String::new();

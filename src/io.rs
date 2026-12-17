@@ -2,7 +2,7 @@
 //! The readers of gemma_io.cpp (GEMMA 0.98.5), each as the original reads: which function
 //! takes the lines apart, which delimiters, what a short line does. The line numbers in the
 //! messages are those of gemma_io.cpp, which the original prints.
-use crate::cstr::{atof, atol, text, Tok, SCT, ST};
+use crate::cstr::{atof, atol, text_in, Tok, SCT, ST};
 use crate::debug::{enforce_fail, fail_at_msg, fail_msg, gsl_matrix_get, gsl_matrix_set, gsl_vector_set};
 use crate::eigenlib::{lu_decomp, lu_invert};
 use crate::mathfunc::calc_hwe;
@@ -25,44 +25,77 @@ pub fn open_ifstream(path: &str) -> Option<Vec<u8>> {
 /// (the base class is set up again after the open has failed), so a file that is not there
 /// reads as an empty one, without a message. The stream reads through zlib's `gzread`: a
 /// file that starts with the two bytes of gzip is decompressed (every member of it), any
-/// other file is handed on as it is. Of a damaged gzip file, what could be decompressed
-/// before the damage is read.
+/// other file is handed on as it is. Both modes refuse a damaged gzip stream.
 pub fn open_igzstream(path: &str) -> Vec<u8> {
-    let bytes = std::fs::read(path).unwrap_or_default();
-    if bytes.len() >= 2 && bytes[0] == 0x1f && bytes[1] == 0x8b {
-        use std::io::Read;
-        let mut text = Vec::new();
-        let _ = flate2::read::MultiGzDecoder::new(&bytes[..]).read_to_end(&mut text);
-        return text;
-    }
+    use std::io::Read;
+    let mut bytes = Vec::new();
+    open_igz_reader(path).read_to_end(&mut bytes).unwrap_or_else(|e| {
+        crate::debug::stop(&format!("cannot read {path}: {e}"))
+    });
     bytes
 }
 
-/// [`open_igzstream`] as a stream, without the file in memory: the same bytes, read as they
-/// are needed. An error of the decompression (a damaged file) ends the stream where the
-/// bytes before it end, as [`open_igzstream`] ends its text there.
+/// Read concatenated gzip members. GEMMA and gzip allow a file to end in
+/// zero padding. Check it only after the decoder has verified the CRC and
+/// length of a complete member, never inside the compressed bytes.
+struct Gzip<R>(Option<flate2::bufread::GzDecoder<R>>);
+
+impl<R: std::io::BufRead> std::io::Read for Gzip<R> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if buf.is_empty() { return Ok(0); }
+        while let Some(decoder) = &mut self.0 {
+            let n = decoder.read(buf)?;
+            if n != 0 { return Ok(n); }
+            let mut input = self.0.take().unwrap().into_inner();
+            if input.fill_buf()?.starts_with(&[0]) {
+                loop {
+                    let bytes = input.fill_buf()?;
+                    if bytes.is_empty() { return Ok(0); }
+                    if bytes.iter().any(|&b| b != 0) {
+                        return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "nonzero bytes after gzip padding"));
+                    }
+                    let n = bytes.len();
+                    input.consume(n);
+                }
+            }
+            if !input.fill_buf()?.is_empty() {
+                self.0 = Some(flate2::bufread::GzDecoder::new(input));
+            }
+        }
+        Ok(0)
+    }
+}
+
+/// [`open_igzstream`] as a stream. Check reads here, before the individual line
+/// readers can mistake an error for EOF. In particular the gzip CRC is checked
+/// after the last row, and may fail even when the row itself was read in full.
 pub fn open_igz_reader(path: &str) -> Box<dyn std::io::BufRead> {
-    use std::io::{BufReader, Read};
-    /// A reader whose first error is the end of its bytes.
-    struct EndAtError<R: Read>(R, bool);
-    impl<R: Read> Read for EndAtError<R> {
+    use std::io::{BufReader, Cursor, Read};
+    struct Checked<R> { inner: R, path: String, kind: &'static str }
+    impl<R: Read> Read for Checked<R> {
         fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-            if self.1 { return Ok(0); }
             loop {
-                match self.0.read(buf) {
+                match self.inner.read(buf) {
                     Ok(k) => return Ok(k),
                     Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
-                    Err(_) => { self.1 = true; return Ok(0); }
+                    Err(e) => crate::debug::stop(&format!("cannot read {} {}: {e}", self.kind, self.path)),
                 }
             }
         }
     }
     let Ok(file) = std::fs::File::open(path) else { return Box::new(&[][..]) };
     if file.metadata().map(|m| m.is_dir()).unwrap_or(true) { return Box::new(&[][..]); }
-    let mut r = BufReader::with_capacity(1 << 16, EndAtError(file, false));
-    let gz = matches!(std::io::BufRead::fill_buf(&mut r), Ok(b) if b.len() >= 2 && b[0] == 0x1f && b[1] == 0x8b);
-    if gz {
-        Box::new(BufReader::with_capacity(1 << 16, EndAtError(flate2::bufread::MultiGzDecoder::new(r), false)))
+    let mut r = BufReader::with_capacity(1 << 16, Checked { inner: file, path: path.into(), kind: "input" });
+    // A stream can deliver the two magic bytes in separate reads.
+    let mut head = Vec::with_capacity(2);
+    r.by_ref().take(2).read_to_end(&mut head).unwrap_or_else(|e| {
+        crate::debug::stop(&format!("cannot read {path}: {e}"))
+    });
+    let gzip = head == [0x1f, 0x8b];
+    let r = Cursor::new(head).chain(r);
+    if gzip {
+        let decoder = Gzip(Some(flate2::bufread::GzDecoder::new(r)));
+        Box::new(BufReader::with_capacity(1 << 16, Checked { inner: decoder, path: path.into(), kind: "gzip input" }))
     } else {
         Box::new(r)
     }
@@ -291,7 +324,7 @@ pub fn read_file_snps(file_snps: &str, set_snps: &mut BTreeSet<String>) -> bool 
         if cr && ends_in_field(line, SCT) && Tok::new(line).next(SCT).is_some_and(|f| f.len() == line.len()) { cr_lines += 1; }
         let mut t = Tok::new(line);
         let rs = need(t.next(SCT), "Problem reading SNP file", 167, "ReadFile_snps");
-        set_snps.insert(text(rs));
+        set_snps.insert(text_in(rs, file_snps));
     }
     if cr_lines > 0 { crate::changes::note("na_cr", cr_lines); }
     true
@@ -307,13 +340,26 @@ pub fn read_file_anno(file_anno: &str, map_rs2chr: &mut BTreeMap<String, String>
         return false;
     };
     for line in LineReader::new(&buf, Lines::Safe) {
-        let whole = text(line);
         let mut t = Tok::new(line);
-        let rs = match t.next(SCT) { Some(x) => text(x), None => enforce_fail(&format!("{whole} Bad RS format"), FILE, 296, F) };
-        let Some(tok) = t.next(SCT) else { enforce_fail(&format!("{whole} Bad format"), FILE, 301, F) };
+        let rs = t.next(SCT);
+        // GEMMA's strtok overwrites the delimiter following the first token
+        // with NUL. Its diagnostic prints the resulting C string, even when
+        // the malformed line is binary.
+        let bad = |reason: &[u8], number| -> ! {
+            let mut msg = line.to_vec();
+            if let Some(id) = rs {
+                let start = line.iter().take_while(|c| SCT.contains(c)).count();
+                if let Some(c) = msg.get_mut(start + id.len()) { *c = 0; }
+            }
+            msg.extend_from_slice(reason);
+            crate::debug::enforce_fail_bytes(crate::text::c_str(&msg), FILE, number, F);
+        };
+        let Some(rs) = rs else { bad(b" Bad RS format", 296) };
+        let Some(tok) = t.next(SCT) else { bad(b" Bad format", 301) };
         let b_pos: i64 = if tok == b"NA" { -9 } else { atol(tok) };
-        if b_pos == 0 { enforce_fail(&format!("{whole} Bad pos format (is zero)"), FILE, 308, F); }
-        let chr = match t.next(SCT) { None => "-9".to_string(), Some(x) if x == b"NA" => "-9".to_string(), Some(x) => text(x) };
+        if b_pos == 0 { bad(b" Bad pos format (is zero)", 308); }
+        let rs = text_in(rs, file_anno);
+        let chr = match t.next(SCT) { None => "-9".to_string(), Some(x) if x == b"NA" => "-9".to_string(), Some(x) => text_in(x, file_anno) };
         let cm = match t.next(SCT) { None => -9.0, Some(x) if x == b"NA" => -9.0, Some(x) => atof(x) };
         map_rs2chr.insert(rs.clone(), chr);
         map_rs2bp.insert(rs.clone(), b_pos);
@@ -419,12 +465,12 @@ pub fn read_file_bim(file_bim: &str, snp_info: &mut Vec<SnpInfo>) -> bool {
         // the second allele is the sixth field: the carriage return was part of it when it is the last
         if cr && ends_in_field(line, ST) && { let mut t = Tok::new(line); (0..6).all(|_| t.next(ST).is_some()) && t.next(ST).is_none() } { cr_lines += 1; }
         let mut t = Tok::new(line);
-        let chr = text(safe2(t.next(ST), file_bim, F, 532));
-        let rs = text(safe2(t.next(ST), file_bim, F, 534));
+        let chr = text_in(safe2(t.next(ST), file_bim, F, 532), file_bim);
+        let rs = text_in(safe2(t.next(ST), file_bim, F, 534), file_bim);
         let cm = atof(safe2(t.next(ST), file_bim, F, 536));
         let b_pos = atol(safe2(t.next(ST), file_bim, F, 538));
-        let minor = text(safe2(t.next(ST), file_bim, F, 540));
-        let major = text(safe2(t.next(ST), file_bim, F, 542));
+        let minor = text_in(safe2(t.next(ST), file_bim, F, 540), file_bim);
+        let major = text_in(safe2(t.next(ST), file_bim, F, 542), file_bim);
         snp_info.push(SnpInfo { chr, rs_number: rs, c_m: cm, base_position: b_pos, a_minor: minor, a_major: major, n_miss: 0, missingness: -9.0, maf: -9.0, n_idv: 0, n_nb: 0, file_position: 0 });
     }
     if cr_lines > 0 { crate::changes::note("na_cr", cr_lines); }
@@ -445,7 +491,7 @@ pub fn read_file_fam(file_fam: &str, indicator_pheno: &mut Vec<Vec<i32>>, pheno:
     for line in LineReader::new(&buf, Lines::Safe) {
         let mut t = Tok::new(line);
         safe2(t.next(ST), file_fam, F, 589);
-        let id = text(safe2(t.next(ST), file_fam, F, 590));
+        let id = text_in(safe2(t.next(ST), file_fam, F, 590), file_fam);
         safe2(t.next(ST), file_fam, F, 592);
         safe2(t.next(ST), file_fam, F, 593);
         safe2(t.next(ST), file_fam, F, 594);
@@ -523,9 +569,9 @@ pub fn read_file_geno(file_geno: &str, set_snps: &BTreeSet<String>, w: &Mat, ind
     while let Some(line) = lines.next_line() {
         let (line, cr) = cr_off(line);
         let mut t = Tok::new(line);
-        let rs = text(safe2(t.next(SCT), file_geno, F, 697));
-        let minor = text(safe2(t.next(SCT), file_geno, F, 699));
-        let major = text(safe2(t.next(SCT), file_geno, F, 701));
+        let rs = text_in(safe2(t.next(SCT), file_geno, F, 697), file_geno);
+        let minor = text_in(safe2(t.next(SCT), file_geno, F, 699), file_geno);
+        let major = text_in(safe2(t.next(SCT), file_geno, F, 701), file_geno);
         if !set_snps.is_empty() && !set_snps.contains(&rs) {
             snp_info.push(SnpInfo { chr: "-9".into(), rs_number: rs, c_m: -9.0, base_position: -9, a_minor: minor, a_major: major,
                                     n_miss: 0, missingness: -9.0, maf: -9.0, n_idv: 0, n_nb: 0, file_position: file_pos });
@@ -741,8 +787,8 @@ pub fn read_file_kin(file_kin: &str, indicator_idv: &[i32], map_id2num: &BTreeMa
         for line in LineReader::new(&buf, Lines::Getline) {
             let line = cr_off(line).0;
             let mut t = Tok::new(line);
-            let id1 = text(safe2(t.next(SCT), file_kin, F, 1243));
-            let id2 = text(safe2(t.next(SCT), file_kin, F, 1245));
+            let id1 = text_in(safe2(t.next(SCT), file_kin, F, 1243), file_kin);
+            let id2 = text_in(safe2(t.next(SCT), file_kin, F, 1245), file_kin);
             let d = atof(safe2(t.next(SCT), file_kin, F, 1247));
             let (Some(&n1), Some(&n2)) = (map_id2num.get(&id1), map_id2num.get(&id2)) else { continue; };
             let (n1, n2) = (n1 as usize, n2 as usize);

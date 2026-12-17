@@ -1,0 +1,12 @@
+kind	case	exact_exit_0.1.0	exact_exit_0.1.1	default_exit_0.1.0	default_exit_0.1.1	exact_changed	default_changed	reason
+single	gzipall	130	130	130	130	stdout	stdout	binary annotation diagnostic matches GEMMA
+single	joint	2	2	2	2	-	stderr	sqrt_negative notice for 5 square roots
+single	mix48	130	130	130	130	-	stderr	sqrt_negative notice for 6 square roots
+single	mix68	130	130	130	130	-	stderr	sqrt_negative notice for 4 square roots
+single	mix431	2	2	2	2	-	stderr	sqrt_negative notice for 17 square roots
+single	mix534	130	130	130	130	-	stderr	sqrt_negative notice for 4 square roots
+single	mix577	2	2	2	2	-	stderr	sqrt_negative notice for 6 square roots
+single	mix718	130	130	130	130	-	stderr	sqrt_negative notice for 10 square roots
+single	idmiss	130	130	130	130	stdout	stdout	invalid position diagnostic matches GEMMA
+single	geno_missing_gz	0	2	130	2	exit,stdout,stderr,output/result.assoc.txt,output/result.log.txt	exit,stderr	truncated gzip refused before results
+batch	region	0	0	0	0	stderr,output/region.jobs.tsv	stderr,output/region.jobs.tsv	four jobs from 466 to 119 rows, one from 460 to 118

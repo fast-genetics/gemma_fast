@@ -9,8 +9,15 @@ pub const SCT: &[u8] = crate::text::DELIM_SCT;
 /// The delimiters of the .bim and .fam readers.
 pub const ST: &[u8] = crate::text::DELIM_ST;
 
-/// A token as a string (names are kept as text; a byte that is not UTF-8 is replaced).
-pub fn text(t: &[u8]) -> String { String::from_utf8_lossy(t).into_owned() }
+/// A token used for matching or writing names. Replacing invalid bytes would turn
+/// distinct marker or sample IDs into the same key.
+pub fn text_in(t: &[u8], path: &str) -> String {
+    std::str::from_utf8(t).unwrap_or_else(|_| {
+        crate::debug::not_ported(&format!("{path}: invalid UTF-8 in an identifier or allele. Convert the input names to UTF-8 before running"))
+    }).to_owned()
+}
+
+pub fn text(t: &[u8]) -> String { text_in(t, "BIMBAM input") }
 
 #[cfg(test)]
 mod tests {
